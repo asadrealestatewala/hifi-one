@@ -108,6 +108,7 @@ export const SCREEN_GROUPS: ScreenGroup[] = [
     { href: "/settings/quest", label: "Sales quest", permission: "crm.quest_settings" },
     { href: "/settings/monitoring", label: "Monitoring policy", permission: "monitoring.configure" },
     { href: "/settings/jobs", label: "Scheduled jobs", permission: "jobs.run" },
+    { href: "/settings/mobile-app", label: "Mobile app", permission: "app.publish" },
   ] },
 ];
 
@@ -124,6 +125,8 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
     hrefs: ["/settings/integrations", "/settings/duplicates", "/settings/quest"] },
   { title: "Monitoring & jobs", what: "What is tracked, and the work that runs on its own.", icon: "clock",
     hrefs: ["/settings/monitoring", "/settings/jobs"] },
+  { title: "Apps", what: "The mobile app your team and clients download from the website.", icon: "phone",
+    hrefs: ["/settings/mobile-app"] },
 ];
 
 export function settingsSections(permissions: ReadonlySet<string>): { title: string; what: string; icon: string; tabs: GroupTab[] }[] {

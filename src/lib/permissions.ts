@@ -114,6 +114,7 @@ export const PERMISSIONS = {
   "partners.manage": "Partner Stack: review partner inquiries and applications, approve or reject partners, set their terms and manage their certificates",
   "partners.view_identity": "Partner Stack: see partners' ID numbers, ID images and full payout account numbers, and verify their identity (every view is logged)",
   "partners.settings": "Partner Stack: set the programme defaults: rates, durations, certificate validity and reminders (Super Admin only)",
+  "app.publish": "Upload new versions of the Hifi One mobile app and choose which one the website offers for download",
 } as const;
 
 export type PermissionKey = keyof typeof PERMISSIONS;

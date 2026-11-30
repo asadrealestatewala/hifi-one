@@ -75,7 +75,7 @@
 .hs-btn-ghost:hover { background: var(--hs-bg-soft); border-color: color-mix(in srgb, var(--hs-primary) 40%, var(--hs-border)); }
 .hs-link { color: var(--hs-primary) !important; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; }
 .hs-link:hover { text-decoration: underline; text-underline-offset: 3px; }
-.hs-link-quiet { font-weight: 600; font-size: 14px; color: var(--hs-text-2) !important; padding: 8px 4px; }
+.hs-link-quiet { font-weight: 600; font-size: 14px; color: var(--hs-text-2) !important; padding: 8px 4px; white-space: nowrap; }
 .hs-link-quiet:hover { color: var(--hs-primary) !important; }
 .hs-icon-btn { width: 40px; height: 40px; display: inline-grid; place-items: center; border-radius: 999px; border: 1px solid var(--hs-border); background: var(--hs-surface); color: var(--hs-text); cursor: pointer; transition: border-color .15s, color .15s; }
 .hs-icon-btn:hover { color: var(--hs-primary); border-color: var(--hs-primary); }
@@ -418,3 +418,8 @@ a.hs-card:hover .hs-ico, .hs-card:hover > .hs-ico { transform: scale(1.06); }
 .hs-service .hs-body .hs-ico { margin: -44px 0 6px; border: 3px solid var(--hs-surface); background-color: var(--hs-surface); background-image: linear-gradient(color-mix(in srgb, var(--tone) 14%, transparent), color-mix(in srgb, var(--tone) 14%, transparent)); width: 50px; height: 50px; box-shadow: var(--hs-shadow); }
 .t-blue { --tone: var(--hs-t-blue); } .t-violet { --tone: var(--hs-t-violet); } .t-orange { --tone: var(--hs-t-orange); } .t-green { --tone: var(--hs-t-green); }
 .t-pink { --tone: var(--hs-t-pink); } .t-teal { --tone: var(--hs-t-teal); } .t-amber { --tone: var(--hs-t-amber); } .t-slate { --tone: var(--hs-t-slate); }
+
+/* App download page (/site/app) */
+.hs-app-qr { border-radius: 12px; background: #fff; padding: 8px; }
+.hs-card h3.hs-with-icon { display: flex; align-items: center; gap: 10px; }
+@media (max-width: 640px) { .hs-app-qr, .hs-app-qr-hint { display: none; } }

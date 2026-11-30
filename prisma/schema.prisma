@@ -4531,3 +4531,27 @@ model ClientRequest {
   @@index([projectId, status])
   @@index([clientId, createdAt])
 }
+
+// A version of the Hifi One mobile app file (Android APK) uploaded from Settings -> Mobile app. The file is uploaded in ordered
+// pieces into STORAGE_DIR/app-releases/<id>.apk. Exactly one READY release per organization is current: the public download
+// page (/site/app) and /api/app/android offer that one. Older versions stay so the owner can switch back.
+model AppRelease {
+  id             String    @id @default(cuid())
+  organizationId String
+  platform       String    @default("ANDROID") // ANDROID (iOS later)
+  version        String // what people see, e.g. 0.2.0
+  notes          String    @default("") // "What's new", shown on the download page
+  status         String    @default("UPLOADING") // UPLOADING | READY | FAILED
+  expectedSize   Int
+  size           Int       @default(0)
+  chunks         Int       @default(0)
+  sha256         String?
+  isCurrent      Boolean   @default(false)
+  downloads      Int       @default(0)
+  uploadedById   String
+  createdAt      DateTime  @default(now())
+  publishedAt    DateTime?
+
+  @@index([organizationId, platform, isCurrent])
+  @@index([organizationId, createdAt])
+}

@@ -73,7 +73,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
               <li><Link href="/portal"><Icon name="building" size={16} /> Client portal</Link></li>
               <li><Link href="/partners"><Icon name="briefcase" size={16} /> Hifi Partner Stack</Link></li>
               <li><Link href="/login"><Icon name="user" size={16} /> Staff login</Link></li>
-              <li><Link href="/site/app"><Icon name="phone" size={16} /> Staff app (Android)</Link></li>
+              <li><Link href="/site/app"><Icon name="download" size={16} /> Get the app (Android)</Link></li>
             </ul>
           </div>
         </div>
