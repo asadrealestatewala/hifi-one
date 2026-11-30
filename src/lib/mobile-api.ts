@@ -15,20 +15,40 @@ export const bearerToken = (req: Request) => {
   return h.startsWith("Bearer ") ? h.slice(7).trim() : null;
 };
 
-// Staff only. Every mobile route calls this first, so authorization is decided on the server for each request.
-// `permission` additionally requires one named permission.
-export async function requireMobileUser(req: Request, permission?: string): Promise<{ user: SessionUser; token: string } | Response> {
+// Who may use which part of the app. Staff get the staff screens; clients (with their own client record) get the client area.
+// Vendors and partners keep using the web portal. Pure, so the rule is tested directly.
+// (the rule itself lives in mobile-kind.ts, free of server-only imports so it can be tested directly)
+import { NOT_FOR_APP, mobileKind, type MobileKind } from "./mobile-kind";
+export { NOT_FOR_APP, mobileKind, type MobileKind } from "./mobile-kind";
+
+// Every mobile route calls one of the guards below first, so authorization is decided on the server for each request.
+async function mobileSession(req: Request, allowed: MobileKind[], permission?: string): Promise<{ user: SessionUser; token: string } | Response> {
   const token = bearerToken(req);
   if (!token) return json({ error: "Sign in to continue." }, 401);
   const user = await userFromToken(token);
   if (!user) return json({ error: "Your session has ended. Sign in again." }, 401);
   if (!limiter("mobile-user", 600, 600_000).take(user.id)) return json({ error: "Too many requests. Please wait a moment." }, 429);
-  if (user.userType !== "EMPLOYEE") return json({ error: "This app is for staff. Clients and vendors use the web portal." }, 403);
+  const kind = mobileKind(user);
+  if (!kind) return json({ error: NOT_FOR_APP }, 403);
+  if (!allowed.includes(kind)) return json({ error: kind === "client" ? "This part of the app is for the Hifi team." : "This part of the app is for clients." }, 403);
   if (user.mustChangePassword) return json({ error: "Set a new password on the website first, then sign in again.", code: "password_change" }, 403);
   if (needsMfaSetup(user)) return json({ error: "Your role requires two-step verification. Set it up on the website first.", code: "mfa_setup" }, 403);
   if (permission && !user.permissions.has(permission as never)) return json({ error: "You do not have access to this." }, 403);
   return { user, token };
 }
+
+// Staff screens (tasks, attendance, leave, phone support). `permission` additionally requires one named permission.
+// The staff check is user.userType !== "EMPLOYEE" -> refused, through mobileKind.
+export const requireMobileUser = (req: Request, permission?: string) => mobileSession(req, ["staff"], permission);
+
+// The client area. The client id always comes from the signed-in person's own record, never from the request.
+export async function requireMobileClient(req: Request): Promise<{ user: SessionUser & { clientId: string }; token: string } | Response> {
+  const a = await mobileSession(req, ["client"]);
+  return a as { user: SessionUser & { clientId: string }; token: string } | Response;
+}
+
+// Shared by both: the signed-in person, their inbox, phone registration for alerts, sign-out.
+export const requireMobileAccount = (req: Request) => mobileSession(req, ["staff", "client"]);
 
 export const isResponse = (x: unknown): x is Response => x instanceof Response;
 
@@ -49,8 +69,8 @@ export async function readJson(req: Request): Promise<Record<string, unknown>> {
 export const str = (v: unknown, max = 500) => (typeof v === "string" ? v.slice(0, max) : "");
 
 export const publicUser = (u: SessionUser) => ({
-  id: u.id, name: u.name, email: u.email, phone: u.phone, roles: u.roles,
+  id: u.id, name: u.name, email: u.email, phone: u.phone, roles: u.roles, kind: mobileKind(u) ?? "staff",
   can: {
-    tasks: true, editTasks: u.permissions.has("tasks.edit"), attendance: u.permissions.has("self.attendance"), leave: u.permissions.has("self.leave"),
+    tasks: mobileKind(u) === "staff", editTasks: u.permissions.has("tasks.edit"), attendance: u.permissions.has("self.attendance"), leave: u.permissions.has("self.leave"),
   },
 });

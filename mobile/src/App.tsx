@@ -2,6 +2,7 @@ import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, SafeAreaView, Text, View } from "react-native";
 import { api, clearToken, loadToken, setSignedOutHandler, type Me } from "./api";
+import { ClientApprovalsScreen, ClientHomeScreen, ClientProjectsScreen, ClientRequestsScreen } from "./screens/Client";
 import Home from "./screens/Home";
 import Inbox from "./screens/Inbox";
 import Leave from "./screens/Leave";
@@ -12,7 +13,7 @@ import Time from "./screens/Time";
 import { onNotificationTap, registerForPush, unregisterPush } from "./push";
 import { C, Loading } from "./ui";
 
-type Tab = "home" | "tasks" | "time" | "leave" | "inbox";
+type Tab = "home" | "tasks" | "time" | "leave" | "inbox" | "projects" | "approvals" | "requests";
 
 export default function App() {
   const [state, setState] = useState<"boot" | "out" | "in">("boot");
@@ -36,13 +37,20 @@ export default function App() {
   if (state === "boot") return <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}><Loading /></SafeAreaView>;
   if (state === "out") return <><StatusBar style="light" /><Login onDone={enter} /></>;
 
-  const tabs: [Tab, string][] = [["home", "Home"], ["tasks", "Tasks"], ...(me?.can.attendance ? [["time", "Time"] as [Tab, string]] : []), ...(me?.can.leave ? [["leave", "Leave"] as [Tab, string]] : []), ["inbox", "Inbox"]];
+  // Staff and clients share sign-in and the inbox; the server decides which screens each may use.
+  const client = me?.kind === "client";
+  const tabs: [Tab, string][] = client
+    ? [["home", "Home"], ["projects", "Projects"], ["approvals", "Approvals"], ["requests", "Requests"], ["inbox", "Inbox"]]
+    : [["home", "Home"], ["tasks", "Tasks"], ...(me?.can.attendance ? [["time", "Time"] as [Tab, string]] : []), ...(me?.can.leave ? [["leave", "Leave"] as [Tab, string]] : []), ["inbox", "Inbox"]];
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
       <StatusBar style="dark" />
-      <SupportGate />
+      {!client && <SupportGate />}
       <View style={{ flex: 1 }}>
-        {tab === "home" && <Home go={(t) => setTab(t)} onSignOut={signOut} />}
+        {tab === "home" && (client ? <ClientHomeScreen go={(t) => setTab(t)} onSignOut={signOut} /> : <Home go={(t) => setTab(t)} onSignOut={signOut} />)}
+        {tab === "projects" && <ClientProjectsScreen />}
+        {tab === "approvals" && <ClientApprovalsScreen />}
+        {tab === "requests" && <ClientRequestsScreen />}
         {tab === "tasks" && <Tasks canEdit={!!me?.can.editTasks} />}
         {tab === "time" && <Time />}
         {tab === "leave" && <Leave />}

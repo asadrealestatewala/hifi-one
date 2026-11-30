@@ -6,7 +6,7 @@ Expo / React Native app in `mobile/`. It talks to the ERP through a small bearer
 ## What it does (v0.1, staff only)
 Sign in (email or phone + password, then authenticator code when on), Home (task counts, clock state, unread), My tasks (open/done, move status with `tasks.edit`),
 Attendance (clock in/out, breaks, last 14 days), Leave (balances, request, cancel), Inbox (notifications, mark read).
-Clients and vendors are refused with a pointer to the web portal. Accounts that must change their password or set up two-step verification are told to do that on the website first.
+Vendors and partners are refused with a pointer to the web portal. Clients get the client area (below). Accounts that must change their password or set up two-step verification are told to do that on the website first.
 
 ## API
 `POST login`, `POST mfa`, `POST logout`, `GET me`, `GET tasks`, `PATCH tasks/:id`, `GET|POST attendance`, `GET|POST leave`, `GET|POST notifications`, `POST|DELETE devices`.
@@ -34,8 +34,18 @@ Setup the owner must do once: `cd mobile && npx eas-cli init` (writes the projec
 ## Support requests (groundwork)
 `GET|POST support`: terms to accept and a waiting support request for company-owned phones. See docs/MONITORING.md (Company phones). Version 0.2.0 adds `react-native-webrtc` (a native module, so it needs a fresh `eas build`/APK, not Expo Go) and the Support screen. Untested on a device.
 
+## Client area (v0.3.0)
+Clients sign in with their client-portal account and get Home (outstanding balance, invoices, counts, project manager), Projects (progress,
+client-visible tasks, shared comments, comment back), Approvals (project deliverables and social posts waiting for them: approve, request
+changes, approve all posts), Requests (support requests: open, read, reply) and Inbox. Routes `/api/mobile/v1/client/*`, guard
+`requireMobileClient` (client id from the session, never the request), service `src/lib/mobile-client.ts` over the same portal services
+(`portal.ts`, `deliverables.ts`, `content.ts`, `support.ts`), so the team is notified exactly as for the web portal. Actions are audited with
+`via: "mobile"`. `me`, `notifications`, `devices` and `logout` use `requireMobileAccount` (staff or client); staff screens stay `requireMobileUser`.
+Who gets what: `src/lib/mobile-kind.ts`. The download page stops telling clients to use the portal once the offered version is 0.3.0 or newer.
+Not in the app (use the website): invoice PDFs and receipts, proof pins on designs, agreements, quotes, meetings, brand assets.
+
 ## Not built yet
-Client and vendor portals in the app, expenses, payslips, offline mode, biometric unlock, password change / forgot password in the app.
+Vendor portal in the app, expenses, payslips, offline mode, biometric unlock, password change / forgot password in the app.
 Not verified on a device or emulator: the app type-checks (`cd mobile && npx tsc --noEmit`) and the server checks pass, but it has not been run on a phone.
 
 ## Distribution

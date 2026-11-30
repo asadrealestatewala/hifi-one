@@ -14,8 +14,13 @@ export const CLIENT_FEATURES = [
   "Send requests to your account team",
 ] as const;
 
-// False until the app version with the client area is offered for download. Until then the page tells clients to use the portal.
-export const CLIENT_AREA_READY = false;
+// The first app version with the client area. While the website offers an older version, the page tells clients to use the portal.
+export const CLIENT_AREA_VERSION = "0.3.0";
+export const atLeast = (version: string, min: string) => {
+  const a = version.split(".").map(Number), b = min.split(".").map(Number);
+  for (let i = 0; i < Math.max(a.length, b.length); i++) if ((a[i] ?? 0) !== (b[i] ?? 0)) return (a[i] ?? 0) > (b[i] ?? 0);
+  return true;
+};
 
 export const INSTALL_STEPS = [
   "Open this page on your Android phone and tap Download the app.",

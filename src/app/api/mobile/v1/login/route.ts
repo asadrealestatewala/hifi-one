@@ -1,5 +1,5 @@
 import { checkCredentials, createSession, mfaPendingToken } from "@/lib/auth";
-import { json, publicUser, readJson, str } from "@/lib/mobile-api";
+import { NOT_FOR_APP, json, mobileKind, publicUser, readJson, str } from "@/lib/mobile-api";
 import { userFromToken } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
@@ -10,7 +10,8 @@ export async function POST(req: Request) {
   const checked = await checkCredentials(str(body.identifier, 200), str(body.password, 200), req.headers.get("x-forwarded-for"));
   if (!checked.ok) return json({ error: checked.error }, checked.error.startsWith("Too many") ? 429 : 401);
   const user = checked.user;
-  if (user.userType !== "EMPLOYEE") return json({ error: "This app is for staff. Clients and vendors use the web portal." }, 403);
+  // Staff and clients; vendors and partners keep the web portal
+  if (!mobileKind(user)) return json({ error: NOT_FOR_APP }, 403);
   if (user.totpEnabled) return json({ mfaRequired: true, mfaToken: await mfaPendingToken(user.id) });
   const { token, expiresAt } = await createSession(user, { userAgent: req.headers.get("user-agent") ?? "Hifi One mobile", ip: req.headers.get("x-forwarded-for") });
   const su = await userFromToken(token);
