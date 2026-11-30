@@ -33,3 +33,14 @@ describe("the install route", () => {
     expect(src).not.toMatch(/export (async )?function (POST|PUT|PATCH|DELETE)|\.(create|upsert|delete)(Many)?\(/);
   });
 });
+
+describe("the download page's client-area note", () => {
+  it("shows until the website offers the first version with the client area", async () => {
+    const { atLeast, CLIENT_AREA_VERSION } = await import("../app/(site)/_content/app");
+    expect(CLIENT_AREA_VERSION).toBe("0.3.0");
+    expect(atLeast("0.2.0", "0.3.0")).toBe(false);
+    expect(atLeast("0.3.0", "0.3.0")).toBe(true);
+    expect(atLeast("0.10.0", "0.3.0")).toBe(true);
+    expect(atLeast("1.0", "0.3.0")).toBe(true);
+  });
+});

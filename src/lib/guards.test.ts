@@ -94,7 +94,7 @@ describe("every server action checks the caller", () => {
       // Public by design: sign-in, and accepting an emailed invitation (protected by a secret token)
       if (PUBLIC_ACTIONS.has(r)) continue;
       it(`${r} › ${a.name}`, () => {
-        expect(/require(Permission|User|ClientUser|VendorUser|PartnerUser|Session|MobileUser)\(|\blogout\(/.test(a.body), `${r} ${a.name} must call a require* guard`).toBe(true);
+        expect(/require(Permission|User|ClientUser|VendorUser|PartnerUser|Session|MobileUser|MobileClient|MobileAccount)\(|\blogout\(/.test(a.body), `${r} ${a.name} must call a require* guard`).toBe(true);
       });
     }
   }
@@ -116,7 +116,7 @@ describe("every route handler checks the caller", () => {
     const r = rel(f);
     if (PUBLIC_ROUTES.has(r)) continue;
     it(`${r} is guarded`, () => {
-      expect(/require(Permission|User|ClientUser|VendorUser|PartnerUser|Session|MobileUser)\(/.test(read(f)), `${r} must call a require* guard`).toBe(true);
+      expect(/require(Permission|User|ClientUser|VendorUser|PartnerUser|Session|MobileUser|MobileClient|MobileAccount)\(/.test(read(f)), `${r} must call a require* guard`).toBe(true);
     });
   }
 });
@@ -136,9 +136,11 @@ describe("the mobile API", () => {
     expect(read(path.resolve(__dirname, "../app/api/mobile/v1/login/route.ts"))).toContain("checkCredentials(");
     expect(read(path.resolve(__dirname, "../app/api/mobile/v1/mfa/route.ts"))).toContain("checkSecondFactor(");
   });
-  it("only staff sessions pass the mobile guard", () => {
+  it("only staff and client sessions pass the mobile guards, each to its own part", () => {
     const src = read(path.resolve(__dirname, "mobile-api.ts"));
-    expect(src).toContain('user.userType !== "EMPLOYEE"');
+    expect(read(path.resolve(__dirname, "mobile-kind.ts"))).toContain('u.userType === "EMPLOYEE" ? "staff" : u.userType === "CLIENT" && u.clientId ? "client" : null');
+    expect(src).toContain("const kind = mobileKind(user)");
+    expect(src).toContain("allowed.includes(kind)");
     expect(src).toContain("needsMfaSetup(");
     expect(src).toContain("mustChangePassword");
   });

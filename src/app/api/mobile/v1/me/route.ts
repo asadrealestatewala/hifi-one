@@ -1,15 +1,17 @@
 import { db } from "@/lib/db";
 import { dateInZone } from "@/lib/hr-rules";
-import { companyZone, isResponse, json, publicUser, requireMobileUser } from "@/lib/mobile-api";
+import { companyZone, isResponse, json, publicUser, requireMobileAccount } from "@/lib/mobile-api";
 import { unreadCount } from "@/lib/notifications";
 
 export const dynamic = "force-dynamic";
 
-// The signed-in person plus the numbers the home screen shows. Everything is scoped to the caller.
+// The signed-in person plus the numbers the staff home screen shows. Everything is scoped to the caller.
+// A client gets only who they are (user.kind "client"); their numbers come from client/home.
 export async function GET(req: Request) {
-  const a = await requireMobileUser(req);
+  const a = await requireMobileAccount(req);
   if (isResponse(a)) return a;
   const { user } = a;
+  if (user.userType !== "EMPLOYEE") return json({ user: publicUser(user) });
   const zone = await companyZone(user.organizationId);
   const today = dateInZone(new Date(), zone);
   const dayStart = new Date(`${today}T00:00:00.000Z`);

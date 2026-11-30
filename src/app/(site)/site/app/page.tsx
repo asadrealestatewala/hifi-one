@@ -7,7 +7,7 @@ import { resolveApkSource } from "@/lib/mobile-app";
 import { websiteOrganizationId } from "@/lib/site-forms";
 import { PageHero } from "../../_components/Blocks";
 import { Icon } from "../../_components/Icon";
-import { CLIENT_AREA_READY, CLIENT_FEATURES, INSTALL_STEPS, TEAM_FEATURES } from "../../_content/app";
+import { CLIENT_AREA_VERSION, CLIENT_FEATURES, atLeast, INSTALL_STEPS, TEAM_FEATURES } from "../../_content/app";
 import { SITE_URL } from "../../_content/site";
 
 export const dynamic = "force-dynamic";
@@ -29,6 +29,7 @@ export default async function AppPage() {
   const legacy = release ? null : resolveApkSource();
   const available = Boolean(release || legacy);
   const qr = available ? await QRCode.toDataURL(`${SITE_URL}${DOWNLOAD}`, { width: 180, margin: 1 }) : null;
+  const clientAreaReady = Boolean(release && atLeast(release.version, CLIENT_AREA_VERSION));
   const notes = release?.notes.split("\n").map((l) => l.replace(/^[-*•]\s*/, "").trim()).filter(Boolean) ?? [];
 
   return (
@@ -80,7 +81,7 @@ export default async function AppPage() {
             <div className="hs-card">
               <h3 className="hs-with-icon"><Icon name="building" size={20} /> For clients</h3>
               <ul className="hs-checks">{CLIENT_FEATURES.map((f) => <li key={f}><Icon name="check" size={16} />{f}</li>)}</ul>
-              {!CLIENT_AREA_READY && <p style={{ marginTop: 16, fontSize: 14, opacity: 0.8 }}>The client area arrives in the next version of the app. Until then, use the <Link href="/portal">client portal</Link> in your phone&apos;s browser.</p>}
+              {!clientAreaReady && <p style={{ marginTop: 16, fontSize: 14, opacity: 0.8 }}>The client area arrives in the next version of the app. Until then, use the <Link href="/portal">client portal</Link> in your phone&apos;s browser.</p>}
             </div>
           </div>
 

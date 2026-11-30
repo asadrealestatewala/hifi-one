@@ -2,7 +2,7 @@ import { createSession, userFromToken, userIdFromMfaToken } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { checkSecondFactor } from "@/lib/mfa";
 import { limiter } from "@/lib/rate-limit";
-import { json, publicUser, readJson, str } from "@/lib/mobile-api";
+import { json, mobileKind, publicUser, readJson, str } from "@/lib/mobile-api";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +14,7 @@ export async function POST(req: Request) {
   if (!uid) return json({ error: "Your sign-in timed out. Please start again.", restart: true }, 401);
   if (!limiter("mfa-user", 6, 10 * 60_000).take(uid)) return json({ error: "Too many attempts. Please wait a few minutes and try again." }, 429);
   const user = await db.user.findUnique({ where: { id: uid } });
-  if (!user || !user.active || !user.totpEnabled || user.userType !== "EMPLOYEE") return json({ error: "Your sign-in timed out. Please start again.", restart: true }, 401);
+  if (!user || !user.active || !user.totpEnabled || !mobileKind(user)) return json({ error: "Your sign-in timed out. Please start again.", restart: true }, 401);
   const result = await checkSecondFactor(db, user, str(body.code, 40), process.env.SESSION_SECRET ?? "");
   if (!result.ok) {
     await db.auditLog.create({ data: { organizationId: user.organizationId, actorId: user.id, action: "auth.mfa_failed", entity: "User", entityId: user.id } });
