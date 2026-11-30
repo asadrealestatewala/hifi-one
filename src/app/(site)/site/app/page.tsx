@@ -1,30 +1,103 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import QRCode from "qrcode";
+import { currentReleaseFile, sizeMb } from "@/lib/app-releases";
+import { db } from "@/lib/db";
+import { resolveApkSource } from "@/lib/mobile-app";
+import { websiteOrganizationId } from "@/lib/site-forms";
 import { PageHero } from "../../_components/Blocks";
-import { APK_URL, APK_VERSION, APP_FEATURES } from "../../_content/app";
+import { Icon } from "../../_components/Icon";
+import { CLIENT_AREA_READY, CLIENT_FEATURES, INSTALL_STEPS, TEAM_FEATURES } from "../../_content/app";
+import { SITE_URL } from "../../_content/site";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Hifi One staff app",
-  description: "Download the Hifi One app for Android: tasks, attendance, leave and notifications for Hifi Marketing and Technologies staff.",
+  title: "Get the Hifi One app",
+  description: "Download the Hifi One app for Android: work, projects, invoices and approvals in your pocket, for the Hifi team and its clients.",
   alternates: { canonical: "/site/app" },
 };
 
-export default function AppPage() {
+const DOWNLOAD = "/api/app/android";
+const dateLabel = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Karachi" });
+
+// Read-only: shows the version made current in Settings -> Mobile app (or says the app is not published). Never writes.
+export default async function AppPage() {
+  const orgId = await websiteOrganizationId(db);
+  const found = orgId ? await currentReleaseFile(db, orgId) : null;
+  const release = found?.release ?? null;
+  const legacy = release ? null : resolveApkSource();
+  const available = Boolean(release || legacy);
+  const qr = available ? await QRCode.toDataURL(`${SITE_URL}${DOWNLOAD}`, { width: 180, margin: 1 }) : null;
+  const notes = release?.notes.split("\n").map((l) => l.replace(/^[-*•]\s*/, "").trim()).filter(Boolean) ?? [];
+
   return (
     <>
-      <PageHero eyebrow="Staff app" title="Hifi One for Android" intro="Tasks, attendance, leave and notifications in your pocket. For Hifi staff; clients and vendors use the web portal." />
-      <section className="hs-section">
-        <div className="hs-container" style={{ maxWidth: 720 }}>
-          <div className="hs-card" style={{ padding: 32 }}>
-            <h2 style={{ fontSize: 24, margin: "0 0 14px" }}>What you can do</h2>
-            <ul>{APP_FEATURES.map((f) => <li key={f}>{f}</li>)}</ul>
-            <p style={{ marginTop: 24 }}><a className="hs-btn" href={APK_URL ?? "/api/app/android"} download="hifi-one.apk">Install the app (Android, version {APK_VERSION})</a></p>
-            <h2 style={{ fontSize: 20, margin: "28px 0 10px" }}>How to install</h2>
-            <ol>
-              <li>Open this page on your Android phone and tap Download.</li>
-              <li>Open the downloaded file. If Android asks, allow installs from your browser for this one time.</li>
-              <li>Open Hifi One and sign in with the same email or phone and password you use on the website.</li>
-            </ol>
-            <p style={{ fontSize: 14, opacity: 0.75 }}>An iPhone version is planned. Until then, sign in on the website from your phone browser.</p>
+      <PageHero eyebrow="Mobile app" title="Hifi One for Android" intro="Your work with Hifi, on your phone. One app for the Hifi team and for our clients: sign in with the account you already use on the website." />
+
+      <section className="hs-section hs-section-tight">
+        <div className="hs-container" style={{ maxWidth: 960 }}>
+          <div className="hs-card" style={{ display: "flex", flexWrap: "wrap", gap: 32, alignItems: "center", justifyContent: "space-between" }}>
+            <div style={{ flex: "1 1 320px", minWidth: 0 }}>
+              {available ? (
+                <>
+                  <h2 style={{ fontSize: 26, margin: "0 0 8px" }}>Download the app</h2>
+                  {release ? (
+                    <p>Version {release.version} · {sizeMb(release.size)} MB · released {dateLabel(release.publishedAt ?? release.createdAt)} · Android 7 or newer</p>
+                  ) : (
+                    <p>Android 7 or newer{legacy?.sizeMb ? ` · ${legacy.sizeMb} MB` : ""}</p>
+                  )}
+                  <p style={{ marginTop: 20 }}>
+                    <a className="hs-btn" href={DOWNLOAD} download><Icon name="download" size={18} /> Download the app</a>
+                  </p>
+                  <p className="hs-app-qr-hint" style={{ marginTop: 14, fontSize: 14, opacity: 0.8 }}>On a computer? Scan the code with your phone&apos;s camera to download it there.</p>
+                </>
+              ) : (
+                <>
+                  <h2 style={{ fontSize: 26, margin: "0 0 8px" }}>The app is being prepared</h2>
+                  <p>The download will appear here as soon as it is published. Until then, sign in on the website from your phone&apos;s browser: <Link href="/login">team sign-in</Link> or <Link href="/portal">client portal</Link>.</p>
+                </>
+              )}
+            </div>
+            {qr && (
+              // eslint-disable-next-line @next/next/no-img-element -- a generated data URL, nothing for next/image to optimise
+              <img src={qr} width={180} height={180} alt="QR code that downloads the Hifi One app" className="hs-app-qr" />
+            )}
+          </div>
+
+          {notes.length > 0 && (
+            <div className="hs-card" style={{ marginTop: 24 }}>
+              <h2 style={{ fontSize: 20, margin: "0 0 4px" }}>What&apos;s new in {release!.version}</h2>
+              <ul className="hs-checks">{notes.map((n) => <li key={n}><Icon name="check" size={16} />{n}</li>)}</ul>
+            </div>
+          )}
+
+          <div className="hs-grid hs-grid-2" style={{ marginTop: 24 }}>
+            <div className="hs-card">
+              <h3 className="hs-with-icon"><Icon name="users" size={20} /> For the Hifi team</h3>
+              <ul className="hs-checks">{TEAM_FEATURES.map((f) => <li key={f}><Icon name="check" size={16} />{f}</li>)}</ul>
+            </div>
+            <div className="hs-card">
+              <h3 className="hs-with-icon"><Icon name="building" size={20} /> For clients</h3>
+              <ul className="hs-checks">{CLIENT_FEATURES.map((f) => <li key={f}><Icon name="check" size={16} />{f}</li>)}</ul>
+              {!CLIENT_AREA_READY && <p style={{ marginTop: 16, fontSize: 14, opacity: 0.8 }}>The client area arrives in the next version of the app. Until then, use the <Link href="/portal">client portal</Link> in your phone&apos;s browser.</p>}
+            </div>
+          </div>
+
+          <div className="hs-grid hs-grid-2" style={{ marginTop: 24 }}>
+            <div className="hs-card">
+              <h3>How to install</h3>
+              <ol style={{ margin: "12px 0 0", paddingLeft: 20, display: "grid", gap: 8 }}>{INSTALL_STEPS.map((s) => <li key={s}>{s}</li>)}</ol>
+            </div>
+            <div className="hs-card">
+              <h3>Good to know</h3>
+              <ul style={{ margin: "12px 0 0", paddingLeft: 20, display: "grid", gap: 8 }}>
+                <li>The app comes straight from Hifi, not from the Play Store, which is why Android asks before installing it.</li>
+                <li>Your sign-in, two-step code and permissions are the same as on the website.</li>
+                <li>iPhone: an iPhone version is planned. Until then, use the website in Safari.</li>
+                {release?.sha256 && <li style={{ wordBreak: "break-all" }}>For IT teams, the file&apos;s SHA-256 checksum: <code>{release.sha256}</code></li>}
+              </ul>
+            </div>
           </div>
         </div>
       </section>

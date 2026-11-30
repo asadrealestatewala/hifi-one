@@ -40,4 +40,21 @@ Not verified on a device or emulator: the app type-checks (`cd mobile && npx tsc
 
 ## Distribution
 
-Staff get the app with one click: **Account menu (bottom of the sidebar) > Get the Android app**, or the button on the public page `/site/app`. Both go to `/api/app/android`, which redirects to `ANDROID_APK_URL` (https) or the file `public/downloads/hifi-one.apk` on the server (git-ignored; upload it with scp and keep it across deploys), and answers 404 "not published yet" when neither exists. The current build is debug-signed and push is not enabled.
+**Publishing a version (no server access needed):** Settings → Mobile app (permission `app.publish`; Super Admin has it). Choose the APK, type its
+version and "What's new", Upload. The browser sends the file in 8 MB pieces (under nginx's 16 MB limit, so no server setting changes) to
+`/api/app-releases`; the server appends them to `STORAGE_DIR/app-releases/<id>.apk`, checks the size and that it is an Android app (zip with
+`AndroidManifest.xml`), and records its SHA-256. The first version uploaded goes live by itself; later ones wait until someone presses
+"Offer on website". Older versions are kept so the owner can switch back; the current one cannot be removed. Every step is audited
+(`app_release.*`). Service and rules: `src/lib/app-releases.ts`, tests `src/lib/app-releases.integration.test.ts`. Include `STORAGE_DIR` in backups.
+
+**Where people get it:** the public page `/site/app` ("Get the app" in the website header, mobile menu, footer and a band on the home page)
+shows the current version, size, date, "What's new", a QR code for visitors on a computer, install steps and the checksum. The download button,
+the QR code and the ERP account menu (**Get the Android app**) all go to `/api/app/android`, which streams the current version as
+`hifi-one-<version>.apk` and counts the download. With no uploaded version it falls back to `ANDROID_APK_URL` (https) or the hand-placed file
+`public/downloads/hifi-one.apk`, and answers 404 "not published yet" when neither exists.
+
+**Building the APK without GitHub Actions:** any Linux machine with JDK 17+ and the Android command-line tools:
+`cd mobile && npm ci --legacy-peer-deps`, drop `googleServicesFile` from app.json if there is no Firebase file,
+`npx expo prebuild --platform android --no-install`, then in `android/`: `./gradlew assembleRelease -Pandroid.enableMinifyInReleaseBuilds=false`.
+The file is `android/app/build/outputs/apk/release/app-release.apk`. If Maven Central answers 429, point Gradle at Google's mirror
+(`https://maven-central.storage-download.googleapis.com/maven2/`) with an init script. The build is debug-signed and push is not enabled.

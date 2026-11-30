@@ -156,7 +156,8 @@ describe("the public website", () => {
     // Hifi Partner Stack (/partners): the page shows the programme as configured in Partner Stack, and the certificate check (and its link preview
     // image) reads one certificate by its secret id, so these two may read the database. They never touch a session, never write, and keep the same
     // ban on cookies, headers and server actions (the forms post to /api/partners/*, which is rate limited and same-site only).
-    const readsProgramme = /^\(site\)\/partners\/(page|verify\/\[id\]\/(page|opengraph-image))\.tsx$/.test(rel(f));
+    // The app download page (/site/app) reads which app version is offered (Settings -> Mobile app) the same read-only way.
+    const readsProgramme = /^\(site\)\/(partners\/(page|verify\/\[id\]\/(page|opengraph-image))|site\/app\/page)\.tsx$/.test(rel(f));
     it(`${rel(f)} is ${readsProgramme ? "read-only public content, without a session" : "static content, without the database or a session"}`, () => {
       const src = read(f);
       if (readsProgramme) {

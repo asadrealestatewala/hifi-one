@@ -145,6 +145,19 @@ export function Home() {
         </div>
       </section>
 
+      <section className="hs-section-tight" aria-labelledby="app-title">
+        <div className="hs-container">
+          <div className="hs-card" style={{ display: "flex", flexWrap: "wrap", gap: 24, alignItems: "center", justifyContent: "space-between" }}>
+            <div style={{ flex: "1 1 320px", minWidth: 0 }}>
+              <span className="hs-eyebrow">Mobile app</span>
+              <h2 id="app-title" style={{ fontSize: 28, margin: "0 0 8px" }}>Hifi One, on your phone</h2>
+              <p>One app for our team and our clients: tasks, attendance, projects, invoices and approvals. Free for Android.</p>
+            </div>
+            <Link href="/site/app" className="hs-btn"><Icon name="download" size={18} /> Get the app</Link>
+          </div>
+        </div>
+      </section>
+
       <CtaBand />
     </>
   );

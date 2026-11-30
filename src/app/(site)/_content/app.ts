@@ -1,10 +1,24 @@
-// The staff mobile app download. Update APK_URL and APK_VERSION when a new build is published (see docs/MOBILE_APP.md).
-export const APK_URL: string | null = null; // e.g. "https://github.com/asadrealestatewala/hifi-one/releases/download/mobile-v0.1.0/hifi-one.apk"
-export const APK_VERSION = "0.1.0";
-export const APP_FEATURES = [
-  "Sign in with your work email or phone, plus two-step code when it is on",
-  "See and update your tasks",
+// The Hifi One mobile app download page (/site/app). The app file itself and its version come from Settings -> Mobile app
+// (src/lib/app-releases.ts); this file only holds the words.
+export const TEAM_FEATURES = [
+  "See your tasks and move them along",
   "Clock in, take breaks and clock out",
-  "Request leave and see your balances",
+  "Request leave and check your balances",
   "Get alerts and read your inbox",
+] as const;
+
+export const CLIENT_FEATURES = [
+  "Follow your projects and their progress",
+  "See your invoices and what is due",
+  "Approve content and deliverables",
+  "Send requests to your account team",
+] as const;
+
+// False until the app version with the client area is offered for download. Until then the page tells clients to use the portal.
+export const CLIENT_AREA_READY = false;
+
+export const INSTALL_STEPS = [
+  "Open this page on your Android phone and tap Download the app.",
+  "Open the downloaded file. If Android asks, allow your browser to install apps, for this one time.",
+  "Open Hifi One and sign in with the same email or phone and password you use on the website.",
 ] as const;
