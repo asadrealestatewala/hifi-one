@@ -1,5 +1,8 @@
-// Hifi One field-visits service worker. Its one job: let /field open when the phone has no signal, so a visit can still be saved on the phone
-// (the queue itself lives in IndexedDB, see src/lib/field-queue.ts). It touches nothing else: every other request goes straight to the network.
+// Hifi One service worker. Two jobs:
+// 1. Let /field open when the phone has no signal, so a visit can still be saved on the phone (the queue itself lives in IndexedDB,
+//    see src/lib/field-queue.ts). It touches nothing else: every other request goes straight to the network.
+// 2. Show phone and browser alerts (Web Push, src/lib/web-push.ts): on an iPhone this works once Hifi One is added to the Home Screen
+//    (iOS 16.4 or newer). Tapping an alert opens its screen, in an open Hifi One window when there is one.
 //   - A navigation to /field: network first; the fresh page is kept; offline, the kept copy is served.
 //   - Hashed build files under /_next/static/: cache first (their names change when their content does).
 // Nothing with a session or business data is cached beyond the one page the agent opened, and that page shows only the agent's own data.
@@ -57,4 +60,29 @@ self.addEventListener("fetch", (event) => {
       return res;
     })());
   }
+});
+
+// ---------- alerts ----------
+self.addEventListener("push", (event) => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch { data = { body: event.data ? event.data.text() : "" }; }
+  const title = typeof data.title === "string" && data.title ? data.title : "Hifi One";
+  const url = typeof data.url === "string" && data.url.startsWith("/") && !data.url.startsWith("//") ? data.url : "/";
+  // Safari requires every push to show an alert, so one is always shown
+  event.waitUntil(self.registration.showNotification(title, { body: typeof data.body === "string" ? data.body : "", icon: "/icons/icon-192.png?v=2", badge: "/icons/icon-192.png?v=2", data: { url } }));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = new URL((event.notification.data && event.notification.data.url) || "/", self.location.origin).href;
+  event.waitUntil((async () => {
+    const wins = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (const w of wins) {
+      if (new URL(w.url).origin === self.location.origin && "focus" in w) {
+        try { await w.navigate(url); } catch { /* an uncontrolled window cannot be steered; it is still brought forward */ }
+        return w.focus();
+      }
+    }
+    return self.clients.openWindow(url);
+  })());
 });

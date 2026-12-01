@@ -12,6 +12,7 @@ import { canPreviewRole } from "@/lib/view-as";
 import { destinations } from "@/lib/go-to";
 import { applyMenu, sanitizeMenu } from "@/lib/menu-layout";
 import { currentTimer } from "@/lib/task-timer";
+import { staffTabs, webSections } from "@/lib/mobile-web-nav";
 
 async function signOut() {
   "use server";
@@ -39,6 +40,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <>
     {user.viewAsPerson && <ViewAsPersonBanner name={user.viewAsPerson.userName} adminName={user.viewAsPerson.adminName} typeLabel="staff" />}
     <Shell groups={groups} allGroups={allGroups} destinations={destinations(user.permissions)} menuPrefs={prefs} quick={quick} name={user.name} roles={user.roles.join(", ")} userId={user.id} unread={unread} chatUnread={chatUnread} callerId={chatUnread !== null && user.permissions.has("meetings.use") ? user.id : null} stats={stats} canSearch={user.permissions.has("dashboard.view")} canAsk={user.permissions.has("assistant.use")} canTrack={canTrack} timer={timer} signOut={signOut}
+      phone={{ tabs: staffTabs(user.permissions), sections: webSections(user.permissions) }}
       viewAs={switchRoles ? { roles: switchRoles.filter((r) => canPreviewRole(r.key)), active: user.viewAs ? { key: user.viewAs.roleKey, name: user.viewAs.roleName } : null, start: startViewAs, stop: stopViewAs } : null}>
       {children}
     </Shell>

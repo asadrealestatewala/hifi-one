@@ -158,3 +158,20 @@ the QR code and the ERP account menu (**Get the Android app**) all go to `/api/a
 `npx expo prebuild --platform android --no-install`, then in `android/`: `./gradlew assembleRelease -Pandroid.enableMinifyInReleaseBuilds=false`.
 The file is `android/app/build/outputs/apk/release/app-release.apk`. If Maven Central answers 429, point Gradle at Google's mirror
 (`https://maven-central.storage-download.googleapis.com/maven2/`) with an init script. The build is debug-signed and push is not enabled.
+
+## iPhone: the website on the Home Screen (no App Store)
+
+iPhone users open hifimarketing.co/login in Safari, tap Share, then Add to Home Screen. Steps are on /site/app (`#iphone`; iPhones see them
+first). What makes it feel like an app:
+- `appleWebApp` and `viewport-fit=cover` in `src/app/layout.tsx`, the existing manifest (`src/app/manifest.ts`) and icons; `body` pads for the notch.
+- **Phone tab bar** (`src/components/shell/PhoneTabBar.tsx`, below the `md` width only, in any browser): staff get Home, Tasks, Work, Approvals
+  and Me, where Work holds the same sections as the Android app (`staffTabs`, `webSections` in `src/lib/mobile-web-nav.ts`), each opening the
+  website screen that serves it; Clients get Home, Projects, Approvals, Requests and Inbox (`CLIENT_TABS`). Computers keep the sidebar only.
+- **Alerts** (Web Push): `src/lib/web-push.ts`, route `/api/web-push` (GET public key, POST subscribe, DELETE unsubscribe; session, same-site,
+  refused while viewing as someone else, audited `alerts.device_on/off`), table `WebPushSubscription`. `notify()` sends to these as well as to
+  the Android app. `public/sw.js` shows the alert and opens its link (a Client's alert only ever opens a `/portal` screen). In the installed app
+  a card offers "Turn on alerts" once (Apple only allows the request on a tap); the Notifications pages have "Alerts on this device" to turn
+  them on or off. On iPhone this needs iOS 16.4 or newer and the Home Screen icon, not a Safari tab.
+- Keys: `WEB_PUSH_PUBLIC_KEY` and `WEB_PUSH_PRIVATE_KEY` if set, otherwise made once in `STORAGE_DIR/web-push/vapid.json`. `PUSH_DISABLED=1`
+  stops sending, as for the app.
+- Not possible on iPhone this way: location while closed, and long offline queues (iPhone may clear a web app's storage after weeks unused).

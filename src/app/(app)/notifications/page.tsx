@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { markAllRead, markRead } from "@/lib/notifications";
+import { AlertsToggle } from "@/components/shell/WebPushPrompt";
 import { Empty, PageHeader } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
@@ -45,6 +46,7 @@ export default async function Notifications() {
         subtitle="Everything the system told you about, newest first. You also get an email or a phone alert for some of these."
         actions={unread > 0 ? <form action={readAll}><button className="btn-ghost">Mark all as read</button></form> : undefined}
       />
+      <AlertsToggle />
       {items.length === 0 && <Empty title="Nothing yet">When something needs you, such as a task, an approval or a decision on one of your requests, it appears here.</Empty>}
       {groups.map((g) => (
         <section key={g.name} className="space-y-2" aria-labelledby={`n-${g.name}`}>
