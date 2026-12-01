@@ -52,6 +52,11 @@ export const requireMobileAccount = (req: Request) => mobileSession(req, ["staff
 
 export const isResponse = (x: unknown): x is Response => x instanceof Response;
 
+// The company's local date (YYYY-MM-DD) in its time zone
+export async function companyToday(organizationId: string, now = new Date()) {
+  return now.toLocaleDateString("en-CA", { timeZone: await companyZone(organizationId) });
+}
+
 export async function companyZone(organizationId: string) {
   const p = await db.companyProfile.findFirst({ where: { organizationId, isDefault: true } });
   return p?.timezone ?? "UTC";
@@ -75,6 +80,15 @@ export const publicUser = (u: SessionUser) => ({
     approvals: mobileKind(u) === "staff" && isApprover(u.permissions),
     // HR section parts; each route checks its own permission again
     hrToday: u.permissions.has("attendance.view_all"), hrPeople: u.permissions.has("hr.view"), circulars: u.permissions.has("circulars.send"), items: u.permissions.has("assets.custody"),
+    // Sales and Field
+    salesTeam: u.permissions.has("crm.view_all"), editLeads: u.permissions.has("crm.edit"), demos: u.permissions.has("prospector.schedule_demo"),
+    fieldCapture: u.permissions.has("field.capture"), fieldReview: u.permissions.has("field.review"),
+    // Projects, Support, Content
+    projects: u.permissions.has("projects.view"), support: u.permissions.has("support.view"), supportManage: u.permissions.has("support.manage"),
+    contentManage: u.permissions.has("content.manage"), contentPublish: u.permissions.has("content.publish"),
+    // Money and partners (read-only for money), and the Me extras
+    finance: u.permissions.has("finance.view"), partners: u.permissions.has("partners.manage"),
+    payslips: u.permissions.has("self.payslip"), commissions: u.permissions.has("commissions.own"), expenses: u.permissions.has("self.expense"),
   },
   sections: mobileKind(u) === "staff" ? staffSections(u.permissions) : [],
 });

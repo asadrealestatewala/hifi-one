@@ -64,6 +64,56 @@ server checks the named permission again on every request. Service: `src/lib/mob
 - Status bar fix: screens sit inside `react-native-safe-area-context`'s SafeAreaView (top and bottom). React Native's own SafeAreaView pads
   only on iPhone, so on Android the clock covered the header.
 
+## Sales and Field sections (v0.5.0)
+
+Staff now get one **Work** tab holding every team section their role allows (`staffSections` in `src/lib/mobile-kind.ts`). With one section
+the tab is named after it; with several (Super Admin, COO) a switcher sits at the top. Home lists the same sections.
+
+- **Sales** (`crm.view`): today's follow-ups (mine, due today or overdue, in the company's time zone), the day's goal against the targets on
+  the website, and for `crm.view_all` the team's day. Leads list with search (30 per page, `leadScope`), a lead page with call, WhatsApp and
+  email, "log what happened" (`logActivity`, then `mirrorLeadActivity`), next follow-up, and stage moves. Closed Won goes through
+  `changeLeadStage` (`src/lib/lead-actions.ts`, shared with the website): an approval request without `crm.convert`. Add a lead uses
+  `createLeadRecord` (same duplicate guard). Demo requests (`prospector.schedule_demo`) can be booked from the phone (`scheduleDemo`).
+- **Field** (`field.capture`, `field.review`): today's count against the target, places to go back to, today's visits; "Log a visit" with
+  camera photos (visiting card, premises) and the location read once on save. Visits are kept on the phone (`mobile/src/fieldQueue.ts`,
+  app documents folder) and sent one by one to `POST /api/mobile/v1/field/visits` (same `recordVisit` and `clientRef` replay as the website).
+  Managers see every agent's day (`fieldReport`).
+- Routes: `/api/mobile/v1/sales`, `/sales/leads`, `/sales/leads/<id>`, `/sales/demos`, `/sales/demos/<id>`, `/field`, `/field/visits`. All audited with `via: "mobile"`.
+
+## Projects, Support and Content (v0.6.0)
+
+Services in `src/lib/mobile-work.ts`, each checking the permission the matching web page or action checks.
+
+- **Projects** (`projects.view`; also shown with only `support.view`, because Support sits inside it): my open projects (`projects.view_all`:
+  all) with progress, late tasks, client requests waiting and deliverables with the client. A project page lists open tasks (late first);
+  the project manager (or `projects.manage`) with `tasks.edit` can reassign a task to someone on the team (`bulkEditTasks` assign, then
+  `taskAssigned`). Client requests are accepted as a client-visible task or declined with a reason through `POST /approvals` with kind
+  `clientRequests` (`approveRequest` / `declineRequest`; only the project manager or `projects.manage`). They also appear in the Approvals tab.
+- **Support** (`support.view` to read, `support.manage` to reply or change status): active, mine and resolved requests, the thread with
+  internal notes marked, reply to the client or add an internal note (`staffReply`), set the status (`setSupportStatus`). Audited
+  `support.reply` / `support.update`.
+- **Content** (`content.view`): the week's posts (any week, within `contentWhere`) and posts waiting on me; a post's caption, brief and
+  history; the next workflow steps through `transition` (`content.manage` for review moves, `content.publish` for Scheduled and Published,
+  reason required to send back). Editing captions and media stays on the website.
+- Routes: `/projects`, `/projects/<id>`, `/support/requests`, `/support/requests/<id>`, `/content`, `/content/<id>`.
+
+## Company overview, Finance, Partners and Me extras (v0.7.0)
+
+Services in `src/lib/mobile-office.ts`. Money is read-only on the phone: nothing records a payment, posts a voucher or touches the ledger.
+
+- **Overview** (`dashboard.executive`): money received this month and overdue (only with `finance.view` as well), profit this month per
+  currency, new leads, active projects, staff in today, and what is waiting. Same loaders as the website dashboard (`dashboard-home.ts`).
+- **Finance** (`finance.view`): received today and this month, unpaid invoices by age (`loadReceivablesAging`), overdue invoices oldest
+  first with tap-to-call, and vouchers waiting (shown only with `expenses.review` or `expenses.approve`; decided on the website).
+- **Partners** (`partners.manage`): new inquiries (mark replied or closed, `updateInquiry`), new applications (reject with a reason that is
+  emailed, `rejectApplication`; approving sets type, rate and Solutions so it opens the website), certificates expiring within 30 days.
+  ID documents and bank details never reach the phone.
+- **Me**: Payslips (`self.payslip`, own lines from approved runs only), Commission (`commissions.own`, `statementFor`), Expenses
+  (`self.expense`, own vouchers and a claim form through `submitVoucher`, reviewers notified). No receipt photo: the website has no receipt
+  storage yet either.
+- A Super Admin (every permission) gets every section in the Work switcher: Overview, Sales, Field, Projects, Content, Finance, HR, Partners.
+- Routes: `/owner`, `/finance`, `/partners`, `/me/payslips`, `/me/commissions`, `/me/expenses`. All writes audited with `via: "mobile"`.
+
 ## Automatic updates (from v0.4.0)
 
 New screens reach phones without a reinstall. The app (`expo-updates`, runtime version `"1"`) asks `GET /api/app-updates` each time it
@@ -85,8 +135,8 @@ opens, downloads a live update in the background and shows "New screens are read
 - 0.4.0 already includes the camera/photo picker and location modules so the Sales and Field phases can arrive as automatic updates.
 
 ## Not built yet
-Vendor portal in the app, expenses, payslips, offline mode, biometric unlock, password change / forgot password in the app.
-Not verified on a device or emulator: the app type-checks (`cd mobile && npx tsc --noEmit`) and the server checks pass, but it has not been run on a phone.
+Vendor portal in the app, receipt photos on expense claims, offline mode beyond field visits, biometric unlock, password change / forgot password in the app.
+Not verified on a device or emulator for 0.5.0 to 0.7.0: the app type-checks (`cd mobile && npx tsc --noEmit`) and the server checks pass, but these screens have not been run on a phone.
 
 ## Distribution
 
