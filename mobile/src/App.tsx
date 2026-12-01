@@ -15,6 +15,7 @@ import Team from "./screens/Team";
 import SupportGate from "./screens/Support";
 import { onNotificationTap, registerForPush, unregisterPush } from "./push";
 import { C, Loading } from "./ui";
+import UpdateBanner from "./UpdateBanner";
 
 type Tab = "home" | "tasks" | "hr" | "team" | "approvals" | "me" | "inbox" | "projects" | "requests";
 
@@ -31,8 +32,9 @@ function Root() {
   const [meStart, setMeStart] = useState<"time" | undefined>(undefined);
   const [unread, setUnread] = useState(0);
   const [waiting, setWaiting] = useState(0);
+  const [offered, setOffered] = useState<NonNullable<Me["app"]>["android"]>(null);
 
-  const heard = useCallback((m: Me) => { setMe(m.user); setUnread(m.notifications?.unread ?? 0); setWaiting(m.approvals?.waiting ?? 0); }, []);
+  const heard = useCallback((m: Me) => { setMe(m.user); if (m.app) setOffered(m.app.android); setUnread(m.notifications?.unread ?? 0); setWaiting(m.approvals?.waiting ?? 0); }, []);
   const enter = useCallback(async () => {
     try { heard(await api<Me>("me")); setState("in"); registerForPush(); }
     catch { setState("out"); }
@@ -70,6 +72,7 @@ function Root() {
   return (
     <SafeAreaView edges={["top", "left", "right", "bottom"]} style={{ flex: 1, backgroundColor: C.surface }}>
       <StatusBar style="dark" />
+      <UpdateBanner offered={offered} />
       {!client && <SupportGate />}
       {!client && (
         // Inbox lives behind the bell on every staff screen, so it does not take a tab

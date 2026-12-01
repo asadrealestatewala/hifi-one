@@ -44,6 +44,7 @@ export type Me = {
   notifications: { unread: number };
   pendingLeave: number;
   approvals?: { waiting: number };
+  app?: { android: { version: string; url: string } | null };
   clockedIn: { since: string; mode: string; onBreak: boolean } | null;
 };
 export type Task = { id: string; title: string; description: string | null; status: string; priority: string; blocked: boolean; dueDate: string | null; project: { id: string; name: string; number: string | null } };

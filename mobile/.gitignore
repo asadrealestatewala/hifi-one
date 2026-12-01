@@ -5,3 +5,4 @@ dist/
 *.aab
 .env
 google-services.json
+dist-update/

@@ -64,6 +64,26 @@ server checks the named permission again on every request. Service: `src/lib/mob
 - Status bar fix: screens sit inside `react-native-safe-area-context`'s SafeAreaView (top and bottom). React Native's own SafeAreaView pads
   only on iPhone, so on Android the clock covered the header.
 
+## Automatic updates (from v0.4.0)
+
+New screens reach phones without a reinstall. The app (`expo-updates`, runtime version `"1"`) asks `GET /api/app-updates` each time it
+opens, downloads a live update in the background and shows "New screens are ready. Restart now"; otherwise it uses them from the next start.
+
+- **Make a package:** raise `version` in `mobile/app.json`, then `node scripts/pack-app-update.mjs` (runs `expo export --platform android`
+  and zips it with `app-update.json`). Output: `mobile/dist-update/hifi-one-update-<version>.zip` (12 MB limit).
+- **Publish:** Settings → Mobile app → Automatic updates (permission `app.publish`): upload, then "Send to phones". Exactly one update is
+  live per runtime version. "Go back to installed version" sends a signed roll-back to the screens inside the APK. Each step is audited
+  (`app_update.upload`, `.go_live`, `.roll_back`, `.delete`).
+- **Signing:** the server makes its own RSA key on first need (`STORAGE_DIR/app-updates/signing`, never copied anywhere). Every manifest and
+  directive is signed; the app holds the certificate (`mobile/certs/app-updates.pem`, from `GET /api/app-updates/certificate`) and refuses
+  anything else. Back up that folder with the other stored files: if the key is lost, every phone needs a new APK.
+- **Public routes:** `/api/app-updates` (manifest, protocol 1), `/api/app-updates/assets/<id>/<key>` (only files the manifest names),
+  `/api/app-updates/certificate`. They need no sign-in because the content is signed and holds no data.
+- **What still needs a new APK:** anything native (a new library with native code, a new phone permission, the app icon). Then raise
+  `runtimeVersion`, build an APK, upload it under Versions and offer it. `me` returns the offered version (`app.android`); when it is newer
+  than the installed app, the app shows "Install" with one tap to `/api/app/android`.
+- 0.4.0 already includes the camera/photo picker and location modules so the Sales and Field phases can arrive as automatic updates.
+
 ## Not built yet
 Vendor portal in the app, expenses, payslips, offline mode, biometric unlock, password change / forgot password in the app.
 Not verified on a device or emulator: the app type-checks (`cd mobile && npx tsc --noEmit`) and the server checks pass, but it has not been run on a phone.

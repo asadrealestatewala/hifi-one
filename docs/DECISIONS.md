@@ -360,3 +360,12 @@ second writer. Kinds that need the full record (vouchers, commissions, lead conv
 Identity documents, CNIC, bank details and monitoring screenshots are never sent to phones, even to people allowed to see them on the website.
 `react-native-safe-area-context` (bundled with Expo) is added to the app because React Native's SafeAreaView does nothing on Android, where
 apps are drawn under the status bar.
+
+## 2026-12-01: Automatic app updates from our own server
+
+The owner wants app changes to reach staff and clients without reinstalling each time, and chose our own server over Expo's hosted service.
+Hifi One serves the expo-updates protocol itself (`src/lib/app-updates.ts`, table `AppUpdate`): an upload in Settings → Mobile app is kept
+until someone sends it to phones, one entry is live per runtime version, and a signed roll-back directive undoes a bad update. Signing uses a
+key the server makes and keeps, so a stolen download link or a hijacked network cannot push code to phones. Native changes still need an APK;
+the app then offers a one-tap install. `expo-updates`, `expo-application`, `expo-image-picker`, `expo-location` and `expo-file-system` are
+added to the app in 0.4.0 (all Expo SDK modules) so the later phases do not each need a reinstall.

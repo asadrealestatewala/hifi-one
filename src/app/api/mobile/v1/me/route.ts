@@ -3,6 +3,7 @@ import { dateInZone } from "@/lib/hr-rules";
 import { companyZone, isResponse, json, publicUser, requireMobileAccount } from "@/lib/mobile-api";
 import { unreadCount } from "@/lib/notifications";
 import { pendingApprovals, summarise } from "@/lib/approvals";
+import { currentRelease } from "@/lib/app-releases";
 
 export const dynamic = "force-dynamic";
 
@@ -12,7 +13,10 @@ export async function GET(req: Request) {
   const a = await requireMobileAccount(req);
   if (isResponse(a)) return a;
   const { user } = a;
-  if (user.userType !== "EMPLOYEE") return json({ user: publicUser(user) });
+  // the version the website offers, so the app can offer a one-tap reinstall when its installed part is older
+  const offered = await currentRelease(db, user.organizationId);
+  const app = { android: offered ? { version: offered.version, url: "/api/app/android" } : null };
+  if (user.userType !== "EMPLOYEE") return json({ user: publicUser(user), app });
   const zone = await companyZone(user.organizationId);
   const today = dateInZone(new Date(), zone);
   const dayStart = new Date(`${today}T00:00:00.000Z`);
@@ -29,7 +33,7 @@ export async function GET(req: Request) {
     pendingApprovals(db, user, { rows: 0 }).then((g) => summarise(g).total),
   ]);
   return json({
-    user: publicUser(user), timezone: zone, today,
+    user: publicUser(user), app, timezone: zone, today,
     tasks: { open, overdue, dueToday },
     notifications: { unread },
     pendingLeave,

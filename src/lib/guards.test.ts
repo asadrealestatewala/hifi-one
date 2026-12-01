@@ -111,7 +111,7 @@ describe("every route handler checks the caller", () => {
   // The desktop agent endpoints sign in with a device token instead of a browser session (see the agent test below).
   // The website's contact and apply forms are public by design: same-site, rate limited and validated (see the website tests below)
   // The Solution feed is called by the Solutions' servers, which cannot sign in: every report must carry a fresh HMAC signature (checked below)
-  const PUBLIC_ROUTES = new Set(["api/solution-feed/[code]/route.ts", "api/site/contact/route.ts", "api/site/apply/route.ts", "api/partners/inquiry/route.ts", "api/partners/apply/route.ts", "api/health/route.ts", "api/calendar/[token]/route.ts", "api/agent/enroll/route.ts", "api/agent/policy/route.ts", "api/agent/ingest/route.ts", "api/agent/screenshot/route.ts", "api/jobs/run/route.ts", "api/leads/capture/route.ts", "api/meetings/[id]/events/route.ts", "api/meetings/[id]/signal/route.ts", "api/meetings/[id]/chat/route.ts", "api/meetings/[id]/admin/route.ts", "api/mail/inbound/route.ts", "api/unsubscribe/route.ts", "api/mobile/v1/login/route.ts", "api/mobile/v1/mfa/route.ts", "api/app/android/route.ts", "a/[token]/f/[fileId]/route.ts", "api/social/media/[token]/route.ts"]);
+  const PUBLIC_ROUTES = new Set(["api/solution-feed/[code]/route.ts", "api/site/contact/route.ts", "api/site/apply/route.ts", "api/partners/inquiry/route.ts", "api/partners/apply/route.ts", "api/health/route.ts", "api/calendar/[token]/route.ts", "api/agent/enroll/route.ts", "api/agent/policy/route.ts", "api/agent/ingest/route.ts", "api/agent/screenshot/route.ts", "api/jobs/run/route.ts", "api/leads/capture/route.ts", "api/meetings/[id]/events/route.ts", "api/meetings/[id]/signal/route.ts", "api/meetings/[id]/chat/route.ts", "api/meetings/[id]/admin/route.ts", "api/mail/inbound/route.ts", "api/unsubscribe/route.ts", "api/mobile/v1/login/route.ts", "api/mobile/v1/mfa/route.ts", "api/app/android/route.ts", "api/app-updates/route.ts", "api/app-updates/assets/[id]/[key]/route.ts", "api/app-updates/certificate/route.ts", "a/[token]/f/[fileId]/route.ts", "api/social/media/[token]/route.ts"]);
   for (const f of files.filter((x) => x.endsWith("/route.ts"))) {
     const r = rel(f);
     if (PUBLIC_ROUTES.has(r)) continue;
@@ -271,4 +271,12 @@ describe("two-step setup is reachable while it is required", () => {
       expect(body, `${name} must call requireUser({ allowMfaSetup: true })`).toMatch(/requireUser\(\{[^}]*allowMfaSetup:\s*true/);
     });
   }
+});
+
+describe("automatic app updates", () => {
+  it("only people who publish the app can upload or send an update", () => {
+    expect(read(path.resolve(__dirname, "../app/api/app-updates/upload/route.ts"))).toContain('requirePermission("app.publish"');
+    const actions = read(path.resolve(__dirname, "../app/(app)/settings/mobile-app/actions.ts"));
+    for (const fn of ["sendUpdateToPhones", "goBackToInstalled", "removeUpdate"]) expect(actions).toMatch(new RegExp(`function ${fn}[\\s\\S]*?requirePermission\\("app.publish"\\)`));
+  });
 });
