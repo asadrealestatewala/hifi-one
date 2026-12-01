@@ -9,6 +9,11 @@ import Field from "./Field";
 import Hr from "./Hr";
 import Sales from "./Sales";
 import Team from "./Team";
+import Content from "./Content";
+import Finance from "./Finance";
+import Owner from "./Owner";
+import Partners from "./Partners";
+import Projects from "./Projects";
 
 export default function Work({ me, sections, section, onSection, openApprovals }: { me: Me["user"]; sections: Section[]; section: Section; onSection: (s: Section) => void; openApprovals: () => void }) {
   const current = sections.includes(section) ? section : sections[0];
@@ -24,10 +29,15 @@ export default function Work({ me, sections, section, onSection, openApprovals }
         </ScrollView>
       )}
       <View style={{ flex: 1 }} key={current}>
+        {current === "owner" && <Owner />}
         {current === "sales" && <Sales can={me.can} />}
         {current === "field" && <Field can={me.can} />}
         {current === "hr" && <Hr can={me.can} />}
         {current === "team" && <Team openApprovals={openApprovals} />}
+        {current === "projects" && <Projects can={me.can} />}
+        {current === "content" && <Content />}
+        {current === "finance" && <Finance />}
+        {current === "partners" && <Partners />}
       </View>
     </View>
   );

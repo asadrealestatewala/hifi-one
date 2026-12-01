@@ -25,9 +25,9 @@ export default function Approvals({ onChange }: { onChange?: (waiting: number) =
   }
   // Rejecting tells the person and cannot be undone here, so it asks first
   const confirmReject = (g: ApprovalGroup, id: string, title: string) =>
-    Alert.alert(g.key === "requests" ? "Decline this request?" : "Reject this?", `${title}\n\nThe person is told${(notes[id] ?? "").trim() ? " with your note" : ""}.`, [
+    Alert.alert(g.key === "requests" || g.key === "clientRequests" ? "Decline this request?" : "Reject this?", `${title}\n\nThe person is told${(notes[id] ?? "").trim() ? " with your note" : ""}.`, [
       { text: "Cancel", style: "cancel" },
-      { text: g.key === "requests" ? "Decline" : "Reject", style: "destructive", onPress: () => decide(g, id, "reject") },
+      { text: g.key === "requests" || g.key === "clientRequests" ? "Decline" : "Reject", style: "destructive", onPress: () => decide(g, id, "reject") },
     ]);
 
   if (!data) return error ? <Failed error={error} reload={reload} /> : <Loading />;
@@ -51,8 +51,8 @@ export default function Approvals({ onChange }: { onChange?: (waiting: number) =
                 <>
                   <TextInput value={notes[r.id] ?? ""} onChangeText={(v) => setNotes({ ...notes, [r.id]: v })} placeholder={g.rejectNeedsReason ? "Note (needed to reject)" : "Note (optional)"} maxLength={1000} multiline style={input} accessibilityLabel="Decision note" />
                   <View style={{ flexDirection: "row", gap: 8 }}>
-                    <View style={{ flex: 1 }}><Button title="Approve" busy={busy === r.id + "approve"} disabled={!!busy} onPress={() => decide(g, r.id, "approve")} /></View>
-                    <View style={{ flex: 1 }}><Button title={g.key === "requests" ? "Decline" : "Reject"} kind="ghost" busy={busy === r.id + "reject"} disabled={!!busy} onPress={() => confirmReject(g, r.id, r.title)} /></View>
+                    <View style={{ flex: 1 }}><Button title={g.key === "clientRequests" ? "Accept as a task" : "Approve"} busy={busy === r.id + "approve"} disabled={!!busy} onPress={() => decide(g, r.id, "approve")} /></View>
+                    <View style={{ flex: 1 }}><Button title={g.key === "requests" || g.key === "clientRequests" ? "Decline" : "Reject"} kind="ghost" busy={busy === r.id + "reject"} disabled={!!busy} onPress={() => confirmReject(g, r.id, r.title)} /></View>
                   </View>
                   {g.canReview && <Button title="Take up (tell them HR is on it)" kind="ghost" busy={busy === r.id + "review"} disabled={!!busy} onPress={() => decide(g, r.id, "review")} />}
                 </>

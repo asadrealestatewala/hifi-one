@@ -8,6 +8,7 @@ import type { PrismaClient } from "@prisma/client";
 import { pendingApprovals, summarise, waitingFor } from "./approvals";
 import { attendanceReport, STATE_LABEL, type DayState } from "./attendance-report";
 import { AssetError, CONDITIONS, CONDITION_LABEL, issueItem, itemsHeldBy, returnItem } from "./asset-custody";
+import { approveRequest, declineRequest } from "./client-requests";
 import { CIRCULAR_KINDS, CircularError, circularReport, sendCircular, type CircularAudience } from "./circulars";
 import { REQUEST_TYPE_LABEL, RequestError, reviewRequest, type RequestType } from "./employee-requests";
 import { HrError, decideLeave, leaveBalances } from "./hr";
@@ -45,7 +46,7 @@ export async function staffApprovals(db: Db, u: StaffCaller, now = new Date()) {
         // decided on the phone only where the website's own action would let this person decide it
         onPhone: !!p && u.permissions.has(p),
         canReview: g.key === "requests",
-        rejectNeedsReason: g.key === "visits" || g.key === "onboarding" || g.key === "requests",
+        rejectNeedsReason: g.key === "visits" || g.key === "onboarding" || g.key === "requests" || g.key === "clientRequests",
         rows: g.rows.map((r) => ({ id: r.id, title: r.title, sub: r.sub ?? null, who: r.who ?? null, waiting: waitingFor(r.since, now) })),
       };
     }),
@@ -99,6 +100,18 @@ export async function decideOnPhone(db: Db, u: StaffCaller, d: PhoneDecision): P
       audit: { action: approve ? "onboarding.approve" : "onboarding.reject", entity: "User", entityId: r.userId, after: { requestId: d.id, emailed: r.emailed } },
       message: approve ? "Approved. They can sign in now." : "Rejected. The account is switched off.",
     };
+  }
+  if (d.kind === "clientRequests") {
+    // the project manager, or projects.manage, as on the project page; approving makes a client-visible task
+    const who = { organizationId: org, userId: u.id, canManageAll: u.permissions.has("projects.manage") };
+    if (approve) {
+      const r = await approveRequest(db, { ...who, requestId: d.id });
+      if (!r.ok) throw new MobileStaffError(r.error);
+      return { audit: { action: "client_request.approve", entity: "ClientRequest", entityId: d.id, after: { taskId: r.value.taskId } }, message: "Accepted. A task was added and the client has been told." };
+    }
+    const r = await declineRequest(db, { ...who, requestId: d.id, reason: note });
+    if (!r.ok) throw new MobileStaffError(r.error);
+    return { audit: { action: "client_request.decline", entity: "ClientRequest", entityId: d.id, after: { reason: note.slice(0, 300) } }, message: "Declined. The client has been told why." };
   }
   // corrections
   await decideCorrection(db, { organizationId: org, id: d.id, deciderId: u.id, approve, note });

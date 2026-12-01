@@ -58,3 +58,8 @@ const s = StyleSheet.create({
   card: { backgroundColor: C.surface, borderRadius: 14, borderWidth: 1, borderColor: C.border, padding: 14, gap: 8 },
   h: { fontSize: 20, fontWeight: "700", color: C.fg },
 });
+// Money with its currency, never added across currencies. Digits grouped by hand so it reads the same on every phone.
+export const fmtMoney = (amount: string, currency: string) => {
+  const [whole, frac] = Number(amount).toFixed(2).split(".");
+  return `${currency} ${whole.replace(/\B(?=(\d{3})+(?!\d))/g, ",")}${frac === "00" ? "" : `.${frac}`}`;
+};

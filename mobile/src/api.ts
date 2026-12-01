@@ -47,6 +47,8 @@ export type Me = {
     can: {
       tasks: boolean; editTasks: boolean; attendance: boolean; leave: boolean; approvals?: boolean; hrToday?: boolean; hrPeople?: boolean; circulars?: boolean; items?: boolean;
       salesTeam?: boolean; editLeads?: boolean; demos?: boolean; fieldCapture?: boolean; fieldReview?: boolean;
+      projects?: boolean; support?: boolean; supportManage?: boolean; contentManage?: boolean; contentPublish?: boolean;
+      finance?: boolean; partners?: boolean; payslips?: boolean; commissions?: boolean; expenses?: boolean;
     };
     sections?: Section[];
   };
@@ -138,3 +140,54 @@ export type FieldToday = {
   };
   team: { agentId: string; agentName: string; visits: number; target: number; interested: number; demosRequested: number; noLocation: number }[] | null;
 };
+
+// ---------- 0.6.0: Projects, Support, Content ----------
+export type ProjectRow = { id: string; number: string; name: string; status: string; deadline: string | null; client: string | null; iManage: boolean; tasks: number; done: number; progress: number; overdue: number; requests: number; deliverables: number };
+export type Projects = { projects: ProjectRow[]; totals: { overdue: number; requests: number; deliverables: number } };
+export type ProjectDetail = {
+  project: { id: string; number: string; name: string; status: string; deadline: string | null; client: string | null; manager: string | null; done: number; open: number };
+  tasks: { id: string; title: string; status: string; priority: string; due: string | null; overdue: boolean; blocked: boolean; assigneeId: string | null; assignee: string | null }[];
+  team: { id: string; name: string; role: string | null }[];
+  requests: { id: string; title: string; details: string | null; wantedBy: string | null; at: string }[];
+  deliverables: { id: string; title: string; status: string; version: number; sentAt: string | null }[];
+  canReassign: boolean; canDecideRequests: boolean; message?: string;
+};
+export type SupportRow = { id: string; number: string; subject: string; status: string; statusLabel: string; priority: string; client: string | null; assignee: string | null; at: string };
+export type SupportList = { unassigned: number; mine: number; canManage: boolean; rows: SupportRow[] };
+export type SupportDetail = {
+  request: { id: string; number: string; subject: string; status: string; statusLabel: string; priority: string; client: string | null; openedAt: string };
+  messages: { id: string; body: string; internal: boolean; at: string; by: string; fromClient: boolean }[];
+  statuses: { value: string; label: string }[]; canManage: boolean; message?: string;
+};
+export type PostRow = { id: string; title: string; status: string; statusLabel: string; date: string | null; time: string | null; platforms: string[]; type: string; client: string | null; mine: boolean };
+export type ContentWeek = { from: string; to: string; prev: string; next: string; week: PostRow[]; waiting: PostRow[] };
+export type ContentDetail = {
+  item: { id: string; title: string; copy: string; hashtags: string | null; brief: string | null; status: string; statusLabel: string; date: string | null; time: string | null; platforms: string[]; type: string; client: string };
+  history: { id: string; from: string | null; to: string; comment: string | null; at: string; by: string | null }[];
+  moves: { to: string; label: string; needsReason: boolean }[]; message?: string;
+};
+
+// ---------- 0.7.0: Owner, Finance, Partners, Me extras ----------
+export type Money = { currency: string; amount: string };
+export type OwnerToday = {
+  month: { from: string; to: string };
+  collected: Money[] | null; overdue: { count: number; amounts: Money[] } | null; leads: { fresh: number; total: number } | null;
+  profit: { currency: string; revenue: string; expenses: string; net: string }[]; activeProjects: number;
+  waiting: { followUps: number | null; vouchers: number | null; commissions: number | null; leave: number | null; notMarked: number | null; present: number | null; staff: number | null; lateTasks: number | null; openIssues: number | null };
+};
+export type FinanceToday = {
+  today: (Money & { count: number })[]; month: (Money & { count: number })[];
+  buckets: { bucket: string; count: number; amounts: Money[] }[];
+  invoices: { id: string; number: string; client: string; phone: string | null; currency: string; outstanding: string; due: string | null; bucket: string }[];
+  vouchers: { id: string; number: string; payee: string; description: string; amount: string; currency: string; status: string; date: string }[] | null;
+};
+export type PartnersInbox = {
+  partners: number;
+  applications: { id: string; name: string; phone: string; email: string; city: string; country: string; type: string; company: string | null; solutionCodes: string[]; salesExperience: string | null; createdAt: string }[];
+  inquiries: { id: string; name: string; phone: string | null; email: string; city: string | null; type: string | null; message: string; createdAt: string }[];
+  certificates: { id: string; partner: string; phone: string | null; solution: string; expiresAt: string; expired: boolean }[];
+  message?: string;
+};
+export type Payslip = { id: string; period: string; currency: string; status: string; workingDays: number; unpaidDays: string; basic: string; allowance: string; bonus: string; commission: string; unpaidDeduction: string; gross: string; tax: string; net: string };
+export type MyCommissions = { totals: { currency: string; waiting: string; approved: string; paid: string }[]; entries: { id: string; status: string; amount: string; currency: string; client: string | null; invoice: string | null; at: string }[] };
+export type MyVouchers = { rows: { id: string; number: string; date: string; payee: string; description: string; amount: string; currency: string; status: string; decisionNote: string | null }[]; accounts: { id: string; code: string; name: string }[]; currencies: string[]; message?: string };
