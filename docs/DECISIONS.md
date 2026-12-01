@@ -349,3 +349,14 @@ HR could not find the asset register: it lived only under Finance (`assets.view`
 
 Handover is recorded on `AssetAssignment`: who issued it and in what condition, when the employee confirmed receipt on My profile, who took it back and in what condition (or "not returned"), and the equipment request it answered. An item with someone must be taken back before it is issued again. Issuing against an open equipment request approves that request in the same transaction. HR writes off its own items (lost, stolen, broken, given away); items in the books are disposed of by Finance so the loss is booked. Marking someone as exited is not blocked by items they still hold (HR sometimes closes the record first); the confirmation lists the items, and the employee page, the Company assets list ("With people who left") and the item page all flag them until they are taken back.
 
+
+## 2026-12-01: Team sections in the mobile app, and safe-area spacing
+
+The owner asked for the app to give each team its own tools (plan approved 1 Dec 2026, built in four phases; phase 1 is HR, managers and
+Approvals). The app shows sections from the same permissions as the website and the server re-checks each request, so hiding a tab is never
+the only protection. Decisions on the phone call the owning services (`decideLeave`, `decideSiteVisit`, `reviewRequest`, `decideOnboarding`,
+`decideCorrection`, `issueItem`, `returnItem`, `sendCircular`) and send the same notifications as the web actions; nothing is decided by a
+second writer. Kinds that need the full record (vouchers, commissions, lead conversions, deliverables, client requests) stay on the website.
+Identity documents, CNIC, bank details and monitoring screenshots are never sent to phones, even to people allowed to see them on the website.
+`react-native-safe-area-context` (bundled with Expo) is added to the app because React Native's SafeAreaView does nothing on Android, where
+apps are drawn under the status bar.

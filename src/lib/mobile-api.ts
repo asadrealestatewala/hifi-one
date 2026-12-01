@@ -4,7 +4,7 @@
 // Sessions are the ordinary database sessions: signing out or deactivating a person ends the app session too.
 import { db } from "./db";
 import { json } from "./agent-http";
-import { userFromToken, type SessionUser } from "./auth";
+import { toActor, userFromToken, type SessionUser } from "./auth";
 import { needsMfaSetup } from "./mfa-policy";
 import { limiter } from "./rate-limit";
 
@@ -18,7 +18,7 @@ export const bearerToken = (req: Request) => {
 // Who may use which part of the app. Staff get the staff screens; clients (with their own client record) get the client area.
 // Vendors and partners keep using the web portal. Pure, so the rule is tested directly.
 // (the rule itself lives in mobile-kind.ts, free of server-only imports so it can be tested directly)
-import { NOT_FOR_APP, mobileKind, type MobileKind } from "./mobile-kind";
+import { NOT_FOR_APP, isApprover, mobileKind, staffSections, type MobileKind } from "./mobile-kind";
 export { NOT_FOR_APP, mobileKind, type MobileKind } from "./mobile-kind";
 
 // Every mobile route calls one of the guards below first, so authorization is decided on the server for each request.
@@ -72,5 +72,12 @@ export const publicUser = (u: SessionUser) => ({
   id: u.id, name: u.name, email: u.email, phone: u.phone, roles: u.roles, kind: mobileKind(u) ?? "staff",
   can: {
     tasks: mobileKind(u) === "staff", editTasks: u.permissions.has("tasks.edit"), attendance: u.permissions.has("self.attendance"), leave: u.permissions.has("self.leave"),
+    approvals: mobileKind(u) === "staff" && isApprover(u.permissions),
+    // HR section parts; each route checks its own permission again
+    hrToday: u.permissions.has("attendance.view_all"), hrPeople: u.permissions.has("hr.view"), circulars: u.permissions.has("circulars.send"), items: u.permissions.has("assets.custody"),
   },
+  sections: mobileKind(u) === "staff" ? staffSections(u.permissions) : [],
 });
+
+// The caller as the staff services in mobile-staff.ts expect it.
+export const staffCaller = (u: SessionUser) => ({ id: u.id, name: u.name, organizationId: u.organizationId, permissions: u.permissions as ReadonlySet<string>, isSuperAdmin: toActor(u).isSuperAdmin });

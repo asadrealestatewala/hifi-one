@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import { dateInZone } from "@/lib/hr-rules";
 import { companyZone, isResponse, json, publicUser, requireMobileAccount } from "@/lib/mobile-api";
 import { unreadCount } from "@/lib/notifications";
+import { pendingApprovals, summarise } from "@/lib/approvals";
 
 export const dynamic = "force-dynamic";
 
@@ -17,19 +18,22 @@ export async function GET(req: Request) {
   const dayStart = new Date(`${today}T00:00:00.000Z`);
   const dayEnd = new Date(dayStart.getTime() + 86_400_000);
   const mine = { assigneeId: user.id, project: { organizationId: user.organizationId, status: { not: "CANCELLED" as const } }, parentId: null };
-  const [open, overdue, dueToday, unread, attendance, pendingLeave] = await Promise.all([
+  const [open, overdue, dueToday, unread, attendance, pendingLeave, waiting] = await Promise.all([
     db.task.count({ where: { ...mine, status: { not: "DONE" } } }),
     db.task.count({ where: { ...mine, status: { not: "DONE" }, dueDate: { lt: dayStart } } }),
     db.task.count({ where: { ...mine, status: { not: "DONE" }, dueDate: { gte: dayStart, lt: dayEnd } } }),
     unreadCount(db, user.id),
     user.permissions.has("self.attendance") ? db.attendanceRecord.findFirst({ where: { userId: user.id, clockOut: null }, include: { breaks: true } }) : null,
     user.permissions.has("self.leave") ? db.leaveRequest.count({ where: { userId: user.id, status: "PENDING" } }) : 0,
+    // what waits for this person's decision (the same list as the website's Approvals page); client requests reach project managers too
+    pendingApprovals(db, user, { rows: 0 }).then((g) => summarise(g).total),
   ]);
   return json({
     user: publicUser(user), timezone: zone, today,
     tasks: { open, overdue, dueToday },
     notifications: { unread },
     pendingLeave,
+    approvals: { waiting },
     clockedIn: attendance ? { since: attendance.clockIn.toISOString(), mode: attendance.workMode, onBreak: attendance.breaks.some((b) => !b.endAt) } : null,
   });
 }
