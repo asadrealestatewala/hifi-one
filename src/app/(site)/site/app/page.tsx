@@ -7,14 +7,15 @@ import { resolveApkSource } from "@/lib/mobile-app";
 import { websiteOrganizationId } from "@/lib/site-forms";
 import { PageHero } from "../../_components/Blocks";
 import { Icon } from "../../_components/Icon";
-import { CLIENT_AREA_VERSION, CLIENT_FEATURES, atLeast, INSTALL_STEPS, TEAM_FEATURES } from "../../_content/app";
+import { CLIENT_AREA_VERSION, CLIENT_FEATURES, atLeast, INSTALL_STEPS, IPHONE_NOTES, IPHONE_STEPS, TEAM_FEATURES } from "../../_content/app";
+import IosFirst from "../../_components/IosFirst";
 import { SITE_URL } from "../../_content/site";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Get the Hifi One app",
-  description: "Download the Hifi One app for Android: work, projects, invoices and approvals in your pocket, for the Hifi team and its clients.",
+  description: "Hifi One on your phone: download the Android app, or add Hifi One to your iPhone Home Screen. Work, projects, invoices and approvals in your pocket, for the Hifi team and its Clients.",
   alternates: { canonical: "/site/app" },
 };
 
@@ -34,10 +35,12 @@ export default async function AppPage() {
 
   return (
     <>
-      <PageHero eyebrow="Mobile app" title="Hifi One for Android" intro="Your work with Hifi, on your phone. One app for the Hifi team and for our clients: sign in with the account you already use on the website." />
+      <PageHero eyebrow="Mobile app" title="Hifi One for Android and iPhone" intro="Your work with Hifi, on your phone. One app for the Hifi team and for our Clients: sign in with the account you already use on the website." />
+      <IosFirst />
 
       <section className="hs-section hs-section-tight">
         <div className="hs-container" style={{ maxWidth: 960 }}>
+          <div className="hs-app-platforms">
           <div className="hs-card" style={{ display: "flex", flexWrap: "wrap", gap: 32, alignItems: "center", justifyContent: "space-between" }}>
             <div style={{ flex: "1 1 320px", minWidth: 0 }}>
               {available ? (
@@ -66,6 +69,17 @@ export default async function AppPage() {
             )}
           </div>
 
+          <div id="iphone" className="hs-card hs-app-iphone">
+            <h2 style={{ fontSize: 26, margin: "0 0 8px" }}>On iPhone: add Hifi One to your Home Screen</h2>
+            <p>No download needed. Hifi One opens full screen with its own icon, like any other app, and sends alerts on iOS 16.4 or newer.</p>
+            <ol style={{ margin: "16px 0 0", paddingLeft: 20, display: "grid", gap: 8 }}>{IPHONE_STEPS.map((s) => <li key={s}>{s}</li>)}</ol>
+            <p style={{ marginTop: 20 }}>
+              <Link className="hs-btn" href="/login"><Icon name="arrow" size={18} /> Open Hifi One in Safari</Link>
+            </p>
+            <ul style={{ margin: "20px 0 0", paddingLeft: 20, display: "grid", gap: 8, fontSize: 14, opacity: 0.85 }}>{IPHONE_NOTES.map((n) => <li key={n}>{n}</li>)}</ul>
+          </div>
+          </div>
+
           {notes.length > 0 && (
             <div className="hs-card" style={{ marginTop: 24 }}>
               <h2 style={{ fontSize: 20, margin: "0 0 4px" }}>What&apos;s new in {release!.version}</h2>
@@ -81,13 +95,13 @@ export default async function AppPage() {
             <div className="hs-card">
               <h3 className="hs-with-icon"><Icon name="building" size={20} /> For clients</h3>
               <ul className="hs-checks">{CLIENT_FEATURES.map((f) => <li key={f}><Icon name="check" size={16} />{f}</li>)}</ul>
-              {!clientAreaReady && <p style={{ marginTop: 16, fontSize: 14, opacity: 0.8 }}>The client area arrives in the next version of the app. Until then, use the <Link href="/portal">client portal</Link> in your phone&apos;s browser.</p>}
+              {!clientAreaReady && <p style={{ marginTop: 16, fontSize: 14, opacity: 0.8 }}>The client area arrives in the next version of the Android app. Until then, use the <Link href="/portal">client portal</Link> in your phone&apos;s browser, or add it to your iPhone Home Screen.</p>}
             </div>
           </div>
 
           <div className="hs-grid hs-grid-2" style={{ marginTop: 24 }}>
             <div className="hs-card">
-              <h3>How to install</h3>
+              <h3>How to install on Android</h3>
               <ol style={{ margin: "12px 0 0", paddingLeft: 20, display: "grid", gap: 8 }}>{INSTALL_STEPS.map((s) => <li key={s}>{s}</li>)}</ol>
             </div>
             <div className="hs-card">
@@ -95,7 +109,7 @@ export default async function AppPage() {
               <ul style={{ margin: "12px 0 0", paddingLeft: 20, display: "grid", gap: 8 }}>
                 <li>The app comes straight from Hifi, not from the Play Store, which is why Android asks before installing it.</li>
                 <li>Your sign-in, two-step code and permissions are the same as on the website.</li>
-                <li>iPhone: an iPhone version is planned. Until then, use the website in Safari.</li>
+                <li>iPhone: no download. Add Hifi One to your Home Screen from Safari, as shown <a href="#iphone">above</a>.</li>
                 {release?.sha256 && <li style={{ wordBreak: "break-all" }}>For IT teams, the file&apos;s SHA-256 checksum: <code>{release.sha256}</code></li>}
               </ul>
             </div>

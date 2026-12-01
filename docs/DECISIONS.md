@@ -369,3 +369,14 @@ until someone sends it to phones, one entry is live per runtime version, and a s
 key the server makes and keeps, so a stolen download link or a hijacked network cannot push code to phones. Native changes still need an APK;
 the app then offers a one-tap install. `expo-updates`, `expo-application`, `expo-image-picker`, `expo-location` and `expo-file-system` are
 added to the app in 0.4.0 (all Expo SDK modules) so the later phases do not each need a reinstall.
+
+## 2026-12-01: iPhone through "Add to Home Screen", with Web Push
+
+There is no App Store build (Apple's developer fee was declined), so iPhone users add the website to their Home Screen from Safari. The root
+layout declares it an Apple web app (full screen, Hifi One name and icon, `viewport-fit=cover` with safe-area padding), and phone-width screens
+get a bottom tab bar with the Android app's tabs (`src/lib/mobile-web-nav.ts`, built on `staffSections` and `isApprover`, so both stay in step).
+Alerts use standard Web Push (iOS 16.4+ from the Home Screen, Android Chrome, computers). The `web-push` package (MIT, widely used) is added
+because payload encryption (RFC 8291) and VAPID signing should not be hand-written. VAPID keys come from `WEB_PUSH_PUBLIC_KEY` /
+`WEB_PUSH_PRIVATE_KEY`, or the server makes a pair once in `STORAGE_DIR/web-push` (no setup needed). Subscriptions only accept known push
+services over HTTPS, because the server POSTs to that address. Limits accepted: no background location, and iPhone may clear stored data of a
+web app unused for weeks, so field agents keep the Android app.

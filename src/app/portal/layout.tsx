@@ -4,6 +4,9 @@ import { redirect } from "next/navigation";
 import { logout, requireClientUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import ViewAsPersonBanner from "@/components/shell/ViewAsPersonBanner";
+import PhoneTabBar from "@/components/shell/PhoneTabBar";
+import WebPushPrompt from "@/components/shell/WebPushPrompt";
+import { CLIENT_TABS } from "@/lib/mobile-web-nav";
 
 async function signOut() {
   "use server";
@@ -42,6 +45,8 @@ export default async function PortalLayout({ children }: { children: React.React
       <main className="mx-auto max-w-5xl space-y-6 p-4 md:py-8">
         {children}
       </main>
+      <WebPushPrompt />
+      <PhoneTabBar tabs={CLIENT_TABS} counts={{ approvals: approvals + pending, inbox: unread }} label="Client portal" />
     </div>
   );
 }

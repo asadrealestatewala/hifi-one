@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { requireClientUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { markAllRead, markRead } from "@/lib/notifications";
+import { AlertsToggle } from "@/components/shell/WebPushPrompt";
 import { Empty, PageHeader, SubmitButton } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
@@ -31,6 +32,7 @@ export default async function Notifications() {
   return (
     <div className="max-w-3xl space-y-4">
       <PageHeader title="Notifications" subtitle="Updates from the Hifi team about your work." actions={unread > 0 ? <form action={readAll}><SubmitButton className="btn-ghost" pendingText="Saving…">Mark all as read</SubmitButton></form> : undefined} />
+      <AlertsToggle />
       {items.length === 0 ? <Empty title="Nothing yet">New messages appear here.</Empty> : (
         <div className="card divide-y divide-border !p-0">
           {items.map((n) => (

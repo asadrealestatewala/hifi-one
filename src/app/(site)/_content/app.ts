@@ -27,3 +27,20 @@ export const INSTALL_STEPS = [
   "Open the downloaded file. If Android asks, allow your browser to install apps, for this one time.",
   "Open Hifi One and sign in with the same email or phone and password you use on the website.",
 ] as const;
+
+// iPhone: Hifi One is added to the Home Screen from Safari (Apple's own way of installing a web app). It then opens full screen
+// with its own icon, and on iOS 16.4 or newer it can send alerts.
+export const IPHONE_STEPS = [
+  "Open hifimarketing.co/login in Safari on your iPhone.",
+  "Tap the Share button (the square with an arrow pointing up) at the bottom of the screen.",
+  "Scroll down and tap Add to Home Screen, then tap Add.",
+  "Open Hifi One from your Home Screen and sign in with the same email or phone and password you use on the website.",
+  "Tap Turn on alerts when Hifi One asks, then Allow, to get new tasks, approvals and messages as phone alerts.",
+] as const;
+
+export const IPHONE_NOTES = [
+  "It is not in the App Store: Apple lets companies add web apps to the Home Screen straight from Safari, so there is nothing to download.",
+  "Alerts need iOS 16.4 or newer and only work when Hifi One is opened from the Home Screen icon, not from a Safari tab.",
+  "Photos and location work while Hifi One is open. Field agents who log many visits without signal are better served by the Android app.",
+  "If Hifi One is not used for several weeks, iPhone may clear what it saved on the phone; just sign in again.",
+] as const;

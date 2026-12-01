@@ -16,8 +16,11 @@ export const metadata: Metadata = {
     apple: [{ url: "/icons/apple-touch-icon.png?v=2", sizes: "180x180" }],
     shortcut: "/favicon.ico?v=2",
   },
+  // iPhone "Add to Home Screen": opens full screen with the Hifi One name and icon, like an installed app (see docs/MOBILE_APP.md)
+  appleWebApp: { capable: true, title: "Hifi One", statusBarStyle: "default" },
 };
-export const viewport: Viewport = { width: "device-width", initialScale: 1 };
+// viewport-fit=cover lets the phone tab bar sit over the iPhone home bar; screens pad themselves with env(safe-area-inset-*)
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: [{ media: "(prefers-color-scheme: light)", color: "#ffffff" }, { media: "(prefers-color-scheme: dark)", color: "#0b0e24" }] };
 
 // Applies the saved theme, background colour and row density before the first paint (see src/lib/appearance.ts).
 
