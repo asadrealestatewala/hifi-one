@@ -7,8 +7,8 @@ export const NOT_FOR_APP = "This app is for the Hifi team and our clients. Vendo
 
 // Which team sections a staff member gets in the app, from the same permissions the website uses. Pure, so tested directly.
 // The server still checks the named permission on every request; this only decides what the app offers.
-export type StaffSection = "hr" | "team";
-export const SECTION_LABEL: Record<StaffSection, string> = { hr: "HR", team: "My team" };
+export type StaffSection = "sales" | "field" | "hr" | "team";
+export const SECTION_LABEL: Record<StaffSection, string> = { sales: "Sales", field: "Field", hr: "HR", team: "My team" };
 type Perms = { has(p: string): boolean };
 // Kinds of approval an approver can decide on the phone, each with the permission the website's own action requires.
 export const PHONE_DECISION_PERMISSION: Record<string, string> = {
@@ -16,6 +16,8 @@ export const PHONE_DECISION_PERMISSION: Record<string, string> = {
 };
 export function staffSections(p: Perms): StaffSection[] {
   const out: StaffSection[] = [];
+  if (p.has("crm.view")) out.push("sales");
+  if (p.has("field.capture") || p.has("field.review")) out.push("field");
   if (p.has("hr.view") || p.has("attendance.view_all") || p.has("circulars.send")) out.push("hr");
   // HR already sees everyone on its own board, so "My team" is for managers who decide only for their own reports
   if (p.has("leave.approve") && !p.has("attendance.view_all")) out.push("team");

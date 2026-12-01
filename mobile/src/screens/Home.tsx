@@ -1,9 +1,10 @@
 import { RefreshControl, ScrollView, Text, View } from "react-native";
-import type { Me } from "../api";
+import type { Me, Section } from "../api";
+import { SECTION_INFO, sortSections } from "../sections";
 import { Button, Card, Failed, H, Loading, Muted, fmtTime } from "../ui";
 import { useLoad } from "../useLoad";
 
-export type HomeTarget = "tasks" | "time" | "approvals" | "hr" | "team";
+export type HomeTarget = "tasks" | "time" | "approvals" | Section;
 
 export default function Home({ go, onLoaded }: { go: (t: HomeTarget) => void; onLoaded?: (me: Me) => void }) {
   const { data, error, refreshing, reload } = useLoad<Me>("me", onLoaded);
@@ -12,7 +13,7 @@ export default function Home({ go, onLoaded }: { go: (t: HomeTarget) => void; on
     <Card style={{ flex: 1 }}><Text style={{ fontSize: 24, fontWeight: "800", color: warn && value ? "#c0392b" : "#161a33" }}>{value}</Text><Muted>{label}</Muted></Card>
   );
   const waiting = data.approvals?.waiting ?? 0;
-  const sections = data.user.sections ?? [];
+  const sections = sortSections(data.user.sections ?? []);
   return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={reload} />}>
       <H>Hello, {data.user.name.split(" ")[0]}</H>
@@ -32,20 +33,13 @@ export default function Home({ go, onLoaded }: { go: (t: HomeTarget) => void; on
           <Button title={data.clockedIn ? "Open attendance" : "Clock in"} kind={data.clockedIn ? "ghost" : "primary"} onPress={() => go("time")} />
         </Card>
       )}
-      {sections.includes("hr") && (
-        <Card>
-          <Text style={{ fontWeight: "700" }}>HR</Text>
-          <Muted>Who is in today, the staff directory{data.user.can.circulars ? " and circulars" : ""}.</Muted>
-          <Button title="Open HR" kind="ghost" onPress={() => go("hr")} />
+      {sections.map((k) => (
+        <Card key={k}>
+          <Text style={{ fontWeight: "700" }}>{SECTION_INFO[k].label}</Text>
+          <Muted>{SECTION_INFO[k].blurb}</Muted>
+          <Button title={`Open ${SECTION_INFO[k].label}`} kind="ghost" onPress={() => go(k)} />
         </Card>
-      )}
-      {sections.includes("team") && (
-        <Card>
-          <Text style={{ fontWeight: "700" }}>My team</Text>
-          <Muted>Your reports today and their open work.</Muted>
-          <Button title="Open my team" kind="ghost" onPress={() => go("team")} />
-        </Card>
-      )}
+      ))}
       {data.user.can.leave && data.pendingLeave ? <Muted>{data.pendingLeave} of your leave request(s) waiting for approval.</Muted> : null}
     </ScrollView>
   );

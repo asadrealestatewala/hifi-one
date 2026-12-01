@@ -75,6 +75,9 @@ export const publicUser = (u: SessionUser) => ({
     approvals: mobileKind(u) === "staff" && isApprover(u.permissions),
     // HR section parts; each route checks its own permission again
     hrToday: u.permissions.has("attendance.view_all"), hrPeople: u.permissions.has("hr.view"), circulars: u.permissions.has("circulars.send"), items: u.permissions.has("assets.custody"),
+    // Sales and Field
+    salesTeam: u.permissions.has("crm.view_all"), editLeads: u.permissions.has("crm.edit"), demos: u.permissions.has("prospector.schedule_demo"),
+    fieldCapture: u.permissions.has("field.capture"), fieldReview: u.permissions.has("field.review"),
   },
   sections: mobileKind(u) === "staff" ? staffSections(u.permissions) : [],
 });

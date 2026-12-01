@@ -64,6 +64,22 @@ server checks the named permission again on every request. Service: `src/lib/mob
 - Status bar fix: screens sit inside `react-native-safe-area-context`'s SafeAreaView (top and bottom). React Native's own SafeAreaView pads
   only on iPhone, so on Android the clock covered the header.
 
+## Sales and Field sections (v0.5.0)
+
+Staff now get one **Work** tab holding every team section their role allows (`staffSections` in `src/lib/mobile-kind.ts`). With one section
+the tab is named after it; with several (Super Admin, COO) a switcher sits at the top. Home lists the same sections.
+
+- **Sales** (`crm.view`): today's follow-ups (mine, due today or overdue, in the company's time zone), the day's goal against the targets on
+  the website, and for `crm.view_all` the team's day. Leads list with search (30 per page, `leadScope`), a lead page with call, WhatsApp and
+  email, "log what happened" (`logActivity`, then `mirrorLeadActivity`), next follow-up, and stage moves. Closed Won goes through
+  `changeLeadStage` (`src/lib/lead-actions.ts`, shared with the website): an approval request without `crm.convert`. Add a lead uses
+  `createLeadRecord` (same duplicate guard). Demo requests (`prospector.schedule_demo`) can be booked from the phone (`scheduleDemo`).
+- **Field** (`field.capture`, `field.review`): today's count against the target, places to go back to, today's visits; "Log a visit" with
+  camera photos (visiting card, premises) and the location read once on save. Visits are kept on the phone (`mobile/src/fieldQueue.ts`,
+  app documents folder) and sent one by one to `POST /api/mobile/v1/field/visits` (same `recordVisit` and `clientRef` replay as the website).
+  Managers see every agent's day (`fieldReport`).
+- Routes: `/api/mobile/v1/sales`, `/sales/leads`, `/sales/leads/<id>`, `/sales/demos`, `/sales/demos/<id>`, `/field`, `/field/visits`. All audited with `via: "mobile"`.
+
 ## Automatic updates (from v0.4.0)
 
 New screens reach phones without a reinstall. The app (`expo-updates`, runtime version `"1"`) asks `GET /api/app-updates` each time it

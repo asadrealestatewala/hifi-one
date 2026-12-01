@@ -5,7 +5,7 @@ export const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? "https://hifimarketin
 const KEY = "hifi_token";
 
 export class ApiError extends Error {
-  constructor(message: string, public status: number, public code?: string) { super(message); }
+  constructor(message: string, public status: number, public code?: string, public data?: Record<string, unknown>) { super(message); }
 }
 
 let token: string | null = null;
@@ -15,6 +15,14 @@ export const setSignedOutHandler = (fn: () => void) => { onSignedOut = fn; };
 export async function loadToken() { token = await SecureStore.getItemAsync(KEY); return token; }
 export async function saveToken(t: string) { token = t; await SecureStore.setItemAsync(KEY, t); }
 export async function clearToken() { token = null; await SecureStore.deleteItemAsync(KEY); }
+
+// A form with files (field visits, receipts). Answers the status too, so an offline queue can tell "refused" from "try again".
+export async function apiForm<T>(path: string, form: FormData): Promise<{ status: number; data: T & { error?: string; field?: string | null } }> {
+  const res = await fetch(`${API_URL}/api/mobile/v1/${path}`, { method: "POST", headers: token ? { authorization: `Bearer ${token}` } : {}, body: form });
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 401 && token) { await clearToken(); onSignedOut(); }
+  return { status: res.status, data };
+}
 
 export async function api<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
   let res: Response;
@@ -29,15 +37,18 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
   }
   const data = await res.json().catch(() => ({}));
   if (res.status === 401 && token) { await clearToken(); onSignedOut(); }
-  if (!res.ok) throw new ApiError(data.error ?? "Something went wrong.", res.status, data.code);
+  if (!res.ok) throw new ApiError(data.error ?? "Something went wrong.", res.status, data.code, data);
   return data as T;
 }
 
 export type Me = {
   user: {
     id: string; name: string; email: string | null; phone: string | null; roles: string[]; kind: "staff" | "client";
-    can: { tasks: boolean; editTasks: boolean; attendance: boolean; leave: boolean; approvals?: boolean; hrToday?: boolean; hrPeople?: boolean; circulars?: boolean; items?: boolean };
-    sections?: ("hr" | "team")[];
+    can: {
+      tasks: boolean; editTasks: boolean; attendance: boolean; leave: boolean; approvals?: boolean; hrToday?: boolean; hrPeople?: boolean; circulars?: boolean; items?: boolean;
+      salesTeam?: boolean; editLeads?: boolean; demos?: boolean; fieldCapture?: boolean; fieldReview?: boolean;
+    };
+    sections?: Section[];
   };
   timezone: string; today: string;
   tasks: { open: number; overdue: number; dueToday: number };
@@ -90,3 +101,40 @@ export type Circulars = {
   sent: { id: string; kind: string; title: string; to: string; at: string; recipients: number; read: number }[]; message?: string;
 };
 export type CircularDetail = { id: string; title: string; body: string; at: string; acknowledged: number; recipients: { name: string; readAt: string | null }[] };
+
+// ----- team sections -----
+export type Section = "sales" | "field" | "hr" | "team" | "projects" | "content" | "finance" | "owner" | "partners";
+
+// ----- Sales (/sales/*) -----
+export type LeadRow = { id: string; number: number; name: string; company: string | null; phone: string | null; email: string | null; nextFollowUp: string | null; lastContactAt: string | null; priority: string; stage: { id: string; name: string; isWon: boolean; isLost: boolean }; overdue?: boolean; owner?: string | null; mine?: boolean };
+export type SalesToday = {
+  followUps: LeadRow[];
+  goal: { metric: string; label: string; done: number; target: number | null }[];
+  team: { userId: string; name: string; calls: number; connected: number; meetings: number; conversionsThisMonth: number; overdueFollowUps: number; openLeads: number }[] | null;
+  demosWaiting: number | null;
+};
+export type LeadList = { page: number; size: number; total: number; rows: LeadRow[] };
+export type LeadDetail = {
+  lead: LeadRow & { city: string | null; country: string | null; source: string | null; serviceInterest: string | null; dealValue: string | null; currency: string; clientId: string | null; createdAt: string; owner: string | null; mine: boolean };
+  stages: { id: string; name: string; isWon: boolean; isLost: boolean }[];
+  waitingForWon: boolean;
+  activities: { id: string; kind: string; outcome: string | null; body: string | null; createdAt: string; by: string | null }[];
+  message?: string;
+};
+export type Demos = {
+  tab: "requested" | "scheduled"; total: number; counts: { requested: number; scheduled: number; done: number }; trainers: { id: string; name: string }[];
+  rows: { id: string; status: string; mode: string | null; requestedAt: string; scheduledAt: string | null; requestedBy: string; trainer: string | null; product: string | null; business: { name: string; contact: string | null; phone: string | null; address: string | null; city: string | null }; leadId: string | null }[];
+  message?: string;
+};
+
+// ----- Field (/field) -----
+export type FieldToday = {
+  outcomes: { value: string; label: string }[];
+  mine: null | {
+    product: string | null; businessLabel: string | null; target: number; done: number;
+    revisits: { id: string; name: string; phone: string | null; address: string | null; lastVisitAt: string | null; lastOutcome: string | null }[];
+    visits: { id: string; at: string; outcome: string; business: string; photos: number; needsDetails: boolean; located: boolean }[];
+    demos: { id: string; status: string; business: string; scheduledAt: string | null }[];
+  };
+  team: { agentId: string; agentName: string; visits: number; target: number; interested: number; demosRequested: number; noLocation: number }[] | null;
+};

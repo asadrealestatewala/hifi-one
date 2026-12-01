@@ -6,18 +6,19 @@ import { api, clearToken, loadToken, setSignedOutHandler, type Me } from "./api"
 import { ClientApprovalsScreen, ClientHomeScreen, ClientProjectsScreen, ClientRequestsScreen } from "./screens/Client";
 import Approvals from "./screens/Approvals";
 import Home, { type HomeTarget } from "./screens/Home";
-import Hr from "./screens/Hr";
 import Inbox from "./screens/Inbox";
 import Login from "./screens/Login";
 import MeScreen from "./screens/Me";
 import Tasks from "./screens/Tasks";
-import Team from "./screens/Team";
+import Work from "./screens/Work";
 import SupportGate from "./screens/Support";
 import { onNotificationTap, registerForPush, unregisterPush } from "./push";
 import { C, Loading } from "./ui";
+import { SECTION_INFO, sortSections } from "./sections";
+import type { Section } from "./api";
 import UpdateBanner from "./UpdateBanner";
 
-type Tab = "home" | "tasks" | "hr" | "team" | "approvals" | "me" | "inbox" | "projects" | "requests";
+type Tab = "home" | "tasks" | "work" | "approvals" | "me" | "inbox" | "projects" | "requests";
 
 // Android draws apps under the status bar and the gesture bar, so every screen sits inside a safe-area view
 // (react-native's own SafeAreaView only pads on iPhone, which is why the clock covered the header before 0.4.0).
@@ -30,6 +31,7 @@ function Root() {
   const [me, setMe] = useState<Me["user"] | null>(null);
   const [tab, setTab] = useState<Tab>("home");
   const [meStart, setMeStart] = useState<"time" | undefined>(undefined);
+  const [section, setSection] = useState<Section>("sales");
   const [unread, setUnread] = useState(0);
   const [waiting, setWaiting] = useState(0);
   const [offered, setOffered] = useState<NonNullable<Me["app"]>["android"]>(null);
@@ -54,19 +56,22 @@ function Root() {
 
   // Staff and clients share sign-in and the inbox; the server decides which screens each may use.
   const client = me?.kind === "client";
-  const sections = me?.sections ?? [];
+  const sections = sortSections(me?.sections ?? []);
   const showApprovals = !!me?.can.approvals || waiting > 0;
   const tabs: [Tab, string, number?][] = client
     ? [["home", "Home"], ["projects", "Projects"], ["approvals", "Approvals"], ["requests", "Requests"], ["inbox", "Inbox"]]
     : [
       ["home", "Home"],
       ...(me?.can.tasks ? [["tasks", "Tasks"] as [Tab, string]] : []),
-      ...(sections.includes("hr") ? [["hr", "HR"] as [Tab, string]] : []),
-      ...(sections.includes("team") ? [["team", "My team"] as [Tab, string]] : []),
+      ...(sections.length ? [["work", sections.length === 1 ? SECTION_INFO[sections[0]].label : "Work"] as [Tab, string]] : []),
       ...(showApprovals ? [["approvals", "Approvals", waiting] as [Tab, string, number]] : []),
       ["me", "Me"],
     ];
-  const goHome = (t: HomeTarget) => { if (t === "time") { setMeStart("time"); setTab("me"); } else setTab(t); };
+  const goHome = (t: HomeTarget) => {
+    if (t === "time") { setMeStart("time"); setTab("me"); }
+    else if (t === "tasks" || t === "approvals") setTab(t);
+    else { setSection(t); setTab("work"); }
+  };
   const open = (t: Tab) => { if (t === "me") setMeStart(undefined); setTab(t); };
 
   return (
@@ -90,8 +95,7 @@ function Root() {
         {tab === "approvals" && (client ? <ClientApprovalsScreen /> : <Approvals onChange={setWaiting} />)}
         {tab === "requests" && <ClientRequestsScreen />}
         {tab === "tasks" && <Tasks canEdit={!!me?.can.editTasks} />}
-        {tab === "hr" && me && <Hr can={me.can} />}
-        {tab === "team" && <Team openApprovals={() => setTab("approvals")} />}
+        {tab === "work" && me && sections.length > 0 && <Work me={me} sections={sections} section={section} onSection={setSection} openApprovals={() => setTab("approvals")} />}
         {tab === "me" && me && <MeScreen me={me} onSignOut={signOut} start={meStart} />}
         {tab === "inbox" && <Inbox onUnread={setUnread} />}
       </View>
