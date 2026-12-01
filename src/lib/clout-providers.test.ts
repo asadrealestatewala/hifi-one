@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { ApifyProvider, FutureProvider, YtDlpProvider, classifyYtDlpError, fetchWithFallback, mapApifyItem, parseYtDlpJson, type ProviderResult, type Registry, type Stats, type StatsProvider } from "./clout-providers";
+import { ApifyProvider, FutureProvider, YtDlpProvider, classifyYtDlpError, fetchWithFallback, mapApifyItem, parseYtDlpJson, ytDlpAuthor, type ProviderResult, type Registry, type Stats, type StatsProvider } from "./clout-providers";
 
 const stats: Stats = { views: 10, likes: 2, comments: 1, shares: null, saves: null, caption: "hi", author: "a", postedAt: null, thumbnail: null, externalId: "1" };
 const fake = (id: "YTDLP" | "APIFY" | "FUTURE", r: ProviderResult): StatsProvider & { calls: number } => { const o = { id, calls: 0, async fetch() { o.calls++; return r; } }; return o; };
@@ -43,7 +43,7 @@ describe("provider fallback", () => {
 
 describe("yt-dlp output", () => {
   it("parses the public numbers and ignores private fields", () => {
-    const s = parseYtDlpJson(JSON.stringify({ id: "123", view_count: 1500, like_count: 90, comment_count: 7, repost_count: 3, description: "Nice #ad", uploader_id: "sara", timestamp: 1730000000, thumbnail: "https://cdn.example/t.jpg", formats: [{ url: "x" }] }));
+    const s = parseYtDlpJson(JSON.stringify({ id: "123", view_count: 1500, like_count: 90, comment_count: 7, repost_count: 3, description: "Nice #ad", uploader: "sara", uploader_id: "6812", timestamp: 1730000000, thumbnail: "https://cdn.example/t.jpg", formats: [{ url: "x" }] }));
     expect(s).toMatchObject({ views: 1500, likes: 90, comments: 7, shares: 3, caption: "Nice #ad", author: "sara", externalId: "123", thumbnail: "https://cdn.example/t.jpg" });
     expect(s!.postedAt!.getUTCFullYear()).toBe(2024);
   });
@@ -51,6 +51,12 @@ describe("yt-dlp output", () => {
     expect(parseYtDlpJson(JSON.stringify({ id: "1", view_count: 5 }))).toMatchObject({ views: 5, likes: null });
     expect(parseYtDlpJson(JSON.stringify({ id: "1", title: "x" }))).toBeNull();
     expect(parseYtDlpJson("not json")).toBeNull();
+  });
+  it("shows the account name, never the numeric account id", () => {
+    expect(ytDlpAuthor({ extractor_key: "TikTok", uploader: "tiktok", uploader_id: "107955", channel: "TikTok" })).toBe("tiktok");
+    expect(ytDlpAuthor({ extractor_key: "Instagram", uploader: "Instagram", uploader_id: "80530345870", channel: "sara.cafe" })).toBe("sara.cafe");
+    expect(ytDlpAuthor({ extractor_key: "Facebook", uploader: "Meta", uploader_id: "100080376596424" })).toBe("Meta");
+    expect(ytDlpAuthor({ uploader_id: "100080376596424" })).toBeNull();
   });
   it("drops non-https thumbnails", () => { expect(parseYtDlpJson(JSON.stringify({ view_count: 1, thumbnail: "javascript:alert(1)" }))!.thumbnail).toBeNull(); });
   it.each([

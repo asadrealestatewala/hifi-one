@@ -2299,6 +2299,7 @@ model CloutPost {
   viewsDelta          BigInt    @default(0)
   likesDelta          BigInt    @default(0)
   commentsDelta       BigInt    @default(0)
+  missingMetrics      String[]  @default([]) // views / likes / comments the last answering source did not give ("not shown by this platform")
   refreshSeconds      Int? // this post's own timer; the campaign's timer is used when empty
   effectiveSeconds    Int       @default(900) // the interval actually used, after the fast-lane quota
   fastLane            Boolean   @default(false)
