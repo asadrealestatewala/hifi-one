@@ -3,8 +3,8 @@ import { api, type Notice } from "../api";
 import { Button, Card, Empty, ErrorText, Loading, Muted, fmtDate } from "../ui";
 import { useLoad } from "../useLoad";
 
-export default function Inbox() {
-  const { data, error, refreshing, reload } = useLoad<{ unread: number; notifications: Notice[] }>("notifications");
+export default function Inbox({ onUnread }: { onUnread?: (n: number) => void } = {}) {
+  const { data, error, refreshing, reload } = useLoad<{ unread: number; notifications: Notice[] }>("notifications", (d) => onUnread?.(d.unread));
   if (!data) return error ? <View style={{ padding: 16 }}><ErrorText>{error}</ErrorText></View> : <Loading />;
   const markAll = async () => { await api("notifications", { method: "POST", body: { all: true } }).catch(() => {}); reload(); };
   const markOne = async (id: string) => { await api("notifications", { method: "POST", body: { id } }).catch(() => {}); reload(); };

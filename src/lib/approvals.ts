@@ -31,7 +31,8 @@ export function waitingFor(since: Date, now: Date): string {
   return hours >= 1 ? `waiting ${hours} hour${hours === 1 ? "" : "s"}` : "just now";
 }
 
-export async function pendingApprovals(db: Db, user: ApprovalUser): Promise<ApprovalGroup[]> {
+export async function pendingApprovals(db: Db, user: ApprovalUser, opts: { rows?: number } = {}): Promise<ApprovalGroup[]> {
+  const keep = opts.rows ?? ROWS; // the phone shows every row so each can be decided there
   const has = (p: string) => user.permissions.has(p);
   const org = user.organizationId;
   const all = has("attendance.view_all"); // HR decides for everyone; a manager only for their own reports
@@ -77,7 +78,7 @@ export async function pendingApprovals(db: Db, user: ApprovalUser): Promise<Appr
   const who = (id: string) => names.get(id) ?? "Someone";
 
   const group = (key: string, label: string, what: string, icon: string, href: string, rows: ApprovalRow[]): void => {
-    groups.push({ key, label, what, icon, href, count: rows.length, rows: rows.slice(0, ROWS) });
+    groups.push({ key, label, what, icon, href, count: rows.length, rows: rows.slice(0, keep) });
   };
 
   group("leave", "Leave requests", "Days off your people have asked for.", "calendar", "/hr/leave",

@@ -44,6 +44,46 @@ changes, approve all posts), Requests (support requests: open, read, reply) and 
 Who gets what: `src/lib/mobile-kind.ts`. The download page stops telling clients to use the portal once the offered version is 0.3.0 or newer.
 Not in the app (use the website): invoice PDFs and receipts, proof pins on designs, agreements, quotes, meetings, brand assets.
 
+## Team sections (v0.4.0)
+Staff tabs now follow the role: **Home**, **Tasks**, the team section (**HR** or **My team**), **Approvals** and **Me** (Time, Leave,
+Account and sign-out). The Inbox moved behind the bell at the top right of every staff screen, with the unread count. Which sections a
+person gets is `staffSections()` and `isApprover()` in `src/lib/mobile-kind.ts` (pure, from the same permissions as the website); the
+server checks the named permission again on every request. Service: `src/lib/mobile-staff.ts`, tests `src/lib/mobile-staff.integration.test.ts`.
+- **Approvals** (`GET|POST approvals`): the same list as the website's Approvals page (`pendingApprovals`, every row). Leave, off-site and
+  field work, employee requests (approve, decline with a reason, or take up), new staff and time corrections are decided on the phone through
+  the owning services, with the same notifications; each is allowed only with the permission the web action needs. Vouchers, commissions,
+  leads to close, deliverables and client requests show with "Open on website".
+- **HR** (`GET hr/today` with `attendance.view_all`; `GET hr/people`, `GET hr/people/:id` with `hr.view`; `POST hr/people/:id` with
+  `assets.custody`; `GET|POST hr/circulars`, `GET hr/circulars/:id` with `circulars.send`): today's board from `attendanceReport` (late,
+  absent, not in yet, in, out for work, on leave, on a break, open and overdue tasks); the directory, 30 a page, with call, WhatsApp and email;
+  a person's page (this month's attendance, leave balances, company items with issue and take back); text circulars to everyone or chosen
+  departments, and who has read each. CNIC, bank details, documents and monitoring stay on the website.
+- **My team** (`GET team`, `leave.approve`, for managers without `attendance.view_all`): the same board for their direct reports, and how
+  many of their requests wait.
+- Every decision and change from the phone is audited with `via: "mobile"`.
+- Status bar fix: screens sit inside `react-native-safe-area-context`'s SafeAreaView (top and bottom). React Native's own SafeAreaView pads
+  only on iPhone, so on Android the clock covered the header.
+
+## Automatic updates (from v0.4.0)
+
+New screens reach phones without a reinstall. The app (`expo-updates`, runtime version `"1"`) asks `GET /api/app-updates` each time it
+opens, downloads a live update in the background and shows "New screens are ready. Restart now"; otherwise it uses them from the next start.
+
+- **Make a package:** raise `version` in `mobile/app.json`, then `node scripts/pack-app-update.mjs` (runs `expo export --platform android`
+  and zips it with `app-update.json`). Output: `mobile/dist-update/hifi-one-update-<version>.zip` (12 MB limit).
+- **Publish:** Settings → Mobile app → Automatic updates (permission `app.publish`): upload, then "Send to phones". Exactly one update is
+  live per runtime version. "Go back to installed version" sends a signed roll-back to the screens inside the APK. Each step is audited
+  (`app_update.upload`, `.go_live`, `.roll_back`, `.delete`).
+- **Signing:** the server makes its own RSA key on first need (`STORAGE_DIR/app-updates/signing`, never copied anywhere). Every manifest and
+  directive is signed; the app holds the certificate (`mobile/certs/app-updates.pem`, from `GET /api/app-updates/certificate`) and refuses
+  anything else. Back up that folder with the other stored files: if the key is lost, every phone needs a new APK.
+- **Public routes:** `/api/app-updates` (manifest, protocol 1), `/api/app-updates/assets/<id>/<key>` (only files the manifest names),
+  `/api/app-updates/certificate`. They need no sign-in because the content is signed and holds no data.
+- **What still needs a new APK:** anything native (a new library with native code, a new phone permission, the app icon). Then raise
+  `runtimeVersion`, build an APK, upload it under Versions and offer it. `me` returns the offered version (`app.android`); when it is newer
+  than the installed app, the app shows "Install" with one tap to `/api/app/android`.
+- 0.4.0 already includes the camera/photo picker and location modules so the Sales and Field phases can arrive as automatic updates.
+
 ## Not built yet
 Vendor portal in the app, expenses, payslips, offline mode, biometric unlock, password change / forgot password in the app.
 Not verified on a device or emulator: the app type-checks (`cd mobile && npx tsc --noEmit`) and the server checks pass, but it has not been run on a phone.

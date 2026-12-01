@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Linking, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from "react-native";
 import { api, type ClientApprovals, type ClientHome, type ClientInvoice, type ClientProject, type ClientProjectDetail, type ClientRequest, type ClientRequestDetail } from "../api";
-import { Button, C, Card, Empty, ErrorText, H, Loading, Muted, fmtDate } from "../ui";
+import { Back, Button, C, Card, Empty, ErrorText, Failed, H, Loading, Muted, fmtDate, input } from "../ui";
 import { useLoad } from "../useLoad";
 
 const STATUS: Record<string, string> = {
@@ -13,13 +13,6 @@ const STATUS: Record<string, string> = {
 };
 const label = (s: string) => STATUS[s] ?? s.replace(/_/g, " ").toLowerCase().replace(/^\w/, (c) => c.toUpperCase());
 
-function Failed({ error, reload }: { error: string; reload: () => void }) {
-  return <View style={{ padding: 16, gap: 10 }}><ErrorText>{error}</ErrorText><Button title="Try again" onPress={reload} /></View>;
-}
-
-function Back({ onPress, title }: { onPress: () => void; title: string }) {
-  return <Pressable accessibilityRole="button" onPress={onPress} style={{ paddingVertical: 6 }}><Text style={{ color: C.primary, fontWeight: "600" }}>‹ {title}</Text></Pressable>;
-}
 
 function Bar({ value }: { value: number }) {
   return (
@@ -282,4 +275,3 @@ function RequestDetail({ id, back }: { id: string; back: () => void }) {
 }
 
 const lbl = { fontSize: 13, fontWeight: "600" as const, color: C.fg };
-const input = { borderWidth: 1, borderColor: C.border, borderRadius: 10, padding: 10, fontSize: 15, color: C.fg, backgroundColor: C.bg };

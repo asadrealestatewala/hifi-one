@@ -3,7 +3,7 @@
     "name": "Hifi One",
     "slug": "hifi-one",
     "scheme": "hifione",
-    "version": "0.3.0",
+    "version": "0.4.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -20,7 +20,22 @@
           "color": "#5648e8"
         }
       ],
-      "@config-plugins/react-native-webrtc"
+      "@config-plugins/react-native-webrtc",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Hifi One uses your photos when you attach a picture to a task, visit or request.",
+          "cameraPermission": "Hifi One uses the camera when you take a photo for a task, field visit or receipt.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Hifi One records where you are only when you check in to a field visit or clock in from outside the office.",
+          "isAndroidBackgroundLocationEnabled": false
+        }
+      ]
     ],
     "ios": {
       "supportsTablet": false,
@@ -28,7 +43,7 @@
     },
     "android": {
       "package": "co.hifimarketing.hifione",
-      "versionCode": 3,
+      "versionCode": 4,
       "adaptiveIcon": {
         "backgroundColor": "#ffffff",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -40,6 +55,18 @@
         "FOREGROUND_SERVICE",
         "FOREGROUND_SERVICE_MEDIA_PROJECTION"
       ]
+    },
+    "runtimeVersion": "1",
+    "updates": {
+      "url": "https://hifimarketing.co/api/app-updates",
+      "enabled": true,
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0,
+      "codeSigningCertificate": "./certs/app-updates.pem",
+      "codeSigningMetadata": {
+        "keyid": "main",
+        "alg": "rsa-v1_5-sha256"
+      }
     }
   }
 }

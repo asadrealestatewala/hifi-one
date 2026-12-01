@@ -6,8 +6,10 @@ import { resolveApkSource } from "@/lib/mobile-app";
 import { Badge, Empty, Notice, PageHeader, SubmitButton } from "@/components/ui";
 import ConfirmButton from "@/components/ui/ConfirmButton";
 import fs from "node:fs";
-import { makeReleaseCurrent, removeRelease, saveReleaseNotes } from "./actions";
+import { listUpdates, sizeMb as updateMb } from "@/lib/app-updates";
+import { goBackToInstalled, makeReleaseCurrent, removeRelease, removeUpdate, saveReleaseNotes, sendUpdateToPhones } from "./actions";
 import UploadRelease from "./UploadRelease";
+import UploadUpdate from "./UploadUpdate";
 
 export const dynamic = "force-dynamic";
 
@@ -27,7 +29,9 @@ export default async function MobileAppSettings({ searchParams }: { searchParams
   const releases = await listReleases(db, user.organizationId);
   const ready = releases.filter((r) => r.status === "READY");
   const current = ready.find((r) => r.isCurrent);
-  const uploaders = await db.user.findMany({ where: { organizationId: user.organizationId, id: { in: [...new Set(releases.map((r) => r.uploadedById))] } }, select: { id: true, name: true } });
+  const updates = await listUpdates(db, user.organizationId);
+  const liveUpdate = updates.find((u) => u.isLive);
+  const uploaders = await db.user.findMany({ where: { organizationId: user.organizationId, id: { in: [...new Set([...releases.map((r) => r.uploadedById), ...updates.map((u) => u.createdById)])] } }, select: { id: true, name: true } });
   const nameOf = (id: string) => uploaders.find((u) => u.id === id)?.name ?? "Someone";
   const onDisk = (id: string) => { try { return fs.statSync(releasePath(id)).isFile(); } catch { return false; } };
   const legacy = current ? null : resolveApkSource();
@@ -96,6 +100,56 @@ export default async function MobileAppSettings({ searchParams }: { searchParams
             </div>
           </article>
         ))}
+      </section>
+
+      <section className="card space-y-3" aria-label="Automatic updates">
+        <div className="space-y-1">
+          <h2 className="font-semibold">Automatic updates</h2>
+          <p className="text-sm text-muted">New screens reach phones that already have the app the next time it opens, with no reinstall. A change to the app itself (for example a new phone permission) still needs a new version above; the app then asks people to install it with one tap.</p>
+          <p className="text-sm">
+            {liveUpdate?.kind === "UPDATE" ? <>Phones are on update <strong>{liveUpdate.appVersion}</strong>, sent {when(liveUpdate.liveAt ?? liveUpdate.createdAt)}.</>
+              : liveUpdate?.kind === "ROLLBACK" ? <>Phones use the screens inside the installed app (set {when(liveUpdate.liveAt ?? liveUpdate.createdAt)}).</>
+              : <>No update sent yet. Phones use the screens inside the installed app.</>}
+          </p>
+        </div>
+        <UploadUpdate />
+        {liveUpdate?.kind === "UPDATE" && (
+          <form action={goBackToInstalled}>
+            <input type="hidden" name="runtimeVersion" value={liveUpdate.runtimeVersion} />
+            <ConfirmButton title="Go back to the installed version?" message={`Phones drop update ${liveUpdate.appVersion} the next time the app opens and use the screens that came with the installed app.`} confirmLabel="Go back">Go back to installed version</ConfirmButton>
+          </form>
+        )}
+        {updates.length === 0 ? (
+          <Empty title="No updates uploaded">Make a package with node scripts/pack-app-update.mjs and upload it above.</Empty>
+        ) : (
+          <ul className="divide-y divide-border">
+            {updates.map((u) => (
+              <li key={u.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                <div className="space-y-0.5">
+                  <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
+                    {u.kind === "ROLLBACK" ? "Back to installed version" : `Update ${u.appVersion}`}
+                    {u.isLive && <Badge tone="success">On phones</Badge>}
+                  </p>
+                  <p className="text-xs text-muted">{u.kind === "UPDATE" ? `${updateMb(u.size)} MB · ` : ""}{when(u.createdAt)} by {nameOf(u.createdById)}{u.notes && u.kind === "UPDATE" ? ` · ${u.notes}` : ""}</p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {u.kind === "UPDATE" && !u.isLive && (
+                    <form action={sendUpdateToPhones}>
+                      <input type="hidden" name="id" value={u.id} />
+                      <ConfirmButton className="btn" title={`Send update ${u.appVersion} to phones?`} message="Everyone with the app gets these screens the next time they open it." confirmLabel="Send to phones">Send to phones</ConfirmButton>
+                    </form>
+                  )}
+                  {!u.isLive && (
+                    <form action={removeUpdate}>
+                      <input type="hidden" name="id" value={u.id} />
+                      <ConfirmButton title="Remove this entry?" message="Its files are deleted from the server. You cannot send it again afterwards." confirmLabel="Remove">Remove</ConfirmButton>
+                    </form>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
     </div>
   );

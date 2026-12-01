@@ -4,3 +4,24 @@ export type MobileKind = "staff" | "client";
 export const mobileKind = (u: { userType: string; clientId?: string | null }): MobileKind | null =>
   u.userType === "EMPLOYEE" ? "staff" : u.userType === "CLIENT" && u.clientId ? "client" : null;
 export const NOT_FOR_APP = "This app is for the Hifi team and our clients. Vendors and partners use the web portal.";
+
+// Which team sections a staff member gets in the app, from the same permissions the website uses. Pure, so tested directly.
+// The server still checks the named permission on every request; this only decides what the app offers.
+export type StaffSection = "hr" | "team";
+export const SECTION_LABEL: Record<StaffSection, string> = { hr: "HR", team: "My team" };
+type Perms = { has(p: string): boolean };
+// Kinds of approval an approver can decide on the phone, each with the permission the website's own action requires.
+export const PHONE_DECISION_PERMISSION: Record<string, string> = {
+  leave: "leave.approve", visits: "leave.approve", requests: "hr.manage", onboarding: "onboarding.approve", corrections: "monitoring.view_team",
+};
+export function staffSections(p: Perms): StaffSection[] {
+  const out: StaffSection[] = [];
+  if (p.has("hr.view") || p.has("attendance.view_all") || p.has("circulars.send")) out.push("hr");
+  // HR already sees everyone on its own board, so "My team" is for managers who decide only for their own reports
+  if (p.has("leave.approve") && !p.has("attendance.view_all")) out.push("team");
+  return out;
+}
+// Anyone who can decide at least one kind of thing that the Approvals page gathers gets the Approvals tab. Project managers of a
+// project can get client requests without a permission, so the server answers that list for every staff member anyway.
+export const APPROVER_PERMISSIONS = ["leave.approve", "attendance.view_all", "hr.manage", "expenses.review", "expenses.approve", "commissions.approve", "commissions.manage", "crm.convert", "onboarding.approve", "monitoring.view_team", "projects.manage"];
+export const isApprover = (p: Perms) => APPROVER_PERMISSIONS.some((k) => p.has(k));

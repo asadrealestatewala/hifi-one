@@ -4556,3 +4556,27 @@ model AppRelease {
   @@index([organizationId, platform, isCurrent])
   @@index([organizationId, createdAt])
 }
+
+// An over-the-air update of the mobile app's screens (the JavaScript bundle and its images), published from Settings -> Mobile app.
+// Phones with the same runtimeVersion (the native layer) fetch the live one when the app opens and use it from the next start.
+// kind UPDATE carries a signed manifest; kind ROLLBACK is a signed "go back to the version inside the installed app" directive.
+// Files live in STORAGE_DIR/app-updates/<id>/; the signing key in STORAGE_DIR/app-updates/signing/ (never in the database).
+model AppUpdate {
+  id             String    @id // the update id phones see (UUID)
+  organizationId String
+  platform       String    @default("ANDROID")
+  runtimeVersion String
+  appVersion     String    @default("") // the app version the screens were built as, e.g. 0.5.0
+  kind           String    @default("UPDATE") // UPDATE | ROLLBACK
+  notes          String    @default("")
+  body           String // the exact manifest (or directive) JSON that was signed
+  signature      String // base64 RSA-SHA256 signature of body
+  size           Int       @default(0) // bytes of the bundle and assets
+  isLive         Boolean   @default(false)
+  createdById    String
+  createdAt      DateTime  @default(now())
+  liveAt         DateTime?
+
+  @@index([organizationId, platform, runtimeVersion, isLive])
+  @@index([organizationId, createdAt])
+}

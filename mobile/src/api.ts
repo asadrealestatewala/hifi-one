@@ -34,11 +34,17 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
 }
 
 export type Me = {
-  user: { id: string; name: string; email: string | null; phone: string | null; roles: string[]; kind: "staff" | "client"; can: { tasks: boolean; editTasks: boolean; attendance: boolean; leave: boolean } };
+  user: {
+    id: string; name: string; email: string | null; phone: string | null; roles: string[]; kind: "staff" | "client";
+    can: { tasks: boolean; editTasks: boolean; attendance: boolean; leave: boolean; approvals?: boolean; hrToday?: boolean; hrPeople?: boolean; circulars?: boolean; items?: boolean };
+    sections?: ("hr" | "team")[];
+  };
   timezone: string; today: string;
   tasks: { open: number; overdue: number; dueToday: number };
   notifications: { unread: number };
   pendingLeave: number;
+  approvals?: { waiting: number };
+  app?: { android: { version: string; url: string } | null };
   clockedIn: { since: string; mode: string; onBreak: boolean } | null;
 };
 export type Task = { id: string; title: string; description: string | null; status: string; priority: string; blocked: boolean; dueDate: string | null; project: { id: string; name: string; number: string | null } };
@@ -58,3 +64,29 @@ export type ClientApprovals = {
 };
 export type ClientRequest = { id: string; number: string; subject: string; status: string; priority: string; updatedAt: string };
 export type ClientRequestDetail = { id: string; number: string; subject: string; status: string; priority: string; messages: ClientComment[] };
+
+// ----- staff team sections (/api/mobile/v1/approvals, team, hr/*) -----
+export type ApprovalGroup = {
+  key: string; label: string; what: string; count: number; webPath: string; onPhone: boolean; canReview: boolean; rejectNeedsReason: boolean;
+  rows: { id: string; title: string; sub: string | null; who: string | null; waiting: string }[];
+};
+export type Approvals = { total: number; groups: ApprovalGroup[]; message?: string };
+export type BoardPerson = {
+  id: string; name: string; department: string | null; state: string; stateLabel: string; clockIn: string | null; clockOut: string | null;
+  lateMinutes: number; note: string | null; onBreak: boolean; stillIn: boolean; openTasks: number; overdueTasks: number;
+};
+export type Board = { today: string | null; counts: Record<string, number>; onBreak: number; groups: { key: string; label: string; people: BoardPerson[] }[]; size?: number; waiting?: number };
+export type StaffRow = { id: string; name: string; employeeNo: string; designation: string | null; department: string | null; email: string | null; phone: string | null };
+export type People = { total: number; page: number; pageSize: number; people: StaffRow[] };
+export type Person = {
+  id: string; name: string; email: string | null; phone: string | null; department: string | null; manager: string | null; employeeNo: string; designation: string | null; joinDate: string | null; active: boolean;
+  attendance: { from: string; to: string; totals: { expected: number; present: number; late: number; absent: number; leave: number; out: number; workedMinutes: number; lateMinutes: number }; days: { date: string; state: string; label: string; clockIn: string | null; clockOut: string | null; lateMinutes: number; note: string | null }[] } | null;
+  leave: { type: string; allowance: number; approved: number; pending: number; remaining: number }[];
+  items: { held: { id: string; number: string; name: string; condition: string; confirmed: boolean }[]; stock: { id: string; number: string; name: string }[]; conditions: { key: string; label: string }[] } | null;
+  message?: string;
+};
+export type Circulars = {
+  kinds: { key: string; label: string }[]; departments: { id: string; name: string }[];
+  sent: { id: string; kind: string; title: string; to: string; at: string; recipients: number; read: number }[]; message?: string;
+};
+export type CircularDetail = { id: string; title: string; body: string; at: string; acknowledged: number; recipients: { name: string; readAt: string | null }[] };
