@@ -19,10 +19,10 @@ export type PostRow = {
   views: number | null; likes: number | null; comments: number | null; shares: number | null; saves: number | null; viewsDelta: number; likesDelta: number; commentsDelta: number;
   caption: string | null; authorHandle: string | null; thumbnailUrl: string | null; postedAt: Date | null; trackingCode: string | null; trackingLink: string | null;
   lastSuccessAt: Date | null; lastCheckedAt: Date | null; lastError: string | null; lastProvider: string | null; createdAt: Date; unavailableAt: Date | null;
-  campaignId: string; campaignName: string; influencerId: string | null; influencerName: string | null; projectId: string | null; projectName: string | null;
+  campaignId: string | null; campaignName: string | null; clientId: string | null; clientName: string | null; addedByClient: boolean; influencerId: string | null; influencerName: string | null; projectId: string | null; projectName: string | null;
 };
 
-const include = { cloutCampaign: { select: { id: true, campaign: { select: { name: true } } } }, influencer: { select: { name: true } }, project: { select: { name: true } } } satisfies Prisma.CloutPostInclude;
+const include = { cloutCampaign: { select: { id: true, campaign: { select: { name: true } } } }, client: { select: { name: true } }, influencer: { select: { name: true } }, project: { select: { name: true } } } satisfies Prisma.CloutPostInclude;
 type Raw = Prisma.CloutPostGetPayload<{ include: typeof include }>;
 
 export const toRow = (p: Raw): PostRow => ({
@@ -32,7 +32,7 @@ export const toRow = (p: Raw): PostRow => ({
   viewsDelta: num(p.viewsDelta), likesDelta: num(p.likesDelta), commentsDelta: num(p.commentsDelta),
   caption: p.caption, authorHandle: p.authorHandle, thumbnailUrl: p.thumbnailUrl, postedAt: p.postedAt, trackingCode: p.trackingCode, trackingLink: p.trackingLink,
   lastSuccessAt: p.lastSuccessAt, lastCheckedAt: p.lastCheckedAt, lastError: p.lastError, lastProvider: p.lastProvider, createdAt: p.createdAt, unavailableAt: p.unavailableAt,
-  campaignId: p.cloutCampaignId, campaignName: p.cloutCampaign.campaign.name, influencerId: p.influencerId, influencerName: p.influencer?.name ?? null, projectId: p.projectId, projectName: p.project?.name ?? null,
+  campaignId: p.cloutCampaignId, campaignName: p.cloutCampaign?.campaign.name ?? null, clientId: p.clientId, clientName: p.client?.name ?? null, addedByClient: p.addedByClient, influencerId: p.influencerId, influencerName: p.influencer?.name ?? null, projectId: p.projectId, projectName: p.project?.name ?? null,
 });
 
 export async function listPosts(db: Db, where: Prisma.CloutPostWhereInput, orderBy: Prisma.CloutPostOrderByWithRelationInput[], skip: number, take: number) {
@@ -58,7 +58,7 @@ export async function breakdown(db: Db, where: Prisma.CloutPostWhereInput, by: "
   const names = new Map<string, string>();
   if (by === "campaign") for (const c of await db.cloutCampaign.findMany({ where: { id: { in: keys } }, select: { id: true, campaign: { select: { name: true } } } })) names.set(c.id, c.campaign.name);
   if (by === "influencer") for (const i of await db.cloutInfluencer.findMany({ where: { id: { in: keys } }, select: { id: true, name: true } })) names.set(i.id, i.name);
-  return g.map((x) => { const k = (x[field] as string | null) ?? ""; return { key: k, label: by === "platform" ? k : names.get(k) ?? (by === "influencer" ? "No influencer" : "Unknown"), posts: x._count, views: num(x._sum.views), likes: num(x._sum.likes), comments: num(x._sum.comments) }; })
+  return g.map((x) => { const k = (x[field] as string | null) ?? ""; return { key: k, label: by === "platform" ? k : names.get(k) ?? (by === "influencer" ? "No influencer" : k ? "Unknown" : "No campaign (links on their own)"), posts: x._count, views: num(x._sum.views), likes: num(x._sum.likes), comments: num(x._sum.comments) }; })
     .sort((a, b) => b.views - a.views);
 }
 
@@ -112,7 +112,7 @@ export async function postsCsv(db: Db, where: Prisma.CloutPostWhereInput): Promi
   for (;;) {
     const batch = await db.cloutPost.findMany({ where, orderBy: { id: "asc" }, take: 1000, ...(cursor ? { skip: 1, cursor: { id: cursor } } : {}), include });
     if (batch.length === 0) break;
-    for (const r of batch.map(toRow)) rows.push([r.platform, r.url, r.campaignName, r.influencerName ?? "", r.projectName ?? "", r.authorHandle ?? "", r.status, r.views, r.likes, r.comments, r.shares ?? "", r.saves ?? "", r.viewsDelta, iso(r.postedAt), iso(r.lastSuccessAt), r.trackingCode ?? "", r.trackingLink ?? "", r.caption ?? ""]);
+    for (const r of batch.map(toRow)) rows.push([r.platform, r.url, r.campaignName ?? "", r.influencerName ?? "", r.projectName ?? "", r.authorHandle ?? "", r.status, r.views, r.likes, r.comments, r.shares ?? "", r.saves ?? "", r.viewsDelta, iso(r.postedAt), iso(r.lastSuccessAt), r.trackingCode ?? "", r.trackingLink ?? "", r.caption ?? ""]);
     cursor = batch[batch.length - 1].id;
   }
   return tableCsv(head, rows);
@@ -125,7 +125,7 @@ export async function snapshotsCsv(db: Db, where: Prisma.CloutPostWhereInput): P
   for (;;) {
     const batch = await db.cloutSnapshot.findMany({ where: { post: where }, orderBy: [{ takenAt: "asc" }, { id: "asc" }], take: 2000, ...(cursor ? { skip: 1, cursor: { id: cursor } } : {}), include: { post: { select: { platform: true, url: true, influencer: { select: { name: true } }, cloutCampaign: { select: { campaign: { select: { name: true } } } } } } } });
     if (batch.length === 0) break;
-    for (const s of batch) rows.push([iso(s.takenAt), s.post.platform, s.post.url, s.post.cloutCampaign.campaign.name, s.post.influencer?.name ?? "", num(s.views), num(s.likes), num(s.comments), s.shares == null ? "" : num(s.shares), s.saves == null ? "" : num(s.saves), s.provider ?? ""]);
+    for (const s of batch) rows.push([iso(s.takenAt), s.post.platform, s.post.url, s.post.cloutCampaign?.campaign.name ?? "", s.post.influencer?.name ?? "", num(s.views), num(s.likes), num(s.comments), s.shares == null ? "" : num(s.shares), s.saves == null ? "" : num(s.saves), s.provider ?? ""]);
     cursor = batch[batch.length - 1].id;
   }
   return tableCsv(head, rows);

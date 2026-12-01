@@ -13,8 +13,17 @@ Added 2026-11-04. Staff paste the public link of a video an influencer posted (T
 | `/clout/settings` | `clout.settings` (Super Admin) | primary and backup source per platform, platform health, fast-lane quota per client or plan, per-client minimum interval |
 | `/clout/report` | `clout.view` | breakdown behind each card by platform, campaign, influencer |
 | `/clout/export?kind=posts\|snapshots` | `clout.view`, same scope | CSV (formula-safe) |
-| `/portal/clout`, `/portal/clout/[id]` | client portal user | the client's own campaigns only, read-only plus timer and Refresh now within quota |
+| `/portal/clout` "Reel stats", `/portal/clout/[id]` | client portal user | paste any public reel or video link to track it (within the Client's link limit), the Client's own links and campaign posts, trend charts, shares, Refresh now; remove links they added themselves; campaign timers within quota |
 | `/clout-report/[token]` | anyone with the secret link | read-only public numbers of one campaign; switched off by the manager; `noindex` |
+
+## Links without a campaign (Reel stats, added 2026-12-01, migration `20261201100000_clout_client_links`)
+
+- `CloutPost.cloutCampaignId` is optional and `CloutPost.clientId` is the post's Client: the campaign's Client, or the Client who pasted it, or empty for the company. It is the one bucket for the portal (`clientScope`), the fast-lane quota and the link limit; `setCampaignClient` moves a campaign's posts with it. `addedByClient` marks links pasted in the portal.
+- Staff "Add a post" asks only for the link; Client and Campaign are optional, and influencer, project, promo code and tracking link sit under "More details". A post added to a campaign takes the campaign's Client.
+- A Client pastes a link in the portal (`addClientLink`); their project manager is notified (`clout.client_link`), or the people with `clout.manage` when the Client has none.
+- Link limit: `CloutQuota.linkLimit` (default 25) counts live, failed and paused posts of one Client, whoever added them; set per Client in Clout Leader settings.
+- Staff without `clout.manage` see campaign posts as before, plus links they added and links without a campaign of the Clients they work for (`postScopeFor`, using the project-based client list of `content-scope`). They can add links only for those Clients.
+- Links without a campaign update every 15 minutes (`DEFAULT_SECONDS`) unless given their own timer; ageing applies as usual.
 
 ## Data (migration `20261104140000_clout_leader`, permissions in `…140100_clout_permissions`)
 

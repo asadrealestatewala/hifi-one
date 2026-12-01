@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { audit, requirePermission } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { CloutError, addPost, campaignScope, deletePost, enableCampaign, postScope, refreshCampaignNow, refreshPostNow, saveInfluencer, saveProviderSetting, saveQuota, setCampaignClient, setCampaignTimer, setPostStatus, setPostTimer, updatePostLinks } from "@/lib/clout";
+import { CloutError, addPost, campaignScope, deletePost, enableCampaign, postScopeFor, refreshCampaignNow, refreshPostNow, saveInfluencer, saveProviderSetting, saveQuota, setCampaignClient, setCampaignTimer, setPostStatus, setPostTimer, updatePostLinks } from "@/lib/clout";
 import { setShareToken } from "@/lib/clout-views";
 
 const s = (f: FormData, k: string) => String(f.get(k) ?? "");
@@ -16,8 +16,8 @@ export async function addPostAction(formData: FormData): Promise<void> {
   const to = back(formData);
   let ok = "";
   try {
-    const r = await addPost(db, user, { url: s(formData, "url"), cloutCampaignId: s(formData, "cloutCampaignId"), influencerId: s(formData, "influencerId") || null, projectId: s(formData, "projectId") || null, trackingCode: s(formData, "trackingCode"), trackingLink: s(formData, "trackingLink") });
-    await audit(user, { action: "clout.post.add", entity: "CloutPost", entityId: r.postId, after: { url: s(formData, "url").slice(0, 300), campaign: s(formData, "cloutCampaignId") } });
+    const r = await addPost(db, user, { url: s(formData, "url"), cloutCampaignId: s(formData, "cloutCampaignId") || null, clientId: s(formData, "clientId") || null, influencerId: s(formData, "influencerId") || null, projectId: s(formData, "projectId") || null, trackingCode: s(formData, "trackingCode"), trackingLink: s(formData, "trackingLink") });
+    await audit(user, { action: "clout.post.add", entity: "CloutPost", entityId: r.postId, after: { url: s(formData, "url").slice(0, 300), campaign: s(formData, "cloutCampaignId"), client: s(formData, "clientId") } });
     ok = r.message;
     redirect(`/clout/${r.postId}?ok=${encodeURIComponent(ok)}`);
   } catch (e) {
@@ -31,7 +31,7 @@ export async function refreshPostAction(formData: FormData): Promise<void> {
   const id = s(formData, "postId");
   const dest = back(formData);
   try {
-    const r = await refreshPostNow(db, { organizationId: user.organizationId, postId: id, where: postScope(user) });
+    const r = await refreshPostNow(db, { organizationId: user.organizationId, postId: id, where: await postScopeFor(db, user) });
     await audit(user, { action: "clout.post.refresh", entity: "CloutPost", entityId: id, after: { outcome: r.outcome } });
     return flash(dest, r.outcome === "ok" ? "ok" : "error", r.outcome === "ok" ? "Numbers updated." : `Could not update right now: ${r.message}`);
   } catch (e) {
@@ -74,7 +74,7 @@ export async function setPostTimerAction(formData: FormData): Promise<void> {
   const id = s(formData, "postId");
   const to = `/clout/${encodeURIComponent(id)}`;
   try {
-    if (!(await db.cloutPost.findFirst({ where: { id, ...postScope(user) }, select: { id: true } }))) throw new CloutError("Post not found.");
+    if (!(await db.cloutPost.findFirst({ where: { id, ...await postScopeFor(db, user) }, select: { id: true } }))) throw new CloutError("Post not found.");
     const r = await setPostTimer(db, { organizationId: user.organizationId, postId: id, seconds: s(formData, "seconds") || null });
     await audit(user, { action: "clout.post.timer", entity: "CloutPost", entityId: id, after: r });
     return flash(to, "ok", r.fellBack ? "Timer saved, but the fast-lane quota is full, so this post updates every 15 minutes." : "Timer saved.");
@@ -119,7 +119,7 @@ export async function updateLinksAction(formData: FormData): Promise<void> {
   const id = s(formData, "postId");
   const to = `/clout/${encodeURIComponent(id)}`;
   try {
-    await updatePostLinks(db, { organizationId: user.organizationId, postId: id, where: postScope(user), influencerId: s(formData, "influencerId") || null, projectId: s(formData, "projectId") || null, trackingCode: s(formData, "trackingCode") || null, trackingLink: s(formData, "trackingLink") || null });
+    await updatePostLinks(db, { organizationId: user.organizationId, postId: id, where: await postScopeFor(db, user), influencerId: s(formData, "influencerId") || null, projectId: s(formData, "projectId") || null, trackingCode: s(formData, "trackingCode") || null, trackingLink: s(formData, "trackingLink") || null });
     await audit(user, { action: "clout.post.update", entity: "CloutPost", entityId: id, after: { influencerId: s(formData, "influencerId"), projectId: s(formData, "projectId"), trackingCode: s(formData, "trackingCode") } });
     return flash(to, "ok", "Saved.");
   } catch (e) {
@@ -191,8 +191,8 @@ export async function saveProviderAction(formData: FormData): Promise<void> {
 export async function saveQuotaAction(formData: FormData): Promise<void> {
   const user = await requirePermission("clout.settings");
   try {
-    await saveQuota(db, { organizationId: user.organizationId, clientId: s(formData, "clientId") || null, plan: s(formData, "plan"), fastPosts: s(formData, "fastPosts") === "" ? undefined : Number(s(formData, "fastPosts")), minSeconds: s(formData, "minSeconds") === "" ? undefined : Number(s(formData, "minSeconds")) });
-    await audit(user, { action: "clout.quota.save", entity: "CloutQuota", after: { clientId: s(formData, "clientId"), plan: s(formData, "plan"), fastPosts: s(formData, "fastPosts") } });
+    await saveQuota(db, { organizationId: user.organizationId, clientId: s(formData, "clientId") || null, plan: s(formData, "plan"), fastPosts: s(formData, "fastPosts") === "" ? undefined : Number(s(formData, "fastPosts")), minSeconds: s(formData, "minSeconds") === "" ? undefined : Number(s(formData, "minSeconds")), linkLimit: s(formData, "linkLimit") === "" ? undefined : Number(s(formData, "linkLimit")) });
+    await audit(user, { action: "clout.quota.save", entity: "CloutQuota", after: { clientId: s(formData, "clientId"), plan: s(formData, "plan"), fastPosts: s(formData, "fastPosts"), linkLimit: s(formData, "linkLimit") } });
   } catch (e) {
     if (e instanceof CloutError) return flash("/clout/settings", "error", e.message);
     throw e;

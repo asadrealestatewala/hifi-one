@@ -443,6 +443,7 @@ model Client {
   invites          ClientInvite[]
   campaigns        CampaignClient[]
   cloutCampaigns   CloutCampaign[]
+  cloutPosts       CloutPost[]
   cloutQuotas      CloutQuota[]
   siteVisits       SiteVisitRequest[]
   resaleSchools    ResaleSchool[]
@@ -1319,11 +1320,11 @@ model DepreciationEntry {
 }
 
 model AssetAssignment {
-  id         String    @id @default(cuid())
-  assetId    String
-  userId     String
-  assignedAt DateTime  @default(now())
-  returnedAt DateTime?
+  id             String    @id @default(cuid())
+  assetId        String
+  userId         String
+  assignedAt     DateTime  @default(now())
+  returnedAt     DateTime?
   // Handover record: who issued it and in what condition, when the employee confirmed receipt, and how it came back.
   issuedById     String?
   conditionOut   String?
@@ -2276,7 +2277,9 @@ model CloutCampaign {
 model CloutPost {
   id                  String    @id @default(cuid())
   organizationId      String
-  cloutCampaignId     String
+  cloutCampaignId     String? // empty = a link tracked on its own (pasted by a Client in the portal, or by staff without a campaign)
+  clientId            String? // the Client it belongs to: the campaign's client, or the Client who pasted it; the quota and link-limit bucket
+  addedByClient       Boolean   @default(false)
   projectId           String?
   influencerId        String?
   platform            String // TIKTOK | INSTAGRAM | FACEBOOK
@@ -2318,7 +2321,8 @@ model CloutPost {
   createdAt           DateTime  @default(now())
   updatedAt           DateTime  @updatedAt
 
-  cloutCampaign CloutCampaign    @relation(fields: [cloutCampaignId], references: [id], onDelete: Cascade)
+  cloutCampaign CloutCampaign?   @relation(fields: [cloutCampaignId], references: [id], onDelete: Cascade)
+  client        Client?          @relation(fields: [clientId], references: [id], onDelete: SetNull)
   influencer    CloutInfluencer? @relation(fields: [influencerId], references: [id], onDelete: SetNull)
   project       Project?         @relation(fields: [projectId], references: [id], onDelete: SetNull)
   snapshots     CloutSnapshot[]
@@ -2326,6 +2330,7 @@ model CloutPost {
   @@unique([organizationId, canonicalUrl])
   @@index([status, nextCheckAt])
   @@index([cloutCampaignId])
+  @@index([organizationId, clientId])
   @@index([organizationId, platform, externalId])
 }
 
@@ -2370,6 +2375,7 @@ model CloutQuota {
   plan           String   @default("FREE") // FREE | STANDARD | PRO | CUSTOM
   fastPosts      Int      @default(5)
   minSeconds     Int      @default(60)
+  linkLimit      Int      @default(25) // how many links of this Client may be tracked at once (live, failed or paused)
   updatedAt      DateTime @updatedAt
 
   client Client? @relation(fields: [clientId], references: [id], onDelete: Cascade)

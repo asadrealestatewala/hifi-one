@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Prisma } from "@prisma/client";
 import { requirePermission } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { postScope } from "@/lib/clout";
+import { postScopeFor } from "@/lib/clout";
 import { breakdown, conversionsByInfluencer, listPosts, totals, type Group } from "@/lib/clout-views";
 import { PUBLIC_DATA_NOTE } from "@/lib/clout-rules";
 import { Empty, PageHeader } from "@/components/ui";
@@ -30,7 +30,7 @@ export default async function CloutReportPage({ searchParams }: { searchParams: 
   const user = await requirePermission("clout.view");
   const sp = await searchParams;
   const metric: Metric = (sp.metric && sp.metric in METRICS ? sp.metric : "views") as Metric;
-  const scope = postScope(user);
+  const scope = await postScopeFor(db, user);
   const where: Prisma.CloutPostWhereInput = metric === "live" ? { AND: [scope, { status: { in: ["LIVE", "FAILED"] } }] } : scope;
   const [t, byPlatform, byCampaign, byInfluencer, top, conv] = await Promise.all([
     totals(db, scope), breakdown(db, where, "platform"), breakdown(db, where, "campaign"), breakdown(db, where, "influencer"),

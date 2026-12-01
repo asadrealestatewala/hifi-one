@@ -2,8 +2,9 @@ import Link from "next/link";
 import { after } from "next/server";
 import type { Prisma } from "@prisma/client";
 import { requirePermission } from "@/lib/auth";
+import { contentClientIds } from "@/lib/content-scope";
 import { db } from "@/lib/db";
-import { canManage, platformHealth, postScope, touchViewed, campaignScope } from "@/lib/clout";
+import { canManage, platformHealth, postScopeFor, touchViewed, campaignScope } from "@/lib/clout";
 import { POST_SORTS, SORT_COLUMNS, listPosts, totals } from "@/lib/clout-views";
 import { PLATFORMS, POST_STATUSES, PUBLIC_DATA_NOTE } from "@/lib/clout-rules";
 import { listHref, parseListParams } from "@/lib/list-params";
@@ -25,7 +26,7 @@ export default async function CloutPage({ searchParams }: { searchParams: Promis
   const platform = (PLATFORMS as readonly string[]).includes(sp.platform ?? "") ? sp.platform : undefined;
   const manage = canManage(user);
 
-  const scope = postScope(user);
+  const scope = await postScopeFor(db, user);
   const where: Prisma.CloutPostWhereInput = {
     AND: [scope, lp.status ? { status: lp.status } : {}, platform ? { platform } : {}, lp.ids.campaign ? { cloutCampaignId: lp.ids.campaign } : {}, lp.ids.influencer ? { influencerId: lp.ids.influencer } : {},
       lp.q ? { OR: [{ caption: { contains: lp.q, mode: "insensitive" } }, { authorHandle: { contains: lp.q, mode: "insensitive" } }, { url: { contains: lp.q, mode: "insensitive" } }, { influencer: { name: { contains: lp.q, mode: "insensitive" } } }, { trackingCode: { contains: lp.q, mode: "insensitive" } }] } : {}],
@@ -38,6 +39,8 @@ export default async function CloutPage({ searchParams }: { searchParams: Promis
     db.cloutInfluencer.findMany({ where: { organizationId: user.organizationId, active: true }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
     manage || user.permissions.has("clout.settings") ? platformHealth(db, user.organizationId) : Promise.resolve(null),
   ]);
+  const mine = manage ? null : await contentClientIds(db, user);
+  const clients = await db.client.findMany({ where: { organizationId: user.organizationId, active: true, ...(mine === null ? {} : { id: { in: mine } }) }, select: { id: true, name: true }, orderBy: { name: "asc" } });
   const projects = await db.project.findMany({ where: manage ? { organizationId: user.organizationId } : { organizationId: user.organizationId, campaignId: { in: campaigns.length ? (await db.cloutCampaign.findMany({ where: campaignScope(user), select: { campaignId: true } })).map((c) => c.campaignId) : [] } }, select: { id: true, name: true }, orderBy: { name: "asc" }, take: 300 });
   after(() => touchViewed(db, list.rows.map((r) => r.id)));
 
@@ -48,7 +51,7 @@ export default async function CloutPage({ searchParams }: { searchParams: Promis
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Clout Leader" subtitle="Paste the link of a post an influencer made and see its public views, likes and comments, kept up to date for as long as the post exists."
+      <PageHeader title="Clout Leader" subtitle="Paste the link of a TikTok, Instagram or Facebook post and see its public views, likes, comments and shares, kept up to date for as long as the post exists."
         actions={<><Link href="/clout/campaigns" className="btn-ghost">Campaigns</Link>{manage && <Link href="/clout/influencers" className="btn-ghost">Influencers</Link>}{user.permissions.has("clout.settings") && <Link href="/clout/settings" className="btn-ghost">Settings</Link>}<ExportLink href={`/clout/export?kind=posts${exportQs ? `&${exportQs}` : ""}`} /></>} />
       {sp.error && <Notice kind="error">{sp.error}</Notice>}
       {sp.ok && <Notice kind="ok">{sp.ok}</Notice>}
@@ -68,21 +71,26 @@ export default async function CloutPage({ searchParams }: { searchParams: Promis
         </section>
       )}
 
-      {campaigns.length === 0 ? (
-        <Notice kind="error">{manage ? <>No campaign is being tracked yet. <Link className="underline" href="/clout/campaigns">Switch tracking on for a campaign</Link> first, then paste post links here.</> : "You are not on any tracked campaign yet. Ask a manager to add you to one."}</Notice>
-      ) : (
-        <form action={addPostAction} className="card grid gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-label="Add a post">
-          <input type="hidden" name="back" value={BASE} />
-          <h2 className="font-semibold sm:col-span-2 lg:col-span-4">Add a post</h2>
-          <div className="sm:col-span-2 lg:col-span-4"><label className="label" htmlFor="url">Post link</label><input id="url" name="url" required maxLength={600} placeholder="https://www.tiktok.com/@name/video/…  ·  instagram.com/reel/…  ·  facebook.com/reel/…" className="input" autoComplete="off" /></div>
-          <div><label className="label" htmlFor="cloutCampaignId">Campaign</label><select id="cloutCampaignId" name="cloutCampaignId" required className="input" defaultValue={lp.ids.campaign ?? ""}><option value="" disabled>Choose a campaign</option>{campaigns.map((c) => <option key={c.id} value={c.id}>{c.campaign.name}</option>)}</select></div>
-          <div><label className="label" htmlFor="influencerId">Influencer</label><select id="influencerId" name="influencerId" className="input" defaultValue=""><option value="">Not set</option>{influencers.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}</select></div>
-          <div><label className="label" htmlFor="projectId">Project</label><select id="projectId" name="projectId" className="input" defaultValue=""><option value="">Not set</option>{projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></div>
-          <div><label className="label" htmlFor="trackingCode">Promo code (optional)</label><input id="trackingCode" name="trackingCode" maxLength={60} className="input" placeholder="e.g. SARA10" /></div>
-          <div className="lg:col-span-3"><label className="label" htmlFor="trackingLink">Tracking link (optional)</label><input id="trackingLink" name="trackingLink" maxLength={500} className="input" placeholder="https://hifimarketing.co/?utm_campaign=SARA10" /></div>
+      <form action={addPostAction} className="card space-y-3" aria-label="Add a post">
+        <input type="hidden" name="back" value={BASE} />
+        <h2 className="font-semibold">Add a post</h2>
+        <div><label className="label" htmlFor="url">Post link</label><input id="url" name="url" required maxLength={600} placeholder="https://www.tiktok.com/@name/video/…  ·  instagram.com/reel/…  ·  facebook.com/reel/…" className="input" autoComplete="off" /></div>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div><label className="label" htmlFor="clientId">Client (optional)</label><select id="clientId" name="clientId" className="input" defaultValue=""><option value="">Company (no Client)</option>{clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
+          <div><label className="label" htmlFor="cloutCampaignId">Campaign (optional)</label><select id="cloutCampaignId" name="cloutCampaignId" className="input" defaultValue={lp.ids.campaign ?? ""}><option value="">None</option>{campaigns.map((c) => <option key={c.id} value={c.id}>{c.campaign.name}</option>)}</select></div>
           <div className="flex items-end"><SubmitButton pendingText="Fetching numbers…">Add and fetch</SubmitButton></div>
-        </form>
-      )}
+        </div>
+        <p className="text-xs text-muted">A post added to a campaign belongs to that campaign&apos;s Client. Links of a Client also show in their portal under Reel stats.</p>
+        <details className="rounded-lg border border-border p-3">
+          <summary className="cursor-pointer text-sm font-medium">More details (influencer marketing)</summary>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            <div><label className="label" htmlFor="influencerId">Influencer</label><select id="influencerId" name="influencerId" className="input" defaultValue=""><option value="">Not set</option>{influencers.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}</select></div>
+            <div><label className="label" htmlFor="projectId">Project</label><select id="projectId" name="projectId" className="input" defaultValue=""><option value="">Not set</option>{projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></div>
+            <div><label className="label" htmlFor="trackingCode">Promo code</label><input id="trackingCode" name="trackingCode" maxLength={60} className="input" placeholder="e.g. SARA10" /></div>
+            <div><label className="label" htmlFor="trackingLink">Tracking link</label><input id="trackingLink" name="trackingLink" maxLength={500} className="input" placeholder="https://hifimarketing.co/?utm_campaign=SARA10" /></div>
+          </div>
+        </details>
+      </form>
 
       <ListToolbar>
         <Chips current={lp.status ?? "ALL"} items={[{ key: "ALL", label: "All", count: t.posts, href: href({ status: undefined, page: undefined }) }, ...POST_STATUSES.map((st) => ({ key: st, label: STATUS_LABEL[st], count: byStatus.get(st) ?? 0, href: href({ status: st, page: undefined }) }))]} />
