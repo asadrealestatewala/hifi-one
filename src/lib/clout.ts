@@ -213,6 +213,7 @@ export async function checkPost(db: Db, postId: string, deps: Deps & { firstChec
         status: next.status, consecutiveFailures: 0, consecutiveGone: 0, lastError: null, lastProvider: answer.provider, lastCheckedAt: now, lastSuccessAt: now, nextCheckAt: new Date(now.getTime() + interval * 1000),
         views: BigInt(views), likes: BigInt(likes), comments: BigInt(comments), shares: s.shares == null ? post.shares : BigInt(s.shares), saves: s.saves == null ? post.saves : BigInt(s.saves),
         viewsDelta: first ? BigInt(0) : BigInt(views - num(post.views)), likesDelta: first ? BigInt(0) : BigInt(likes - num(post.likes)), commentsDelta: first ? BigInt(0) : BigInt(comments - num(post.comments)),
+        missingMetrics: (["views", "likes", "comments"] as const).filter((k) => s[k] == null),
         caption: s.caption ?? post.caption, authorHandle: s.author ?? post.authorHandle, thumbnailUrl: s.thumbnail ?? post.thumbnailUrl, postedAt: s.postedAt ?? post.postedAt, externalId: post.externalId ?? s.externalId,
       } }),
     ]);

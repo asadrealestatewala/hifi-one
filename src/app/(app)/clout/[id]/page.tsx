@@ -50,15 +50,15 @@ export default async function PostPage({ params, searchParams }: { params: Promi
       <p className="text-xs text-muted">{PUBLIC_DATA_NOTE}</p>
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <Stat label="Views" value={n(p.views)} hint={g.sinceLast ? `${signed(g.sinceLast.views)} since last check` : undefined} />
-        <Stat label="Likes" value={n(p.likes)} hint={g.sinceLast ? `${signed(g.sinceLast.likes)} since last check` : undefined} />
-        <Stat label="Comments" value={n(p.comments)} hint={g.sinceLast ? `${signed(g.sinceLast.comments)} since last check` : undefined} />
+        <Stat label="Views" value={n(p.views)} hint={p.views == null ? "Not shown by this platform" : g.sinceLast ? `${signed(g.sinceLast.views)} since last check` : undefined} />
+        <Stat label="Likes" value={n(p.likes)} hint={p.likes == null ? "Not shown by this platform" : g.sinceLast ? `${signed(g.sinceLast.likes)} since last check` : undefined} />
+        <Stat label="Comments" value={n(p.comments)} hint={p.comments == null ? "Not shown by this platform" : g.sinceLast ? `${signed(g.sinceLast.comments)} since last check` : undefined} />
       </div>
       <div className="grid gap-4 sm:grid-cols-4">
         <Stat label="Shares" value={n(p.shares)} hint={p.shares == null ? "Not shown by this platform" : undefined} />
         <Stat label="Saves" value={n(p.saves)} hint={p.saves == null ? "Not shown by this platform" : undefined} />
-        <Stat label="Views, last hour" value={g.hour ? signed(g.hour.views) : "–"} hint={g.hour?.partial ? "Since the first check" : g.hour ? undefined : "Needs two checks"} />
-        <Stat label="Views, last 24 hours" value={g.day ? signed(g.day.views) : "–"} hint={g.day?.partial ? "Since the first check" : g.day ? undefined : "Needs two checks"} />
+        <Stat label="Views, last hour" value={p.views != null && g.hour ? signed(g.hour.views) : "–"} hint={p.views == null ? "Not shown by this platform" : g.hour?.partial ? "Since the first check" : g.hour ? undefined : "Needs two checks"} />
+        <Stat label="Views, last 24 hours" value={p.views != null && g.day ? signed(g.day.views) : "–"} hint={p.views == null ? "Not shown by this platform" : g.day?.partial ? "Since the first check" : g.day ? undefined : "Needs two checks"} />
       </div>
 
       <section className="card space-y-3" aria-label="Details">
@@ -77,9 +77,9 @@ export default async function PostPage({ params, searchParams }: { params: Promi
       <section className="space-y-3" aria-label="Growth">
         <h2 className="font-semibold">Growth over time</h2>
         <div className="grid gap-4 lg:grid-cols-3">
-          <GrowthChart title="Views" points={d.chart} pick={(x) => x.views} tone="text-primary" />
-          <GrowthChart title="Likes" points={d.chart} pick={(x) => x.likes} tone="text-brand" />
-          <GrowthChart title="Comments" points={d.chart} pick={(x) => x.comments} tone="text-success" />
+          {p.views != null && <GrowthChart title="Views" points={d.chart} pick={(x) => x.views} tone="text-primary" />}
+          {p.likes != null && <GrowthChart title="Likes" points={d.chart} pick={(x) => x.likes} tone="text-brand" />}
+          {p.comments != null && <GrowthChart title="Comments" points={d.chart} pick={(x) => x.comments} tone="text-success" />}
         </div>
       </section>
 
@@ -121,7 +121,7 @@ export default async function PostPage({ params, searchParams }: { params: Promi
         <h2 className="p-4 pb-2 font-semibold">Recent checks <span className="text-xs font-normal text-muted">({d.snapshotCount} saved)</span></h2>
         {recent.length === 0 ? <div className="p-6"><Empty title="No successful check yet">The first numbers appear after the first successful update.</Empty></div> : (
           <table className="w-full text-sm"><thead className="bg-hover/60 text-left text-xs text-muted"><tr><th className="py-2 pl-4 pr-4">Time (UTC)</th><th className="pr-4">Views</th><th className="pr-4">Likes</th><th className="pr-4">Comments</th></tr></thead>
-            <tbody>{recent.map((r) => <tr key={r.takenAt.toISOString()} className="border-t border-border"><td className="py-1.5 pl-4 pr-4 whitespace-nowrap">{r.takenAt.toISOString().slice(0, 19).replace("T", " ")}</td><td className="pr-4 tabular-nums">{n(r.views)}</td><td className="pr-4 tabular-nums">{n(r.likes)}</td><td className="pr-4 tabular-nums">{n(r.comments)}</td></tr>)}</tbody></table>
+            <tbody>{recent.map((r) => <tr key={r.takenAt.toISOString()} className="border-t border-border"><td className="py-1.5 pl-4 pr-4 whitespace-nowrap">{r.takenAt.toISOString().slice(0, 19).replace("T", " ")}</td><td className="pr-4 tabular-nums">{n(p.views == null ? null : r.views)}</td><td className="pr-4 tabular-nums">{n(p.likes == null ? null : r.likes)}</td><td className="pr-4 tabular-nums">{n(p.comments == null ? null : r.comments)}</td></tr>)}</tbody></table>
         )}
       </section>
       <LiveRefresh seconds={tracked ? 15 : 60} />

@@ -161,6 +161,14 @@ describe("snapshots and growth", () => {
     expect(d.growth.sinceLast!.views).toBe(900);
     expect(d.growth.hour).toMatchObject({ views: 1500 });
   });
+  it("marks numbers the platform does not give as not shown, instead of 0, and clears the mark once a source gives them", async () => {
+    const r = await add(mgr, ccMain, script(ok(0, { views: null, likes: 27675, comments: 108 })));
+    let d = (await postDetail(db, postScope(mgr), r.postId, now()))!;
+    expect([d.post.views, d.post.likes, d.post.comments]).toEqual([null, 27675, 108]);
+    tick(120); await checkPost(db, r.postId, { registry: reg(script(ok(5000, { likes: 27700, comments: 110 }))), now });
+    d = (await postDetail(db, postScope(mgr), r.postId, now()))!;
+    expect([d.post.views, d.post.likes]).toEqual([5000, 27700]);
+  });
   it("a failed check saves no snapshot and keeps the last numbers", async () => {
     const r = await add(mgr, ccMain, script(ok(50)));
     tick(60); await checkPost(db, r.postId, { registry: reg(script(blocked)), now });

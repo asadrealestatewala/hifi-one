@@ -55,10 +55,10 @@ export function PostTable({ rows, detailBase, sort, hrefFor, showCampaign = true
             </td>
             {showInfluencer && <td className="pr-4">{r.influencerName ?? <span className="text-muted">None</span>}</td>}
             {showCampaign && <td className="pr-4">{r.campaignName}</td>}
-            <td className="pr-4 tabular-nums">{n(r.views)}</td>
-            <td className="pr-4 tabular-nums">{n(r.likes)}</td>
-            <td className="pr-4 tabular-nums">{n(r.comments)}</td>
-            <td className={`pr-4 tabular-nums ${r.viewsDelta > 0 ? "text-success" : "text-muted"}`}>{r.lastSuccessAt ? signed(r.viewsDelta) : "–"}</td>
+            <td className="pr-4 tabular-nums" title={r.views == null ? "Not shown by this platform" : undefined}>{n(r.views)}</td>
+            <td className="pr-4 tabular-nums" title={r.likes == null ? "Not shown by this platform" : undefined}>{n(r.likes)}</td>
+            <td className="pr-4 tabular-nums" title={r.comments == null ? "Not shown by this platform" : undefined}>{n(r.comments)}</td>
+            <td className={`pr-4 tabular-nums ${r.viewsDelta > 0 ? "text-success" : "text-muted"}`}>{r.lastSuccessAt && r.views != null ? signed(r.viewsDelta) : "–"}</td>
             <td className="pr-4"><CloutStatus status={r.status} />{r.status === "FAILED" && r.lastError && <p className="mt-0.5 max-w-[14rem] text-xs text-muted">{r.lastError}</p>}</td>
             <td className="pr-4 whitespace-nowrap text-muted">{ago(r.lastSuccessAt)}</td>
           </tr>

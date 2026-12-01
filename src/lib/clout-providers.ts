@@ -50,9 +50,18 @@ export function parseYtDlpJson(raw: string): Stats | null {
   if (views === null && likes === null && comments === null) return null;
   return {
     views, likes, comments, shares: int(j.repost_count ?? j.share_count), saves: int(j.save_count ?? j.favorite_count),
-    caption: str(j.description, 2000) ?? str(j.title, 2000), author: str(j.uploader_id, 120) ?? str(j.uploader, 120) ?? str(j.channel, 120),
+    caption: str(j.description, 2000) ?? str(j.title, 2000), author: ytDlpAuthor(j),
     postedAt: date(j.timestamp ?? j.upload_date), thumbnail: safeUrl(j.thumbnail), externalId: str(j.id, 60),
   };
+}
+
+// The account to show. yt-dlp's uploader_id is a number on TikTok, Instagram and Facebook, so the readable name wins:
+// TikTok's handle is "uploader", Instagram's is "channel" ("uploader" is the full name), Facebook only has the page name ("uploader").
+export function ytDlpAuthor(j: Record<string, unknown>): string | null {
+  const ig = /instagram/i.test(String(j.extractor_key ?? j.extractor ?? ""));
+  const order = ig ? [j.channel, j.uploader, j.uploader_id] : [j.uploader, j.channel, j.uploader_id];
+  for (const v of order) { const s = str(v, 120); if (s && !/^\d+$/.test(s)) return s; }
+  return null;
 }
 
 type Runner = (cmd: string, args: string[], timeoutMs: number) => Promise<{ code: number | null; stdout: string; stderr: string; missing?: boolean }>;

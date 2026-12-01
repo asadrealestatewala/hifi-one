@@ -47,4 +47,6 @@ Added 2026-11-04. Staff paste the public link of a video an influencer posted (T
 - Which platforms really answer depends on the server's IP and on the platform that day. Facebook and Instagram often require a login for public posts and may refuse a data-centre server; that shows as "Blocked" in platform health, never as a deleted post. The Apify backup is the answer for those.
 - Apify field mapping is written defensively but was not run against a live token.
 - Snapshots are kept forever (one per successful check). A 60-second post adds about 1,440 rows a day; a retention policy is a follow-up.
-- Shares and saves are stored when the platform exposes them, otherwise empty.
+- Shares and saves are stored when the platform exposes them, otherwise empty. Views, likes and comments a source does not give are listed in `CloutPost.missingMetrics` (stored as 0 so totals and sorting work) and every screen shows them as "–" / "Not shown by this platform" instead of 0.
+- Live check 2026-12-01 from the VPS with yt-dlp 2026.11.23: TikTok gives views, likes, comments, shares and saves; Instagram reels give likes and comments but no views; Facebook reels give views but no likes or comments. The missing ones need the Apify backup.
+- The account shown is the readable name (TikTok handle, Instagram username, Facebook page name), never yt-dlp's numeric `uploader_id`.

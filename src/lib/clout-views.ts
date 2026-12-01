@@ -16,7 +16,7 @@ export const SORT_COLUMNS: Record<string, { field: string; nullable?: boolean }>
 
 export type PostRow = {
   id: string; platform: string; url: string; status: string; pinned: boolean; fastLane: boolean; quotaFallback: boolean; effectiveSeconds: number; refreshSeconds: number | null;
-  views: number; likes: number; comments: number; shares: number | null; saves: number | null; viewsDelta: number; likesDelta: number; commentsDelta: number;
+  views: number | null; likes: number | null; comments: number | null; shares: number | null; saves: number | null; viewsDelta: number; likesDelta: number; commentsDelta: number;
   caption: string | null; authorHandle: string | null; thumbnailUrl: string | null; postedAt: Date | null; trackingCode: string | null; trackingLink: string | null;
   lastSuccessAt: Date | null; lastCheckedAt: Date | null; lastError: string | null; lastProvider: string | null; createdAt: Date; unavailableAt: Date | null;
   campaignId: string; campaignName: string; influencerId: string | null; influencerName: string | null; projectId: string | null; projectName: string | null;
@@ -27,7 +27,8 @@ type Raw = Prisma.CloutPostGetPayload<{ include: typeof include }>;
 
 export const toRow = (p: Raw): PostRow => ({
   id: p.id, platform: p.platform, url: p.url, status: p.status, pinned: p.pinned, fastLane: p.fastLane, quotaFallback: p.quotaFallback, effectiveSeconds: p.effectiveSeconds, refreshSeconds: p.refreshSeconds,
-  views: num(p.views), likes: num(p.likes), comments: num(p.comments), shares: p.shares == null ? null : num(p.shares), saves: p.saves == null ? null : num(p.saves),
+  // null = this platform does not show the number (stored as 0 so totals and sorting still work)
+  views: p.missingMetrics.includes("views") ? null : num(p.views), likes: p.missingMetrics.includes("likes") ? null : num(p.likes), comments: p.missingMetrics.includes("comments") ? null : num(p.comments), shares: p.shares == null ? null : num(p.shares), saves: p.saves == null ? null : num(p.saves),
   viewsDelta: num(p.viewsDelta), likesDelta: num(p.likesDelta), commentsDelta: num(p.commentsDelta),
   caption: p.caption, authorHandle: p.authorHandle, thumbnailUrl: p.thumbnailUrl, postedAt: p.postedAt, trackingCode: p.trackingCode, trackingLink: p.trackingLink,
   lastSuccessAt: p.lastSuccessAt, lastCheckedAt: p.lastCheckedAt, lastError: p.lastError, lastProvider: p.lastProvider, createdAt: p.createdAt, unavailableAt: p.unavailableAt,
