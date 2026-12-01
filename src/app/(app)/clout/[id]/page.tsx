@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { after } from "next/server";
 import { requirePermission } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { canManage, getQuota, postScope, campaignScope, touchViewed } from "@/lib/clout";
+import { DEFAULT_SECONDS, canManage, getQuota, postScopeFor, campaignScope, touchViewed } from "@/lib/clout";
 import { postDetail } from "@/lib/clout-views";
 import { PUBLIC_DATA_NOTE, TIMER_PRESETS, POST_COOLDOWN_SECONDS } from "@/lib/clout-rules";
 import { ConfirmButton, Empty, Notice, PageHeader, Stat, SubmitButton } from "@/components/ui";
@@ -18,13 +18,13 @@ export default async function PostPage({ params, searchParams }: { params: Promi
   const user = await requirePermission("clout.view");
   const { id } = await params;
   const sp = await searchParams;
-  const d = await postDetail(db, postScope(user), id);
+  const d = await postDetail(db, await postScopeFor(db, user), id);
   if (!d) notFound();
   after(() => touchViewed(db, [id]));
   const p = d.post;
   const manage = canManage(user);
-  const cc = await db.cloutCampaign.findUnique({ where: { id: p.campaignId }, select: { clientId: true, refreshSeconds: true } });
-  const quota = await getQuota(db, user.organizationId, cc?.clientId ?? null);
+  const cc = p.campaignId ? await db.cloutCampaign.findUnique({ where: { id: p.campaignId }, select: { refreshSeconds: true } }) : null;
+  const quota = await getQuota(db, user.organizationId, p.clientId);
   const [influencers, projects] = await Promise.all([
     db.cloutInfluencer.findMany({ where: { organizationId: user.organizationId, active: true }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
     db.project.findMany({ where: manage ? { organizationId: user.organizationId } : { organizationId: user.organizationId, campaignId: { in: (await db.cloutCampaign.findMany({ where: campaignScope(user), select: { campaignId: true } })).map((c) => c.campaignId) } }, select: { id: true, name: true }, orderBy: { name: "asc" }, take: 300 }),
@@ -37,7 +37,7 @@ export default async function PostPage({ params, searchParams }: { params: Promi
   return (
     <div className="space-y-6">
       <PageHeader title={p.authorHandle ? `@${p.authorHandle.replace(/^@/, "")} on ${platformLabel(p.platform)}` : `${platformLabel(p.platform)} post`}
-        subtitle={<span className="flex flex-wrap items-center gap-2"><CloutStatus status={p.status} /><Link className="text-primary hover:underline" href={`/clout/campaigns/${p.campaignId}`}>{p.campaignName}</Link>{p.influencerName && <span>· {p.influencerName}</span>}{p.projectName && <span>· {p.projectName}</span>}</span>}
+        subtitle={<span className="flex flex-wrap items-center gap-2"><CloutStatus status={p.status} />{p.campaignId ? <Link className="text-primary hover:underline" href={`/clout/campaigns/${p.campaignId}`}>{p.campaignName}</Link> : <span>{p.clientName ?? "Company"}{p.addedByClient ? " · added by the Client" : ""}</span>}{p.campaignId && p.clientName && <span>· {p.clientName}</span>}{p.influencerName && <span>· {p.influencerName}</span>}{p.projectName && <span>· {p.projectName}</span>}</span>}
         actions={<>
           {tracked && <form action={refreshPostAction}><input type="hidden" name="postId" value={p.id} /><input type="hidden" name="back" value={back} /><SubmitButton pendingText="Refreshing…">Refresh now</SubmitButton></form>}
           <a className="btn-ghost" href={p.url} target="_blank" rel="noopener noreferrer">Open post</a>
@@ -88,7 +88,7 @@ export default async function PostPage({ params, searchParams }: { params: Promi
           <input type="hidden" name="postId" value={p.id} />
           <div><label className="label" htmlFor="seconds">How often this post updates</label>
             <select id="seconds" name="seconds" className="input" defaultValue={p.refreshSeconds ? String(p.refreshSeconds) : ""}>
-              <option value="">Same as the campaign ({every(cc?.refreshSeconds ?? 900)})</option>
+              <option value="">{cc ? `Same as the campaign (${every(cc.refreshSeconds)})` : `Default (${every(DEFAULT_SECONDS)})`}</option>
               {TIMER_PRESETS.filter((t) => t.seconds >= quota.minSeconds).map((t) => <option key={t.seconds} value={t.seconds}>Every {t.label}</option>)}
             </select></div>
           <SubmitButton pendingText="Saving…">Save timer</SubmitButton>

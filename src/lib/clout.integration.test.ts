@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { PrismaClient } from "@prisma/client";
-import { CloutError, addPost, campaignScope, checkPost, clientScope, getQuota, platformHealth, postScope, refreshCampaignNow, refreshPostNow, runDueBatch, saveProviderSetting, saveQuota, setCampaignTimer, setPostStatus, setPostTimer, type CloutActor } from "./clout";
+import { CloutError, addClientLink, addPost, linksInUse, postScopeFor, setCampaignClient, campaignScope, checkPost, clientScope, getQuota, platformHealth, postScope, refreshCampaignNow, refreshPostNow, runDueBatch, saveProviderSetting, saveQuota, setCampaignTimer, setPostStatus, setPostTimer, type CloutActor } from "./clout";
 import { conversionCounts, postDetail, postsCsv, sharedReport, setShareToken, snapshotsCsv } from "./clout-views";
 import type { ProviderResult, Registry, Stats, StatsProvider } from "./clout-providers";
 import { FutureProvider } from "./clout-providers";
@@ -109,7 +109,7 @@ describe("who can add and see", () => {
     expect(await count(mgr)).toBe(all);
     const memberSees = await db.cloutPost.findMany({ where: postScope(member), select: { cloutCampaignId: true } });
     expect(memberSees.length).toBeGreaterThan(0);
-    expect(memberSees.every((p) => [ccMain, ccA].includes(p.cloutCampaignId))).toBe(true);
+    expect(memberSees.every((p) => p.cloutCampaignId !== null && [ccMain, ccA].includes(p.cloutCampaignId))).toBe(true);
     expect(await count(outsider)).toBe(0);
     expect(await count(stranger)).toBe(0);
     expect(await db.cloutCampaign.count({ where: campaignScope(outsider) })).toBe(0);
@@ -428,5 +428,64 @@ describe("conversions, exports and the shared report", () => {
 describe("error handling", () => {
   it("throws CloutError (not a crash) for expected problems", async () => {
     await expect(setPostTimer(db, { organizationId: org, postId: "missing", seconds: 60 })).rejects.toBeInstanceOf(CloutError);
+  });
+});
+
+describe("links without a campaign (Reel stats)", () => {
+  let clientC: string; let pmC: string;
+  const reelLink = () => `https://www.instagram.com/reel/Reel${++seq}x/`;
+  beforeAll(async () => {
+    pmC = (await db.user.create({ data: { organizationId: org, email: "pm@c.test", name: "Pia Projects", passwordHash: "x" } })).id;
+    clientC = (await db.client.create({ data: { organizationId: org, name: "Client C", projectManagerId: pmC } })).id;
+  });
+
+  it("a Client pastes a link: it belongs to them, has no campaign, and their project manager is told", async () => {
+    const r = await addClientLink(db, { organizationId: org, clientId: clientC, userId: pmC, url: reelLink() }, { registry: reg(script(ok(0, { views: null, likes: 50, comments: 4 }))), now });
+    const p = await db.cloutPost.findUniqueOrThrow({ where: { id: r.postId } });
+    expect([p.clientId, p.cloutCampaignId, p.addedByClient, p.effectiveSeconds]).toEqual([clientC, null, true, 900]);
+    const note = await db.notification.findFirst({ where: { userId: pmC, kind: "clout.client_link" } });
+    expect(note?.link).toBe(`/clout/${r.postId}`);
+    expect(await postDetail(db, clientScope(clientC), r.postId)).not.toBeNull();
+    expect(await postDetail(db, clientScope(clientA), r.postId)).toBeNull();
+  });
+
+  it("refuses links beyond the Client's limit, and the limit can be raised", async () => {
+    await saveQuota(db, { organizationId: org, clientId: clientC, plan: "FREE", linkLimit: 1 });
+    expect(await linksInUse(db, org, clientC)).toBe(1);
+    await expect(addClientLink(db, { organizationId: org, clientId: clientC, userId: pmC, url: reelLink() }, { registry: reg(script(ok(5))), now })).rejects.toThrow(/most allowed \(1\)/);
+    await expect(addPost(db, mgr, { url: reelLink(), clientId: clientC }, { registry: reg(script(ok(5))), now })).rejects.toThrow(/most allowed/);
+    await expect(saveQuota(db, { organizationId: org, clientId: clientC, plan: "FREE", linkLimit: -1 })).rejects.toThrow(/0 to 10000/);
+    await saveQuota(db, { organizationId: org, clientId: clientC, plan: "FREE", linkLimit: 5 });
+    await addClientLink(db, { organizationId: org, clientId: clientC, userId: pmC, url: reelLink() }, { registry: reg(script(ok(5))), now });
+    expect(await linksInUse(db, org, clientC)).toBe(2);
+  });
+
+  it("staff without Clout management see a Client's own links only when they work for that Client, and always what they added", async () => {
+    const theirs = await db.cloutPost.findFirstOrThrow({ where: { clientId: clientC, addedByClient: true } });
+    expect(await postDetail(db, await postScopeFor(db, member), theirs.id)).toBeNull();
+    const proj = await db.project.create({ data: { organizationId: org, number: `P-${seq}`, name: "C retainer", managerId: pmC, clientId: clientC, members: { create: { userId: member.id } } } });
+    expect(await postDetail(db, await postScopeFor(db, member), theirs.id)).not.toBeNull();
+    expect(await postDetail(db, await postScopeFor(db, outsider), theirs.id)).toBeNull();
+    // a member may add a link for a Client they work for, never for another Client
+    const mine = await addPost(db, member, { url: reelLink(), clientId: clientC }, { registry: reg(script(ok(5))), now });
+    expect(await postDetail(db, postScope(member), mine.postId)).not.toBeNull();
+    await expect(addPost(db, member, { url: reelLink(), clientId: clientB }, { registry: reg(script(ok(5))), now })).rejects.toThrow(/Clients you work for/);
+    await db.project.delete({ where: { id: proj.id } });
+  });
+
+  it("a staff link without Client or campaign is the company's and no Client sees it", async () => {
+    const r = await addPost(db, mgr, { url: reelLink() }, { registry: reg(script(ok(9))), now });
+    const p = await db.cloutPost.findUniqueOrThrow({ where: { id: r.postId } });
+    expect([p.clientId, p.cloutCampaignId, p.addedByClient]).toEqual([null, null, false]);
+    for (const c of [clientA, clientB, clientC]) expect(await postDetail(db, clientScope(c), r.postId)).toBeNull();
+  });
+
+  it("moving a campaign to another Client moves its posts, so the new Client sees them and the old one does not", async () => {
+    const post = await db.cloutPost.findFirstOrThrow({ where: { cloutCampaignId: ccB } });
+    await setCampaignClient(db, { organizationId: org, cloutCampaignId: ccB, clientId: clientC });
+    expect(await postDetail(db, clientScope(clientC), post.id)).not.toBeNull();
+    expect(await postDetail(db, clientScope(clientB), post.id)).toBeNull();
+    await setCampaignClient(db, { organizationId: org, cloutCampaignId: ccB, clientId: clientB });
+    expect(await postDetail(db, clientScope(clientB), post.id)).not.toBeNull();
   });
 });
