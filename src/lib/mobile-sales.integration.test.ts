@@ -77,6 +77,13 @@ describe("leads on the phone", () => {
     expect(all.rows.some((l) => l.name === "Elsewhere")).toBe(false);
     expect((await salesLeads(db, as(ann, AGENT), { closed: true })).total).toBe(4);
   });
+  it("orders like the website: soonest follow-up first, then the newest lead first", async () => {
+    await db.lead.create({ data: { organizationId: org, name: "Bob older", stageId: sNew, assignedToId: bob, createdAt: new Date("2026-11-01T00:00:00Z") } });
+    await db.lead.create({ data: { organizationId: org, name: "Bob newer", stageId: sNew, assignedToId: bob, createdAt: new Date("2026-11-20T00:00:00Z") } });
+    const r = await salesLeads(db, as(bob, AGENT), {});
+    expect(r.rows.map((l) => l.name)).toEqual(["Bob today", "Bob newer", "Bob older"]);
+    await db.lead.deleteMany({ where: { name: { in: ["Bob older", "Bob newer"] } } });
+  });
   it("searches by name and by the last digits of the phone", async () => {
     expect((await salesLeads(db, as(ann, AGENT), { q: "overdue" })).rows.map((l) => l.name)).toEqual(["Ann overdue"]);
     expect((await salesLeads(db, as(ann, AGENT), { q: "1112223" })).rows.map((l) => l.name)).toEqual(["Ann overdue"]);
