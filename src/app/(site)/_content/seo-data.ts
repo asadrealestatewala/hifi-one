@@ -13260,6 +13260,110 @@ export const SEO_DATA: SeoPage[] = [
   },
   {
     "kind": "service",
+    "slug": "affordable-website-design-usa",
+    "solution": null,
+    "metaTitle": "Affordable Website Design for US Small Businesses from $150 | HIFI",
+    "metaDescription": "Small business website design for US companies, from US$150 one-time. Mobile-first, SEO-ready, built to bring in enquiries. US office in St. Petersburg, FL.",
+    "h1": "Affordable Website Design for US Small Businesses, from $150",
+    "intro": "HIFI Marketing & Technologies builds websites for small businesses in the United States at fixed, one-time prices, starting with a US$150 Starter Website. Our US office is in St. Petersburg, Florida, and design and development are done by our team in Islamabad and Rawalpindi, Pakistan. That is how we keep the price low without cutting the parts that matter: a site that loads fast on a phone, shows up in search and makes it easy for a customer to contact you.",
+    "sections": [
+      {
+        "heading": "What you get for US$150",
+        "paragraphs": [
+          "The Starter Website is for a small business that needs a professional site quickly: a contractor, a clinic, a salon, a consultant, a restaurant or a new brand. It is a one-time price, not a subscription.",
+          "We write the page around what your customers search for and set up the basics Google needs to read your site, so it is ready to bring in enquiries."
+        ],
+        "bullets": [
+          "A one-page website or landing page",
+          "Mobile responsive design",
+          "Basic SEO setup: page titles, descriptions and a clean structure",
+          "Delivery in 5 to 7 days once we have your content"
+        ]
+      },
+      {
+        "heading": "Bigger sites and online stores",
+        "paragraphs": [
+          "If you need more pages, a blog, custom design or an online store, our larger packages are also fixed, one-time prices in US dollars.",
+          "Domain names, hosting and paid plugins are billed by their providers and are not included in the package price."
+        ],
+        "bullets": [
+          "Business Website: US$599, a 5-page site in 5 to 7 days",
+          "Professional Website: US$999, 8 to 12 pages with custom design, on-page SEO and speed optimization, in 10 to 14 days",
+          "Premium Website: US$1,999, up to 30 pages or products with a payment gateway and advanced SEO, in 20 to 30 days"
+        ]
+      },
+      {
+        "heading": "How our prices compare with typical US quotes",
+        "paragraphs": [
+          "Published 2026 price guides put a small business website built by a US freelancer at roughly US$1,500 to US$8,000, and agency builds at US$5,000 or more. Those figures vary a lot by scope and by who publishes them, so treat them as a rough guide.",
+          "Our prices are lower mainly because of where the work is done. You still get a fixed one-time price and a stated delivery time for each package."
+        ],
+        "bullets": []
+      },
+      {
+        "heading": "Built to bring in enquiries",
+        "paragraphs": [
+          "A cheap website is only good value if it brings you customers. Every site we build puts your offer and your contact options where visitors decide, loads quickly on mobile data and is structured around the searches your buyers make.",
+          "When you are ready to grow, the same team can run your SEO, Google Ads and Meta Ads, and set up a CRM so no enquiry is missed."
+        ],
+        "bullets": [
+          "Clear calls to action and click-to-call buttons",
+          "Short forms that ask only for what you need",
+          "Fast-loading pages and mobile-first layouts"
+        ]
+      },
+      {
+        "heading": "Working with us from the US",
+        "paragraphs": [
+          "You can work with us entirely online. We agree the pages and content by email or video call, share a preview link while we build, and hand over the site once you approve it. Our US regional office is at 7901 4th St N, St. Petersburg, FL 33702.",
+          "Because the build team is in Pakistan, our working hours differ from yours. We will confirm reply times and a delivery date when you book."
+        ],
+        "bullets": []
+      }
+    ],
+    "faqs": [
+      {
+        "question": "How much does a small business website cost with HIFI?",
+        "answer": "Our Starter Website is US$150 one-time for a one-page site. The Business Website is US$599 (5 pages), the Professional Website US$999 (8 to 12 pages) and the Premium Website US$1,999 (up to 30 pages or products), all one-time project prices."
+      },
+      {
+        "question": "Is the US$150 price a monthly fee?",
+        "answer": "No. It is a one-time project price. Domain names and hosting are paid to their providers, and ongoing maintenance or SEO is optional."
+      },
+      {
+        "question": "How long does it take?",
+        "answer": "The Starter Website is delivered in 5 to 7 days once we have your text, logo and photos. Larger packages take 5 to 30 days depending on the size of the site."
+      },
+      {
+        "question": "Who builds the website?",
+        "answer": "Design and development are done by our in-house team in Islamabad and Rawalpindi, Pakistan. Our US regional office is in St. Petersburg, Florida."
+      },
+      {
+        "question": "Can you help my website rank on Google?",
+        "answer": "Every package includes SEO setup. Ranking for competitive searches takes ongoing work over months, which our monthly SEO plans cover. Nobody can honestly promise a first-page ranking by a set date."
+      },
+      {
+        "question": "Can I update the site myself?",
+        "answer": "Yes. We can set the site up on WordPress or Webflow so you can edit text and images without a developer, or we can handle updates for you."
+      }
+    ],
+    "ctaTitle": "Get your website quote",
+    "ctaText": "Tell us about your business and the pages you need. We will confirm the right package, from the US$150 Starter Website upward, and give you a clear delivery date.",
+    "keywords": [
+      "affordable website design",
+      "small business website design",
+      "affordable web design",
+      "web design for small business",
+      "cheap website design",
+      "small business website cost",
+      "website design USA",
+      "website design Florida",
+      "website design St. Petersburg FL"
+    ],
+    "market": "us"
+  },
+  {
+    "kind": "service",
     "slug": "social-media-management-usa",
     "solution": null,
     "metaTitle": "Social Media Management Services USA for SMBs | HIFI",
