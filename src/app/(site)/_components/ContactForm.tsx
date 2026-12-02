@@ -14,6 +14,8 @@ export function ContactForm() {
   const params = useSearchParams();
   const plan = params.get("plan")?.slice(0, 80) ?? "";
   const service = params.get("service")?.slice(0, 80) ?? "";
+  // Set by the Solution, service and guide pages, so the lead says what the visitor was reading.
+  const interest = params.get("interest")?.slice(0, 80) ?? "";
   const [status, setStatus] = useState<Status>({ kind: "idle" });
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
@@ -52,7 +54,7 @@ export function ContactForm() {
   const err = status.kind === "error" ? status : null;
   const invalid = (f: string) => (err?.field === f ? true : undefined);
   const defaultTopic = plan ? "Pricing plan" : TOPICS.includes(service) ? service : "";
-  const defaultMessage = plan ? `I'm interested in the ${plan} plan.` : "";
+  const defaultMessage = plan ? `I'm interested in the ${plan} plan.` : interest ? `I'm interested in ${interest}.` : "";
 
   return (
     <form className="hs-form" onSubmit={submit} noValidate={false} aria-describedby={err ? "contact-error" : undefined}>
