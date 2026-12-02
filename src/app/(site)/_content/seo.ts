@@ -6,6 +6,8 @@ export type SeoPage = {
   kind: "solution" | "service" | "guide";
   slug: string;
   solution: string | null;
+  // "us" for the pages written for US Clients (listed on /site/us).
+  market: "us" | null;
   metaTitle: string;
   metaDescription: string;
   h1: string;
@@ -28,4 +30,5 @@ export const seoHref = (p: SeoPage) => `${BASE[p.kind]}/${p.slug}`;
 export const seoPages = (kind: SeoPage["kind"]) => SEO_PAGES.filter((p) => p.kind === kind);
 export const seoPage = (kind: SeoPage["kind"], slug: string) => SEO_PAGES.find((p) => p.kind === kind && p.slug === slug);
 export const solutionPage = (id: string) => SEO_PAGES.find((p) => p.kind === "solution" && p.solution === id);
+export const usPages = (kind: SeoPage["kind"]) => SEO_PAGES.filter((p) => p.kind === kind && p.market === "us");
 export const guidesFor = (id: string) => SEO_PAGES.filter((p) => p.kind === "guide" && p.solution === id);

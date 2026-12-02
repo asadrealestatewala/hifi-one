@@ -12,7 +12,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...["/site/services", "/site/pricing", "/site/contact", "/site/app"].map((p) => page(p, 0.9)),
     ...["/site/about", "/site/team", "/site/careers", "/site/blog"].map((p) => page(p, 0.7)),
     page("/partners", 0.8),
-    ...["/site/solutions", "/site/guides"].map((p) => page(p, 0.8, "weekly")),
+    ...["/site/solutions", "/site/guides", "/site/us"].map((p) => page(p, 0.8, "weekly")),
     ...SEO_PAGES.map((p) => ({ ...page(seoHref(p), p.kind === "guide" ? 0.6 : 0.9), lastModified: SEO_PUBLISHED })),
     ...["/site/privacy", "/site/data-deletion"].map((p) => page(p, 0.3, "yearly")),
     page("/site/careers/jobs", 0.8, "weekly"),
