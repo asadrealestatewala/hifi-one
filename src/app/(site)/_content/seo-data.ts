@@ -13217,7 +13217,7 @@ export const SEO_DATA: SeoPage[] = [
     "faqs": [
       {
         "question": "How much does a small business website cost in the USA?",
-        "answer": "It depends on the number of pages, the platform, and features such as e-commerce, payments or CRM connections. Our pricing page lists one-time website packages, from the Express Website at US$272 to the Premium Website at US$817 and your final price depends on your actual scope. Book a consultation through our contact form and we will send a written quote."
+        "answer": "It depends on the number of pages, the platform, and features such as e-commerce, payments or CRM connections. We offer one-time website packages, from the one-page Starter Website at US$150 to the Premium Website at US$1,999 and your final price depends on your actual scope. Book a consultation through our contact form and we will send a written quote."
       },
       {
         "question": "Should I choose Shopify or WordPress for my business website?",
@@ -14129,9 +14129,9 @@ export const SEO_DATA: SeoPage[] = [
           "Every website we build is responsive and mobile-first. We work with WordPress, Webflow, Shopify and WooCommerce, and can add live chat integration, speed optimization and ongoing maintenance and support."
         ],
         "bullets": [
-          "Express Website (US$272 one-time; a landing page alone is US$136): a 5-page site, mobile responsive, with basic SEO setup. Typical delivery in 5 to 7 days.",
-          "Professional Website (US$408 one-time): 8 to 12 pages, custom UI/UX design, a blog or services module, on-page SEO, speed optimization and 3 revisions. Typical delivery in 10 to 14 days.",
-          "Premium Website (US$817 one-time): up to 30 pages or products, full custom UI/UX, payment gateway, product management, advanced SEO, social pixel integration and 1 month of free support. Typical delivery in 20 to 30 days."
+          "Business Website (US$599 one-time; the one-page Starter Website is US$150): a 5-page site, mobile responsive, with basic SEO setup. Typical delivery in 5 to 7 days.",
+          "Professional Website (US$999 one-time): 8 to 12 pages, custom UI/UX design, a blog or services module, on-page SEO, speed optimization and 3 revisions. Typical delivery in 10 to 14 days.",
+          "Premium Website (US$1,999 one-time): up to 30 pages or products, full custom UI/UX, payment gateway, product management, advanced SEO, social pixel integration and 1 month of free support. Typical delivery in 20 to 30 days."
         ]
       },
       {
@@ -14171,7 +14171,7 @@ export const SEO_DATA: SeoPage[] = [
       },
       {
         "question": "How long does it take to build a business website?",
-        "answer": "A landing page or small site can take about a week, while larger custom or e-commerce sites take several weeks. At HIFI, typical delivery is 5 to 7 days for an Express Website, 10 to 14 days for a Professional Website and 20 to 30 days for a Premium Website. Delays usually come from waiting on content and approvals, so having those ready speeds things up."
+        "answer": "A landing page or small site can take about a week, while larger custom or e-commerce sites take several weeks. At HIFI, typical delivery is 5 to 7 days for an Business Website, 10 to 14 days for a Professional Website and 20 to 30 days for a Premium Website. Delays usually come from waiting on content and approvals, so having those ready speeds things up."
       },
       {
         "question": "What ongoing costs should I budget for after launch?",
@@ -14341,7 +14341,7 @@ export const SEO_DATA: SeoPage[] = [
       },
       {
         "question": "How much does HIFI charge for home service lead generation in the US?",
-        "answer": "HIFI publishes fixed plan prices. For example, SEO plans run from US$163 to US$544 per month, and website projects run from US$272 to US$817 one-time. Your total depends on your trade, the areas you serve, which channels you want managed and your ad budget. Request a quote through the contact form."
+        "answer": "HIFI publishes fixed plan prices. For example, SEO plans run from US$163 to US$544 per month, and website projects run from US$150 to US$1,999 one-time. Your total depends on your trade, the areas you serve, which channels you want managed and your ad budget. Request a quote through the contact form."
       }
     ],
     "ctaTitle": "Get a lead generation plan for your home service business",
@@ -16004,7 +16004,7 @@ export const SEO_DATA: SeoPage[] = [
         "paragraphs": [
           "HIFI Marketing & Technologies has more than 10 years of experience and over 500 projects delivered across websites, ads and software. We have a US regional office in St. Petersburg, Florida, and our design, development and marketing work is delivered by our team at our global delivery center in Islamabad and Rawalpindi, Pakistan. We are open about that because it shapes how we work with you.",
           "Pakistan is several hours ahead of US time zones, so it is worth agreeing on overlap hours for calls and reviews at the start of a project. On ads work, our services include detailed ROI and performance reporting, so you can see what changed and what it cost.",
-          "Our services cover the full path from click to lead: custom, mobile-first landing pages on platforms such as WordPress or Webflow, speed optimization, SEO-friendly structure, live chat integration, Google Ads and Meta Ads management, retargeting, A/B testing and conversion optimization, and detailed ROI reporting. A landing page is listed at US$136 as a one-time project price. Ads management, testing and larger builds are quoted based on scope."
+          "Our services cover the full path from click to lead: custom, mobile-first landing pages on platforms such as WordPress or Webflow, speed optimization, SEO-friendly structure, live chat integration, Google Ads and Meta Ads management, retargeting, A/B testing and conversion optimization, and detailed ROI reporting. A one-page Starter Website, which works well as a landing page, is US$150 one-time. Ads management, testing and larger builds are quoted based on scope."
         ],
         "bullets": [
           "US regional office: St. Petersburg, FL",
@@ -16041,7 +16041,7 @@ export const SEO_DATA: SeoPage[] = [
       },
       {
         "question": "How much does a landing page cost with HIFI?",
-        "answer": "A landing page is listed at US$136 as a one-time project price. The total depends on the number of pages, design complexity, integrations and whether you also want ads management and testing. Request a quote through our contact form."
+        "answer": "A one-page Starter Website, which works well as a landing page, is US$150 one-time. The total depends on the number of pages, design complexity, integrations and whether you also want ads management and testing. Request a quote through our contact form."
       }
     ],
     "ctaTitle": "Get a landing page built for your paid traffic",
@@ -16494,7 +16494,7 @@ export const SEO_DATA: SeoPage[] = [
         "paragraphs": [
           "HIFI Marketing & Technologies has a US office in St. Petersburg, Florida, and delivers projects from its team in Islamabad and Rawalpindi, Pakistan. We are open about that because it shapes how the work runs. Pakistan is roughly nine to ten hours ahead of US Eastern time, so a lot of work happens while you are offline.",
           "With any team in a different time zone, it helps to agree an overlap window for calls at the start of the project, use staging links and written updates so you can review on your own schedule, and keep decisions documented so nothing depends on a call happening at a set time. Raise these points when you contact us so the working arrangement is clear before the project starts.",
-          "Our website work covers custom design and development, a responsive mobile-first approach, WordPress and Webflow builds, WooCommerce and Shopify stores, speed optimization, SEO-friendly architecture, WhatsApp and live chat integration, and ongoing maintenance and support. Our website packages are one-time prices: Express Website US$272 Professional Website US$408 and Premium Website US$817. Share your page count, platform and redirect needs so we can tell you which fits your redesign."
+          "Our website work covers custom design and development, a responsive mobile-first approach, WordPress and Webflow builds, WooCommerce and Shopify stores, speed optimization, SEO-friendly architecture, WhatsApp and live chat integration, and ongoing maintenance and support. Our website packages are one-time prices: Starter Website US$150 (one page), Business Website US$599 Professional Website US$999 and Premium Website US$1,999. Share your page count, platform and redirect needs so we can tell you which fits your redesign."
         ],
         "bullets": [
           "US office: 7901 4th St N # 24416, St. Petersburg, FL 33702",
@@ -16516,7 +16516,7 @@ export const SEO_DATA: SeoPage[] = [
       },
       {
         "question": "How much does a website redesign cost for a small business?",
-        "answer": "Cost depends on page count, custom design, e-commerce needs, integrations and how much SEO migration work is involved. HIFI's website packages are one-time prices: Express Website US$272 (5-page website), Professional Website US$408 (8-12 pages) and Premium Website US$817 (up to 30 pages or products, with payment gateway). Share your current site and goals through the contact form to find the right fit."
+        "answer": "Cost depends on page count, custom design, e-commerce needs, integrations and how much SEO migration work is involved. HIFI's website packages are one-time prices: Starter Website US$150 (one page), Business Website US$599 (5-page website), Professional Website US$999 (8-12 pages) and Premium Website US$1,999 (up to 30 pages or products, with payment gateway). Share your current site and goals through the contact form to find the right fit."
       },
       {
         "question": "What is a 301 redirect map?",
@@ -16821,7 +16821,7 @@ export const SEO_DATA: SeoPage[] = [
       {
         "heading": "Pricing: request a quote for your project",
         "paragraphs": [
-          "Our website design packages are one-time project prices. The Express Website is US$272 for a 5-page website, or US$136 for a landing page. The Professional Website is US$408 and the Premium Website, for enterprise and e-commerce sites, is US$817. The right package depends on the number of pages, the amount of custom design, whether you need a store and which integrations are involved. Send us your requirements through the contact form, including any sites you like and your target launch date, and we will come back with a clear scope and quote. The Premium Website includes 1 month of free support; ask us about ongoing maintenance after that."
+          "Our website design packages are one-time project prices. The Business Website is US$599 for a 5-page website, or US$150 for the one-page Starter Website. The Professional Website is US$999 and the Premium Website, for enterprise and e-commerce sites, is US$1,999. The right package depends on the number of pages, the amount of custom design, whether you need a store and which integrations are involved. Send us your requirements through the contact form, including any sites you like and your target launch date, and we will come back with a clear scope and quote. The Premium Website includes 1 month of free support; ask us about ongoing maintenance after that."
         ],
         "bullets": []
       }
@@ -16829,7 +16829,7 @@ export const SEO_DATA: SeoPage[] = [
     "faqs": [
       {
         "question": "How much does it cost to hire a WordPress developer?",
-        "answer": "It depends on the size of the site, how much custom design you need, and features such as an online store or integrations. Our website packages are one-time prices: Express Website US$272 Professional Website US$408 and Premium Website US$817. Share your requirements through the contact form and we will send a scope and quote."
+        "answer": "It depends on the size of the site, how much custom design you need, and features such as an online store or integrations. Our website packages are one-time prices: Starter Website US$150 (one page), Business Website US$599 Professional Website US$999 and Premium Website US$1,999. Share your requirements through the contact form and we will send a scope and quote."
       },
       {
         "question": "Is WordPress or Webflow better for a small business website?",
@@ -18810,7 +18810,7 @@ export const SEO_DATA: SeoPage[] = [
         "paragraphs": [
           "HIFI Marketing & Technologies has a regional office in St. Petersburg, Florida, and delivers its work from its team in Islamabad and Rawalpindi, Pakistan. We are open about that because it shapes how the work runs. Our website service covers speed optimization and performance tuning, responsive mobile-first builds, SEO-friendly architecture, WordPress and Webflow CMS work, WooCommerce and Shopify stores, and ongoing maintenance and support.",
           "Working across time zones can have a practical upside: work can happen outside your US business hours. To keep the time difference from causing delays, agree at the start of the project on overlap hours for calls, a single point of contact and the format of written updates, such as what was changed, the before-and-after scores and what comes next. Larger changes are best tested on a staging copy before they touch your live site.",
-          "New website builds have published one-time prices on our pricing page, starting at US$272 for the Express Website. Speed work on an existing site depends on your platform, the number of pages and how much needs fixing, so it is quoted after a review. Request a quote through the contact form and tell us your site address and main goals."
+          "New website builds have published one-time prices, starting at US$150 for the one-page Starter Website. Speed work on an existing site depends on your platform, the number of pages and how much needs fixing, so it is quoted after a review. Request a quote through the contact form and tell us your site address and main goals."
         ],
         "bullets": [
           "Initial review of Core Web Vitals and key landing pages",
