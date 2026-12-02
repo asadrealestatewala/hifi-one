@@ -13217,7 +13217,7 @@ export const SEO_DATA: SeoPage[] = [
     "faqs": [
       {
         "question": "How much does a small business website cost in the USA?",
-        "answer": "It depends on the number of pages, the platform, and features such as e-commerce, payments or CRM connections. Our pricing page lists one-time website packages, from the Express Website at AED 999 to the Premium Website at AED 2,999, and your final price depends on your actual scope. Book a consultation through our contact form and we will send a written quote."
+        "answer": "It depends on the number of pages, the platform, and features such as e-commerce, payments or CRM connections. Our pricing page lists one-time website packages, from the Express Website at US$272 to the Premium Website at US$817 and your final price depends on your actual scope. Book a consultation through our contact form and we will send a written quote."
       },
       {
         "question": "Should I choose Shopify or WordPress for my business website?",
@@ -13352,9 +13352,9 @@ export const SEO_DATA: SeoPage[] = [
           "We offer three levels of social media management, each billed monthly. Request a quote through the contact form with your platforms, posting volume and ad needs, and we will recommend the level that fits rather than the biggest one."
         ],
         "bullets": [
-          "Social Starter (AED 799 per month): 3 social platforms, 10 posts per month, basic analytics and a monthly report. Suits businesses that need to stay consistent.",
-          "Social Pro (AED 1,499 per month): all social platforms, 20 posts plus stories, paid ad management, advanced analytics, a content strategy and weekly reports. Suits businesses that want content and paid reach working together.",
-          "Social Enterprise (AED 2,999 per month): a full marketing suite with unlimited content, full ad management, influencer marketing, a dedicated account manager and real-time analytics. Suits brands treating social as a main growth channel."
+          "Social Starter (US$218 per month): 3 social platforms, 10 posts per month, basic analytics and a monthly report. Suits businesses that need to stay consistent.",
+          "Social Pro (US$408 per month): all social platforms, 20 posts plus stories, paid ad management, advanced analytics, a content strategy and weekly reports. Suits businesses that want content and paid reach working together.",
+          "Social Enterprise (US$817 per month): a full marketing suite with unlimited content, full ad management, influencer marketing, a dedicated account manager and real-time analytics. Suits brands treating social as a main growth channel."
         ]
       },
       {
@@ -13375,7 +13375,7 @@ export const SEO_DATA: SeoPage[] = [
     "faqs": [
       {
         "question": "How much do social media management services cost in the USA?",
-        "answer": "Our social media plans are billed monthly: Social Starter is AED 799, Social Pro is AED 1,499 and Social Enterprise is AED 2,999. The right level depends on how many platforms you need, how many posts per month, whether you want paid ad management and how often you want reports. Request a quote through our contact form and we will send a clear breakdown."
+        "answer": "Our social media plans are billed monthly: Social Starter is US$218 Social Pro is US$408 and Social Enterprise is US$817. The right level depends on how many platforms you need, how many posts per month, whether you want paid ad management and how often you want reports. Request a quote through our contact form and we will send a clear breakdown."
       },
       {
         "question": "Is an outsourced social media manager better than hiring in-house?",
@@ -14125,13 +14125,13 @@ export const SEO_DATA: SeoPage[] = [
       {
         "heading": "HIFI website packages and what each includes",
         "paragraphs": [
-          "We build sites at three levels. Package prices on our pricing page are listed in AED, so request a quote through the contact form and we will scope the project to your needs.",
+          "We build sites at three levels. Package prices are shown below in US dollars; request a quote through the contact form and we will scope the project to your needs.",
           "Every website we build is responsive and mobile-first. We work with WordPress, Webflow, Shopify and WooCommerce, and can add live chat integration, speed optimization and ongoing maintenance and support."
         ],
         "bullets": [
-          "Express Website: a landing page or 5-page site, mobile responsive, with basic SEO setup. Typical delivery in 5 to 7 days.",
-          "Professional Website: 8 to 12 pages, custom UI/UX design, a blog or services module, on-page SEO, speed optimization and 3 revisions. Typical delivery in 10 to 14 days.",
-          "Premium Website: up to 30 pages or products, full custom UI/UX, payment gateway, product management, advanced SEO, social pixel integration and 1 month of free support. Typical delivery in 20 to 30 days."
+          "Express Website (US$272 one-time; a landing page alone is US$136): a 5-page site, mobile responsive, with basic SEO setup. Typical delivery in 5 to 7 days.",
+          "Professional Website (US$408 one-time): 8 to 12 pages, custom UI/UX design, a blog or services module, on-page SEO, speed optimization and 3 revisions. Typical delivery in 10 to 14 days.",
+          "Premium Website (US$817 one-time): up to 30 pages or products, full custom UI/UX, payment gateway, product management, advanced SEO, social pixel integration and 1 month of free support. Typical delivery in 20 to 30 days."
         ]
       },
       {
@@ -14309,7 +14309,7 @@ export const SEO_DATA: SeoPage[] = [
         "paragraphs": [
           "HIFI Marketing & Technologies has a US office in St. Petersburg, Florida, and our delivery team works from Islamabad and Rawalpindi, Pakistan. We are open about that because it shapes how the work runs. Pakistan is several hours ahead of US time zones, so a good share of build work, campaign changes and reporting can be done while you are off, and ready for review when your day starts.",
           "Before work starts, it is worth agreeing on overlap hours for calls and urgent changes, based on your time zone and how you like to work. Our ads management includes detailed ROI and performance reporting, so results on leads, cost and ROI are written down rather than left to memory. With more than 10 years of experience across websites, SEO, ads and CRM work, the pieces in this guide can be handled by one team instead of several vendors.",
-          "For home service businesses, that typically means custom, mobile-first websites and landing pages with speed optimization and SEO-friendly structure, local SEO with keyword research, on-page work and competitor analysis, Google Search and Meta ads with retargeting, A/B testing and daily budget management, and CRM setup for lead pipelines and email automation using platforms like HubSpot, Zoho or Salesforce. Our plan prices are published in AED on our pricing page, and the right mix depends on your trade, service area and ad budget, so ask us for a quote that fits your business."
+          "For home service businesses, that typically means custom, mobile-first websites and landing pages with speed optimization and SEO-friendly structure, local SEO with keyword research, on-page work and competitor analysis, Google Search and Meta ads with retargeting, A/B testing and daily budget management, and CRM setup for lead pipelines and email automation using platforms like HubSpot, Zoho or Salesforce. Our plan prices start from the figures in US dollars on this page, and the right mix depends on your trade, service area and ad budget, so ask us for a quote that fits your business."
         ],
         "bullets": []
       }
@@ -14341,7 +14341,7 @@ export const SEO_DATA: SeoPage[] = [
       },
       {
         "question": "How much does HIFI charge for home service lead generation in the US?",
-        "answer": "HIFI publishes plan prices in AED on its pricing page. For example, SEO plans run from AED 599 to AED 1,999 per month, and website projects run from AED 999 to AED 2,999 one-time. Your total depends on your trade, the areas you serve, which channels you want managed and your ad budget. Request a quote through the contact form."
+        "answer": "HIFI publishes fixed plan prices. For example, SEO plans run from US$163 to US$544 per month, and website projects run from US$272 to US$817 one-time. Your total depends on your trade, the areas you serve, which channels you want managed and your ad budget. Request a quote through the contact form."
       }
     ],
     "ctaTitle": "Get a lead generation plan for your home service business",
@@ -15678,7 +15678,7 @@ export const SEO_DATA: SeoPage[] = [
         "paragraphs": [
           "HIFI Marketing & Technologies has a US office in St. Petersburg, Florida, and delivers its development work from its team in Islamabad and Rawalpindi, Pakistan. We are open about that because it shapes how a project runs. Pakistan is several hours ahead of the US, so part of the working day overlaps with a US morning.",
           "When working across time zones, it helps to agree an overlap window for calls that suits your schedule, a clear point of contact, and how progress updates will be shared. Keeping decisions and feedback in writing means nothing depends on catching someone live.",
-          "Our CRM and ERP work covers custom CRM development and integration, sales pipeline and lead management, email automation and marketing campaigns, customer data and analytics, ERP implementation, inventory and order management, and HR and payroll integration. Because we also build websites and run Google and Meta ads, we can connect your lead sources to the CRM from the start. For specific industries, HIFI also sells ready Solutions to businesses in Pakistan and the UAE and wider Gulf, including Agentify ERP for real estate brokerages and Velocity ERP for bike and car dealer networks. Our published ERP system plans are ERP Basic at AED 499 per month, ERP Pro at AED 999 per month and ERP Enterprise at AED 2,999 per month. Custom work is scoped to your requirements."
+          "Our CRM and ERP work covers custom CRM development and integration, sales pipeline and lead management, email automation and marketing campaigns, customer data and analytics, ERP implementation, inventory and order management, and HR and payroll integration. Because we also build websites and run Google and Meta ads, we can connect your lead sources to the CRM from the start. For specific industries, HIFI also sells ready Solutions to businesses in Pakistan and the UAE and wider Gulf, including Agentify ERP for real estate brokerages and Velocity ERP for bike and car dealer networks. Our published ERP system plans are ERP Basic at US$136 per month, ERP Pro at US$272 per month and ERP Enterprise at US$817 per month. Custom work is scoped to your requirements."
         ],
         "bullets": []
       }
@@ -15710,7 +15710,7 @@ export const SEO_DATA: SeoPage[] = [
       },
       {
         "question": "How much does a CRM project with HIFI cost?",
-        "answer": "Our published ERP system plans are ERP Basic at AED 499 per month, ERP Pro at AED 999 per month and ERP Enterprise at AED 2,999 per month. For configuration of an existing platform, integrations or a fully custom build, cost depends on scope, the number of users and the data to migrate. Send us your requirements through the contact form."
+        "answer": "Our published ERP system plans are ERP Basic at US$136 per month, ERP Pro at US$272 per month and ERP Enterprise at US$817 per month. For configuration of an existing platform, integrations or a fully custom build, cost depends on scope, the number of users and the data to migrate. Send us your requirements through the contact form."
       }
     ],
     "ctaTitle": "Get a CRM plan built around how your business sells",
@@ -16004,7 +16004,7 @@ export const SEO_DATA: SeoPage[] = [
         "paragraphs": [
           "HIFI Marketing & Technologies has more than 10 years of experience and over 500 projects delivered across websites, ads and software. We have a US regional office in St. Petersburg, Florida, and our design, development and marketing work is delivered by our team at our global delivery center in Islamabad and Rawalpindi, Pakistan. We are open about that because it shapes how we work with you.",
           "Pakistan is several hours ahead of US time zones, so it is worth agreeing on overlap hours for calls and reviews at the start of a project. On ads work, our services include detailed ROI and performance reporting, so you can see what changed and what it cost.",
-          "Our services cover the full path from click to lead: custom, mobile-first landing pages on platforms such as WordPress or Webflow, speed optimization, SEO-friendly structure, live chat integration, Google Ads and Meta Ads management, retargeting, A/B testing and conversion optimization, and detailed ROI reporting. A landing page is listed at AED 499 as a one-time project price. Ads management, testing and larger builds are quoted based on scope."
+          "Our services cover the full path from click to lead: custom, mobile-first landing pages on platforms such as WordPress or Webflow, speed optimization, SEO-friendly structure, live chat integration, Google Ads and Meta Ads management, retargeting, A/B testing and conversion optimization, and detailed ROI reporting. A landing page is listed at US$136 as a one-time project price. Ads management, testing and larger builds are quoted based on scope."
         ],
         "bullets": [
           "US regional office: St. Petersburg, FL",
@@ -16041,7 +16041,7 @@ export const SEO_DATA: SeoPage[] = [
       },
       {
         "question": "How much does a landing page cost with HIFI?",
-        "answer": "A landing page is listed at AED 499 as a one-time project price. The total depends on the number of pages, design complexity, integrations and whether you also want ads management and testing. Request a quote through our contact form."
+        "answer": "A landing page is listed at US$136 as a one-time project price. The total depends on the number of pages, design complexity, integrations and whether you also want ads management and testing. Request a quote through our contact form."
       }
     ],
     "ctaTitle": "Get a landing page built for your paid traffic",
@@ -16494,7 +16494,7 @@ export const SEO_DATA: SeoPage[] = [
         "paragraphs": [
           "HIFI Marketing & Technologies has a US office in St. Petersburg, Florida, and delivers projects from its team in Islamabad and Rawalpindi, Pakistan. We are open about that because it shapes how the work runs. Pakistan is roughly nine to ten hours ahead of US Eastern time, so a lot of work happens while you are offline.",
           "With any team in a different time zone, it helps to agree an overlap window for calls at the start of the project, use staging links and written updates so you can review on your own schedule, and keep decisions documented so nothing depends on a call happening at a set time. Raise these points when you contact us so the working arrangement is clear before the project starts.",
-          "Our website work covers custom design and development, a responsive mobile-first approach, WordPress and Webflow builds, WooCommerce and Shopify stores, speed optimization, SEO-friendly architecture, WhatsApp and live chat integration, and ongoing maintenance and support. Our website packages are one-time prices: Express Website AED 999, Professional Website AED 1,499 and Premium Website AED 2,999. Share your page count, platform and redirect needs so we can tell you which fits your redesign."
+          "Our website work covers custom design and development, a responsive mobile-first approach, WordPress and Webflow builds, WooCommerce and Shopify stores, speed optimization, SEO-friendly architecture, WhatsApp and live chat integration, and ongoing maintenance and support. Our website packages are one-time prices: Express Website US$272 Professional Website US$408 and Premium Website US$817. Share your page count, platform and redirect needs so we can tell you which fits your redesign."
         ],
         "bullets": [
           "US office: 7901 4th St N # 24416, St. Petersburg, FL 33702",
@@ -16516,7 +16516,7 @@ export const SEO_DATA: SeoPage[] = [
       },
       {
         "question": "How much does a website redesign cost for a small business?",
-        "answer": "Cost depends on page count, custom design, e-commerce needs, integrations and how much SEO migration work is involved. HIFI's website packages are one-time prices: Express Website AED 999 (5-page website), Professional Website AED 1,499 (8-12 pages) and Premium Website AED 2,999 (up to 30 pages or products, with payment gateway). Share your current site and goals through the contact form to find the right fit."
+        "answer": "Cost depends on page count, custom design, e-commerce needs, integrations and how much SEO migration work is involved. HIFI's website packages are one-time prices: Express Website US$272 (5-page website), Professional Website US$408 (8-12 pages) and Premium Website US$817 (up to 30 pages or products, with payment gateway). Share your current site and goals through the contact form to find the right fit."
       },
       {
         "question": "What is a 301 redirect map?",
@@ -16821,7 +16821,7 @@ export const SEO_DATA: SeoPage[] = [
       {
         "heading": "Pricing: request a quote for your project",
         "paragraphs": [
-          "Our website design packages are one-time project prices. The Express Website is AED 999 for a 5-page website, or AED 499 for a landing page. The Professional Website is AED 1,499, and the Premium Website, for enterprise and e-commerce sites, is AED 2,999. The right package depends on the number of pages, the amount of custom design, whether you need a store and which integrations are involved. Send us your requirements through the contact form, including any sites you like and your target launch date, and we will come back with a clear scope and quote. The Premium Website includes 1 month of free support; ask us about ongoing maintenance after that."
+          "Our website design packages are one-time project prices. The Express Website is US$272 for a 5-page website, or US$136 for a landing page. The Professional Website is US$408 and the Premium Website, for enterprise and e-commerce sites, is US$817. The right package depends on the number of pages, the amount of custom design, whether you need a store and which integrations are involved. Send us your requirements through the contact form, including any sites you like and your target launch date, and we will come back with a clear scope and quote. The Premium Website includes 1 month of free support; ask us about ongoing maintenance after that."
         ],
         "bullets": []
       }
@@ -16829,7 +16829,7 @@ export const SEO_DATA: SeoPage[] = [
     "faqs": [
       {
         "question": "How much does it cost to hire a WordPress developer?",
-        "answer": "It depends on the size of the site, how much custom design you need, and features such as an online store or integrations. Our website packages are one-time prices: Express Website AED 999, Professional Website AED 1,499 and Premium Website AED 2,999. Share your requirements through the contact form and we will send a scope and quote."
+        "answer": "It depends on the size of the site, how much custom design you need, and features such as an online store or integrations. Our website packages are one-time prices: Express Website US$272 Professional Website US$408 and Premium Website US$817. Share your requirements through the contact form and we will send a scope and quote."
       },
       {
         "question": "Is WordPress or Webflow better for a small business website?",
@@ -18485,7 +18485,7 @@ export const SEO_DATA: SeoPage[] = [
         "paragraphs": [
           "HIFI Marketing & Technologies has a US regional office in St. Petersburg, Florida, and delivers the work through our team in Pakistan, alongside offices in Dubai and the UK. We are open about that setup because it shapes how the work runs, and we bring more than 10 years of experience to Client work.",
           "Pakistan is roughly nine to ten hours ahead of US Eastern time, depending on daylight saving. In practice that means research, on-page fixes and reporting can move forward while it is night in the US.",
-          "Clear reporting carries most of the weight. Our SEO plans include keyword research, on-page optimization and tracked keywords. Higher tiers add competitor analysis, backlink building, content optimization and a technical SEO audit. Reports run monthly, bi-weekly, or weekly with a dashboard, depending on the plan. If your website needs work first, our website team builds SEO-friendly, mobile-first sites with speed optimization. Our SEO plans are SEO Starter at AED 599 per month, SEO Pro at AED 999 per month and SEO Enterprise at AED 1,999 per month. Request a quote through the contact form and we will scope it around your locations and goals."
+          "Clear reporting carries most of the weight. Our SEO plans include keyword research, on-page optimization and tracked keywords. Higher tiers add competitor analysis, backlink building, content optimization and a technical SEO audit. Reports run monthly, bi-weekly, or weekly with a dashboard, depending on the plan. If your website needs work first, our website team builds SEO-friendly, mobile-first sites with speed optimization. Our SEO plans are SEO Starter at US$163 per month, SEO Pro at US$272 per month and SEO Enterprise at US$544 per month. Request a quote through the contact form and we will scope it around your locations and goals."
         ],
         "bullets": []
       }
@@ -18513,7 +18513,7 @@ export const SEO_DATA: SeoPage[] = [
       },
       {
         "question": "How much does local SEO cost for a US business?",
-        "answer": "It depends on how many locations you have, how competitive your market is and whether your website needs work first. HIFI's SEO plans range from AED 599 to AED 1,999 per month. Request a quote through our contact form and we will recommend a scope that fits your goals."
+        "answer": "It depends on how many locations you have, how competitive your market is and whether your website needs work first. HIFI's SEO plans range from US$163 to US$544 per month. Request a quote through our contact form and we will recommend a scope that fits your goals."
       },
       {
         "question": "Can an agency based outside the US handle my local SEO?",
@@ -18810,7 +18810,7 @@ export const SEO_DATA: SeoPage[] = [
         "paragraphs": [
           "HIFI Marketing & Technologies has a regional office in St. Petersburg, Florida, and delivers its work from its team in Islamabad and Rawalpindi, Pakistan. We are open about that because it shapes how the work runs. Our website service covers speed optimization and performance tuning, responsive mobile-first builds, SEO-friendly architecture, WordPress and Webflow CMS work, WooCommerce and Shopify stores, and ongoing maintenance and support.",
           "Working across time zones can have a practical upside: work can happen outside your US business hours. To keep the time difference from causing delays, agree at the start of the project on overlap hours for calls, a single point of contact and the format of written updates, such as what was changed, the before-and-after scores and what comes next. Larger changes are best tested on a staging copy before they touch your live site.",
-          "New website builds have published one-time prices on our pricing page, starting at AED 999 for the Express Website. Speed work on an existing site depends on your platform, the number of pages and how much needs fixing, so it is quoted after a review. Request a quote through the contact form and tell us your site address and main goals."
+          "New website builds have published one-time prices on our pricing page, starting at US$272 for the Express Website. Speed work on an existing site depends on your platform, the number of pages and how much needs fixing, so it is quoted after a review. Request a quote through the contact form and tell us your site address and main goals."
         ],
         "bullets": [
           "Initial review of Core Web Vitals and key landing pages",
