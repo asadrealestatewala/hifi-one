@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import Link from "next/link";
-import { COMPANY, EMAIL, NAV, PHONE, PHONE_HREF, SITE_URL, SOCIALS } from "./_content/site";
+import { COMPANY, EMAIL, PHONE, PHONE_HREF, SITE_URL, SOCIALS } from "./_content/site";
 import { Icon } from "./_components/Icon";
 import { SiteNav } from "./_components/SiteNav";
 import "./site.css";
@@ -55,14 +55,19 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
               <li><Link href="/site/team">Our team</Link></li>
               <li><Link href="/site/careers">Careers</Link></li>
               <li><Link href="/site/blog">News &amp; media</Link></li>
+              <li><Link href="/site/guides">Guides</Link></li>
             </ul>
           </nav>
           <nav aria-label="Services">
             <h2>Services</h2>
             <ul>
-              {NAV.slice(0, 2).map((n) => <li key={n.href}><Link href={n.href}>{n.label}</Link></li>)}
-              <li><Link href="/site/services#crm-erp">CRM / ERP</Link></li>
-              <li><Link href="/site/services#ads">Ads management</Link></li>
+              <li><Link href="/site/services/website-development-company">Website development</Link></li>
+              <li><Link href="/site/services/seo-services">SEO services</Link></li>
+              <li><Link href="/site/services/social-media-marketing-agency">Social media marketing</Link></li>
+              <li><Link href="/site/services/google-and-meta-ads-management">Google and Meta ads</Link></li>
+              <li><Link href="/site/services/custom-crm-erp-development">CRM / ERP development</Link></li>
+              <li><Link href="/site/solutions">Solutions</Link></li>
+              <li><Link href="/site/pricing">Pricing</Link></li>
             </ul>
           </nav>
           <div>

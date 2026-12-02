@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { CtaBand, PageHero, SERVICE_LOOK } from "../../_components/Blocks";
 import { Icon } from "../../_components/Icon";
-import { SERVICES } from "../../_content/site";
+import { SERVICE_PAGES, SERVICES } from "../../_content/site";
 
 export const metadata: Metadata = {
   title: "Services: websites, social media, CRM/ERP and ads",
@@ -38,6 +38,7 @@ export default function ServicesPage() {
                 </ul>
                 <div className="hs-actions" style={{ marginTop: 28 }}>
                   <Link href={`/site/contact?service=${encodeURIComponent(s.title)}`} className="hs-btn">Discuss {s.title.toLowerCase()} <Icon name="arrow" size={16} /></Link>
+                  {SERVICE_PAGES[s.id] && <Link href={`/site/services/${SERVICE_PAGES[s.id]}`} className="hs-btn hs-btn-ghost">More about {s.title.toLowerCase()}</Link>}
                 </div>
               </div>
             </article>

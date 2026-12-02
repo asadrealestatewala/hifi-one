@@ -72,10 +72,9 @@ export function Home() {
                 <h3>{s.name}</h3>
                 <p className="hs-hint" style={{ marginBottom: 8 }}>For {s.forWho.toLowerCase()}</p>
                 <p>{s.text}</p>
-                <p style={{ marginTop: 12 }}>
-                  {s.href
-                    ? <a className="hs-link" href={s.href} target="_blank" rel="noopener noreferrer">Visit {s.name} <Icon name="external" size={14} /></a>
-                    : <Link className="hs-link" href="/site/contact">Ask for a demo <Icon name="arrow" size={16} /></Link>}
+                <p style={{ marginTop: 12, display: "flex", gap: 16, flexWrap: "wrap" }}>
+                  <Link className="hs-link" href={s.page}>Learn about {s.name} <Icon name="arrow" size={16} /></Link>
+                  {s.href && <a className="hs-link-quiet" href={s.href} target="_blank" rel="noopener noreferrer">Visit site <Icon name="external" size={14} /></a>}
                 </p>
               </div>
             ))}

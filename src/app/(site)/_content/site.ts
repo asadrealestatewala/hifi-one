@@ -13,12 +13,15 @@ export const SOCIALS = [
 
 export const NAV = [
   { href: "/site/services", label: "Services" },
+  { href: "/site/solutions", label: "Solutions" },
   { href: "/site/pricing", label: "Pricing" },
   { href: "/site/about", label: "About" },
-  { href: "/site/careers", label: "Careers" },
   { href: "/site/blog", label: "News" },
   { href: "/site/contact", label: "Contact" },
 ] as const;
+
+// The detail page written for each service on /site/services.
+export const SERVICE_PAGES: Record<string, string> = { websites: "website-development-company", social: "social-media-marketing-agency", "crm-erp": "custom-crm-erp-development", ads: "google-and-meta-ads-management" };
 
 export type Service = { id: string; title: string; tagline: string; summary: string; image: { src: string; width: number; height: number }; points: string[] };
 
@@ -232,8 +235,8 @@ export const CULTURE = [
 
 // The ERP Solutions Hifi sells (same four as the Partner Stack). Campusly has no website yet, so it links to the contact page.
 export const SOLUTIONS = [
-  { name: "Agentify ERP", forWho: "Real estate agencies", text: "One connected system for listings, leads, deals and your team.", href: "https://agentifyerp.co", icon: "building", tone: "t-blue" },
-  { name: "Velocity ERP", forWho: "Car dealers and workshops", text: "Run stock, sales, service jobs and clients from one place.", href: "https://velocityerp.co", icon: "layers", tone: "t-violet" },
-  { name: "Pharmivo", forWho: "Pharmacies", text: "Point of sale, stock and expiry tracking built for the pharmacy counter.", href: "https://pharmivo.hifimarketing.co", icon: "briefcase", tone: "t-green" },
-  { name: "Campusly", forWho: "Schools", text: "Admissions, fees, attendance and parents in one school system.", href: null, icon: "users", tone: "t-amber" },
+  { name: "Agentify ERP", forWho: "Real estate agencies", text: "One connected system for listings, leads, deals and your team.", href: "https://agentifyerp.co", page: "/site/solutions/real-estate-crm-agentify-erp", icon: "building", tone: "t-blue" },
+  { name: "Velocity ERP", forWho: "Car dealers and workshops", text: "Run stock, sales, service jobs and clients from one place.", href: "https://velocityerp.co", page: "/site/solutions/car-dealer-software-velocity-erp", icon: "layers", tone: "t-violet" },
+  { name: "Pharmivo", forWho: "Pharmacies", text: "Point of sale, stock and expiry tracking built for the pharmacy counter.", href: "https://pharmivo.hifimarketing.co", page: "/site/solutions/pharmacy-pos-software-pharmivo", icon: "briefcase", tone: "t-green" },
+  { name: "Campusly", forWho: "Schools", text: "Admissions, fees, attendance and parents in one school system.", href: null, page: "/site/solutions/school-management-system-campusly", icon: "users", tone: "t-amber" },
 ] as const;
