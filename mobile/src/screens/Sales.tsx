@@ -96,15 +96,17 @@ function Leads({ onOpen }: { onOpen: (id: string) => void }) {
   const [q, setQ] = useState("");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
-  const { data, error, refreshing, reload } = useLoad<LeadList>(`sales/leads?q=${encodeURIComponent(query)}&page=${page}`);
+  const [show, setShow] = useState<"open" | "all">("open");
+  const { data, error, refreshing, reload } = useLoad<LeadList>(`sales/leads?q=${encodeURIComponent(query)}&page=${page}${show === "all" ? "&closed=1" : ""}`);
   return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 10 }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={reload} />} keyboardShouldPersistTaps="handled">
       <TextInput value={q} onChangeText={setQ} onSubmitEditing={() => { setPage(1); setQuery(q.trim()); }} placeholder="Search name, company, phone or email" returnKeyType="search" style={input} accessibilityLabel="Search leads" />
+      <Chips items={[["open", "Open"], ["all", "All, with closed"]]} value={show} onChange={(v) => { setShow(v); setPage(1); }} />
       {!data ? (error ? <Failed error={error} reload={reload} /> : <Loading />) : data.rows.length === 0 ? (
         <Empty title={query ? "No leads match" : "No open leads"} hint={query ? "Try part of the name or the last digits of the phone." : "Leads assigned to you show here."} />
       ) : (
         <>
-          <Muted>{(data.page - 1) * data.size + 1}–{(data.page - 1) * data.size + data.rows.length} of {data.total}</Muted>
+          <Muted>{(data.page - 1) * data.size + 1}–{(data.page - 1) * data.size + data.rows.length} of {data.total}{show === "open" ? " open leads" : " leads"}</Muted>
           {data.rows.map((l) => <LeadCard key={l.id} l={l} onOpen={onOpen} />)}
           <View style={{ flexDirection: "row", gap: 8 }}>
             {data.page > 1 && <Button title="Previous" kind="ghost" onPress={() => setPage(data.page - 1)} />}

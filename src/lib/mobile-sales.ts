@@ -49,7 +49,8 @@ export async function salesToday(db: Db, u: SalesCaller, zone: string, now = new
   };
 }
 
-// The caller's leads (managers: everyone's), open first by next follow-up, with a search on name, company, phone or email.
+// The caller's leads (managers: everyone's): open ones by default (closed: true adds Closed Won and lost stages, as the website's
+// "All"), soonest follow-up first, then newest first like the website, with a search on name, company, phone or email.
 export async function salesLeads(db: Db, u: SalesCaller, f: { q?: string; page?: number; closed?: boolean }) {
   const q = (f.q ?? "").trim().slice(0, 80);
   const digits = q.replace(/\D/g, "");
@@ -61,7 +62,7 @@ export async function salesLeads(db: Db, u: SalesCaller, f: { q?: string; page?:
   const page = Math.max(1, Math.floor(f.page ?? 1));
   const [total, rows] = await Promise.all([
     db.lead.count({ where }),
-    db.lead.findMany({ where, orderBy: [{ nextFollowUp: { sort: "asc", nulls: "last" } }, { updatedAt: "desc" }], skip: (page - 1) * PAGE, take: PAGE, select: { ...leadRow, assignedToId: true } }),
+    db.lead.findMany({ where, orderBy: [{ nextFollowUp: { sort: "asc", nulls: "last" } }, { createdAt: "desc" }, { id: "desc" }], skip: (page - 1) * PAGE, take: PAGE, select: { ...leadRow, assignedToId: true } }),
   ]);
   const owners = new Map((await db.user.findMany({ where: { id: { in: [...new Set(rows.map((r) => r.assignedToId).filter(Boolean) as string[])] } }, select: { id: true, name: true } })).map((x) => [x.id, x.name]));
   return { page, size: PAGE, total, rows: rows.map(({ assignedToId, ...r }) => ({ ...r, owner: assignedToId ? owners.get(assignedToId) ?? null : null, mine: assignedToId === u.id })) };
