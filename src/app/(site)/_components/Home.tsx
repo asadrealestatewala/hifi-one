@@ -37,7 +37,7 @@ export function Home() {
               <Link href="/site/services" className="hs-btn hs-btn-ghost">Explore our work</Link>
             </div>
             <ul className="hs-hero-points">
-              <li><Icon name="check" size={16} /> Websites from AED 999</li>
+              <li><Icon name="check" size={16} /> Websites from US$150</li>
               <li><Icon name="check" size={16} /> 500+ projects delivered</li>
               <li><Icon name="check" size={16} /> Offices in PK, UAE, UK, US</li>
             </ul>
@@ -114,8 +114,8 @@ export function Home() {
 
       <section className="hs-section hs-section-soft">
         <div className="hs-container">
-          <SectionHead eyebrow="Pricing" title="Website packages" intro="One-time project prices in AED. SEO, social media, ERP, CGI and design plans are on the pricing page." />
-          <div className="hs-grid hs-grid-3">
+          <SectionHead eyebrow="Pricing" title="Website packages" intro="One-time project prices, from a US$150 Starter Website. SEO, social media, ERP, CGI and design plans are on the pricing page." />
+          <div className={`hs-grid ${websitePlans.plans.length === 4 ? "hs-grid-4" : "hs-grid-3"}`}>
             {websitePlans.plans.map((p) => <PlanCard key={p.name} plan={p} />)}
           </div>
           <p style={{ textAlign: "center", marginTop: 28 }}>

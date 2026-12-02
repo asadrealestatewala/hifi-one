@@ -116,8 +116,9 @@ export const PLAN_GROUPS: PlanGroup[] = [
   {
     id: "websites",
     title: "Website design",
-    blurb: "One-time project prices.",
+    blurb: "One-time project prices. The Starter Website is priced in US dollars; the other packages are in AED.",
     plans: [
+      { name: "Starter Website", sub: "Small businesses in the US and worldwide", price: "US$150", note: "One-time", delivery: "5–7 days", lines: inc("1–3 page website", "Mobile responsive", "Basic SEO setup", "Contact form to your inbox") },
       { name: "Express Website", sub: "Perfect for quick setup", price: "AED 999", note: "One-time", delivery: "5–7 days", lines: [{ label: "Landing page", value: "AED 499" }, { label: "5-page website", value: "AED 999" }, ...inc("Mobile responsive", "Basic SEO setup"), { label: "WhatsApp integration", value: "AED 99" }] },
       { name: "Professional Website", sub: "Complete business solution for SMEs", price: "AED 1,499", note: "One-time", popular: "Most popular", delivery: "10–14 days", lines: [...inc("8–12 pages", "Custom UI/UX design", "Blog or services module", "On-page SEO", "Speed optimization"), { label: "WhatsApp + email automation", value: "AED 199" }, ...inc("3 revisions")] },
       { name: "Premium Website", sub: "Enterprise & e-commerce", price: "AED 2,999", note: "One-time", delivery: "20–30 days", lines: [...inc("Up to 30 pages / products", "Full custom UI/UX", "Payment gateway", "Product management", "Advanced SEO", "Social pixel integration"), { label: "1 month support", value: "Free" }] },

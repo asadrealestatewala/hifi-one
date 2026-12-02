@@ -380,3 +380,14 @@ because payload encryption (RFC 8291) and VAPID signing should not be hand-writt
 `WEB_PUSH_PRIVATE_KEY`, or the server makes a pair once in `STORAGE_DIR/web-push` (no setup needed). Subscriptions only accept known push
 services over HTTPS, because the server POSTs to that address. Limits accepted: no background location, and iPhone may clear stored data of a
 web app unused for weeks, so field agents keep the Android app.
+
+## 2026-12-03: US$150 Starter Website and a US small-business page
+
+The owner asked for website plans to start at US$150 to win US leads. A fourth package, the Starter Website (US$150 one-time, 1 to 3 pages,
+mobile responsive, basic SEO setup, contact form to the client's inbox, 5 to 7 days), sits ahead of the AED packages in `PLAN_GROUPS`; the
+AED packages are unchanged. The scope and delivery time mirror the Express Website and need the owner's confirmation. A service page,
+`/site/services/affordable-website-design-usa`, targets US searches such as "affordable website design" and "small business website
+design". It quotes the AED packages with their US dollar equivalent at the fixed AED peg (3.6725) and does not promise rankings. Published
+2026 price guides put US freelancer builds at roughly US$1,500 to US$8,000, so US$150 is far below market: it is an entry offer to start
+conversations, and buyers who need more are moved to the larger packages. `src/app/(site)/_content/site.test.ts` keeps the plan data and
+the page's prices in step.

@@ -578,7 +578,7 @@ export const SEO_DATA: SeoPage[] = [
     "slug": "website-development-company",
     "solution": null,
     "metaTitle": "Website Development Company in Islamabad & Dubai | HIFI",
-    "metaDescription": "Custom websites for businesses in Pakistan, UAE, UK and US. Mobile-first and SEO-ready. Landing pages from AED 499. Ask for a consultation.",
+    "metaDescription": "Custom websites for businesses in Pakistan, UAE, UK and US. Mobile-first and SEO-ready. Websites from US$150. Ask for a consultation.",
     "h1": "Website Development Company in Islamabad, Building for Dubai, the UK and the US",
     "intro": "HIFI Marketing & Technologies is a website development company with its delivery center in Islamabad and Rawalpindi and offices in Dubai, the UK and the US. We design and build custom, mobile-first business websites and online stores that load fast, are built for SEO and make it easy for visitors to contact you on WhatsApp. Fixed one-time packages start at AED 499 for a landing page and AED 999 for a 5-page website.",
     "sections": [
@@ -618,9 +618,10 @@ export const SEO_DATA: SeoPage[] = [
       {
         "heading": "Website packages and prices",
         "paragraphs": [
-          "All website design packages are one-time project prices. Pick the one that matches the size of your business, or speak to us and we will recommend the right fit."
+          "All website design packages are one-time project prices. The Starter Website is priced in US dollars and the other packages in AED. Pick the one that matches the size of your business, or speak to us and we will recommend the right fit."
         ],
         "bullets": [
+          "Starter Website, US$150 one-time, delivered in 5 to 7 days: a 1 to 3 page website, mobile responsive, basic SEO setup and a contact form that sends each enquiry to your inbox.",
           "Express Website, AED 999 one-time, delivered in 5 to 7 days: 5-page website (or a landing page for AED 499), mobile responsive, basic SEO setup. WhatsApp integration available for AED 99.",
           "Professional Website, AED 1,499 one-time, delivered in 10 to 14 days (most popular): 8 to 12 pages, custom UI/UX design, blog or services module, on-page SEO, speed optimisation and 3 revisions. WhatsApp plus email automation available for AED 199.",
           "Premium Website, AED 2,999 one-time, delivered in 20 to 30 days, for enterprise and e-commerce: up to 30 pages or products, full custom UI/UX, payment gateway, product management, advanced SEO, social pixel integration and 1 month of free support."
@@ -659,7 +660,7 @@ export const SEO_DATA: SeoPage[] = [
     "faqs": [
       {
         "question": "How much does a business website cost?",
-        "answer": "Our website packages are one-time prices. A landing page is AED 499, a 5-page Express Website is AED 999, the Professional Website is AED 1,499 and the Premium Website for larger and e-commerce sites is AED 2,999."
+        "answer": "Our website packages are one-time prices. The Starter Website is US$150 for 1 to 3 pages. A landing page is AED 499, a 5-page Express Website is AED 999, the Professional Website is AED 1,499 and the Premium Website for larger and e-commerce sites is AED 2,999."
       },
       {
         "question": "How long does it take to build a website?",
@@ -698,6 +699,110 @@ export const SEO_DATA: SeoPage[] = [
       "ecommerce website development Pakistan",
       "WordPress website development Islamabad",
       "Shopify website developer Dubai"
+    ]
+  },
+  {
+    "kind": "service",
+    "slug": "affordable-website-design-usa",
+    "solution": null,
+    "metaTitle": "Affordable Website Design for US Small Businesses from $150 | HIFI",
+    "metaDescription": "Small business website design for US companies, from US$150 one-time. Mobile-first, SEO-ready, built to bring in enquiries. US office in St. Petersburg, FL.",
+    "h1": "Affordable Website Design for US Small Businesses, from $150",
+    "intro": "HIFI Marketing & Technologies builds websites for small businesses in the United States at fixed, one-time prices, starting with a US$150 Starter Website. Our US office is in St. Petersburg, Florida, and design and development are done by our team in Islamabad and Rawalpindi, Pakistan. That is how we keep the price low without cutting the parts that matter: a site that loads fast on a phone, shows up in search and makes it easy for a customer to contact you.",
+    "sections": [
+      {
+        "heading": "What you get for US$150",
+        "paragraphs": [
+          "The Starter Website is for a small business that needs a professional site quickly: a contractor, a clinic, a salon, a consultant, a restaurant or a new brand. It is a one-time price, not a subscription.",
+          "We write the page structure around what your customers search for, set up the basics Google needs to read your site, and connect a contact form so every enquiry lands in your inbox."
+        ],
+        "bullets": [
+          "A 1 to 3 page website",
+          "Mobile responsive design",
+          "Basic SEO setup: page titles, descriptions and a clean structure",
+          "A contact form that sends each enquiry to your inbox",
+          "Delivery in 5 to 7 days once we have your content"
+        ]
+      },
+      {
+        "heading": "Bigger sites and online stores",
+        "paragraphs": [
+          "If you need more pages, a blog, custom design or an online store, our larger packages are one-time prices in AED. The UAE dirham is pegged to the US dollar at 3.6725, so the US dollar figures below are a fixed conversion, not an estimate.",
+          "Domain names, hosting and paid plugins are billed by their providers and are not included in the package price."
+        ],
+        "bullets": [
+          "Express Website: AED 999 (about US$272), a 5-page site in 5 to 7 days",
+          "Professional Website: AED 1,499 (about US$408), 8 to 12 pages with custom design, on-page SEO and speed optimization, in 10 to 14 days",
+          "Premium Website: AED 2,999 (about US$817), up to 30 pages or products with a payment gateway and advanced SEO, in 20 to 30 days"
+        ]
+      },
+      {
+        "heading": "How our prices compare with typical US quotes",
+        "paragraphs": [
+          "Published 2026 price guides put a small business website built by a US freelancer at roughly US$1,500 to US$8,000, and agency builds at US$5,000 or more. Those figures vary a lot by scope and by who publishes them, so treat them as a rough guide.",
+          "Our prices are lower mainly because of where the work is done. You still get a project manager, a fixed delivery date and a written scope before work starts."
+        ],
+        "bullets": []
+      },
+      {
+        "heading": "Built to bring in enquiries",
+        "paragraphs": [
+          "A cheap website is only good value if it brings you customers. Every site we build puts your offer and your contact options where visitors decide, loads quickly on mobile data and is structured around the searches your buyers make.",
+          "When you are ready to grow, the same team can run your SEO, Google Ads and Meta Ads, and set up a CRM so no enquiry is missed."
+        ],
+        "bullets": [
+          "Clear calls to action and click-to-call buttons",
+          "Short forms that ask only for what you need",
+          "Fast-loading pages and mobile-first layouts"
+        ]
+      },
+      {
+        "heading": "Working with us from the US",
+        "paragraphs": [
+          "You can work with us entirely online. We agree the pages and content by email or video call, share a preview link while we build, and hand over the site once you approve it. Our US regional office is at 7901 4th St N, St. Petersburg, FL 33702.",
+          "Because the build team is in Pakistan, our working hours differ from yours. We will confirm reply times and a delivery date when you book."
+        ],
+        "bullets": []
+      }
+    ],
+    "faqs": [
+      {
+        "question": "How much does a small business website cost with HIFI?",
+        "answer": "Our Starter Website is US$150 one-time for 1 to 3 pages. Larger packages are AED 999 (about US$272), AED 1,499 (about US$408) and AED 2,999 (about US$817), all one-time project prices."
+      },
+      {
+        "question": "Is the US$150 price a monthly fee?",
+        "answer": "No. It is a one-time project price. Domain names and hosting are paid to their providers, and ongoing maintenance or SEO is optional."
+      },
+      {
+        "question": "How long does it take?",
+        "answer": "The Starter Website is delivered in 5 to 7 days once we have your text, logo and photos. Larger packages take 5 to 30 days depending on the size of the site."
+      },
+      {
+        "question": "Who builds the website?",
+        "answer": "Design and development are done by our in-house team in Islamabad and Rawalpindi, Pakistan. Our US regional office is in St. Petersburg, Florida."
+      },
+      {
+        "question": "Can you help my website rank on Google?",
+        "answer": "Every package includes SEO setup. Ranking for competitive searches takes ongoing work over months, which our monthly SEO plans cover. Nobody can honestly promise a first-page ranking by a set date."
+      },
+      {
+        "question": "Can I update the site myself?",
+        "answer": "Yes. We can set the site up on WordPress or Webflow so you can edit text and images without a developer, or we can handle updates for you."
+      }
+    ],
+    "ctaTitle": "Get your website quote",
+    "ctaText": "Tell us about your business and the pages you need. We will confirm the right package, from the US$150 Starter Website upward, and give you a clear delivery date.",
+    "keywords": [
+      "affordable website design",
+      "small business website design",
+      "affordable web design",
+      "web design for small business",
+      "cheap website design",
+      "small business website cost",
+      "website design USA",
+      "website design Florida",
+      "website design St. Petersburg FL"
     ]
   },
   {
