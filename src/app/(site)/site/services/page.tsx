@@ -15,6 +15,7 @@ export default function ServicesPage() {
   return (
     <>
       <PageHero eyebrow="Services" title="Explore what we can do for you" intro="Four practices under one roof. Pick one, or let us run the whole journey from your website to your ads and CRM.">
+        <p style={{ marginTop: 12 }}><Link href="/site/us" className="hs-link">Services for US businesses <Icon name="arrow" size={16} /></Link></p>
         <nav aria-label="Services on this page" style={{ marginTop: 24 }}>
           <ul className="hs-tabs" style={{ justifyContent: "flex-start", margin: 0 }}>
             {SERVICES.map((s) => <li key={s.id}><a href={`#${s.id}`}>{s.title}</a></li>)}

@@ -67,6 +67,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
               <li><Link href="/site/services/google-and-meta-ads-management">Google and Meta ads</Link></li>
               <li><Link href="/site/services/custom-crm-erp-development">CRM / ERP development</Link></li>
               <li><Link href="/site/solutions">Solutions</Link></li>
+              <li><Link href="/site/us">For US businesses</Link></li>
               <li><Link href="/site/pricing">Pricing</Link></li>
             </ul>
           </nav>

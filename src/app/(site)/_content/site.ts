@@ -175,6 +175,14 @@ export const PLAN_GROUPS: PlanGroup[] = [
   },
 ];
 
+// Website plans for US Clients, in US dollars (set by Asad on 2026-12-03 after comparing US market prices). Shown on /site/us.
+export const US_WEBSITE_PLANS: Plan[] = [
+  { name: "Starter Website", sub: "One page to start getting leads", price: "US$150", note: "One-time", delivery: "5–7 days", lines: [...inc("1-page website or landing page", "Mobile responsive", "Basic SEO setup")] },
+  { name: "Business Website", sub: "A complete site for a small business", price: "US$599", note: "One-time", popular: "Most popular", delivery: "5–7 days", lines: inc("5-page website", "Mobile responsive", "Basic SEO setup") },
+  { name: "Professional Website", sub: "For growing businesses", price: "US$999", note: "One-time", delivery: "10–14 days", lines: inc("8–12 pages", "Custom UI/UX design", "Blog or services module", "On-page SEO", "Speed optimization", "3 revisions") },
+  { name: "Premium Website", sub: "Enterprise and e-commerce", price: "US$1,999", note: "One-time", delivery: "20–30 days", lines: [...inc("Up to 30 pages / products", "Full custom UI/UX", "Payment gateway", "Product management", "Advanced SEO", "Social pixel integration"), { label: "1 month support", value: "Free" }] },
+];
+
 export type Person = { name: string; role: string; photo?: { src: string; width: number; height: number } };
 export const TEAM: Person[] = [
   { name: "Engr Asad B Zaman", role: "CEO", photo: { src: "/site/images/sir asad.png", width: 496, height: 497 } },
