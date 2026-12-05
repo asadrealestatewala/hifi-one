@@ -15,18 +15,30 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const post = postById(Number((await params).id));
   if (!post) return {};
+  const description = post.description ?? postExcerpt(post, 155);
+  const image = { url: post.cover.src, width: post.cover.width, height: post.cover.height, alt: post.cover.alt ?? post.title };
   return {
     title: post.title,
-    description: postExcerpt(post, 155),
+    description,
+    keywords: post.keywords,
     alternates: { canonical: `/site/blog/${post.slug}` },
-    openGraph: { type: "article", publishedTime: post.date, images: [{ url: post.cover.src, width: post.cover.width, height: post.cover.height }] },
+    openGraph: { type: "article", title: post.title, description, publishedTime: post.date, images: [image] },
+    twitter: { card: "summary_large_image", title: post.title, description, images: [post.cover.src] },
   };
 }
 
 export default async function PostPage({ params }: { params: Promise<{ id: string }> }) {
   const post = postById(Number((await params).id));
   if (!post) notFound();
-  const jsonLd = { "@context": "https://schema.org", "@type": "NewsArticle", headline: post.title, datePublished: post.date, image: [`${SITE_URL}${post.cover.src}`], publisher: { "@type": "Organization", name: COMPANY, url: SITE_URL } };
+  const jsonLd = {
+    "@context": "https://schema.org", "@type": "NewsArticle", headline: post.title, datePublished: post.date,
+    description: post.description ?? postExcerpt(post, 155),
+    ...(post.keywords ? { keywords: post.keywords.join(", ") } : {}),
+    image: [`${SITE_URL}${post.cover.src}`],
+    mainEntityOfPage: `${SITE_URL}/site/blog/${post.slug}`,
+    author: { "@type": "Organization", name: COMPANY, url: SITE_URL },
+    publisher: { "@type": "Organization", name: COMPANY, url: SITE_URL },
+  };
   let firstImage = true;
   return (
     <>
@@ -43,7 +55,7 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
               if (b.type === "image") {
                 const priority = firstImage;
                 firstImage = false;
-                return <figure key={i}><Image src={b.src} alt="" width={b.width} height={b.height} sizes="(max-width: 760px) 100vw, 586px" priority={priority} /></figure>;
+                return <figure key={i}><Image src={b.src} alt={b.alt ?? ""} width={b.width} height={b.height} sizes="(max-width: 760px) 100vw, 586px" priority={priority} /></figure>;
               }
               return b.type === "heading" ? <h2 key={i}>{b.text}</h2> : <p key={i}>{b.text}</p>;
             })}

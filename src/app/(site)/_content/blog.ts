@@ -1,8 +1,57 @@
-// News and media posts, copied from the old hifimarketing.co blog (snapshot of 2026-10-31).
-export type PostBlock = { type: "paragraph" | "heading"; text: string } | { type: "image"; src: string; width: number; height: number };
-export type Post = { id: number; slug: string; title: string; date: string; cover: { src: string; width: number; height: number }; blocks: PostBlock[] };
+// News and media posts. Post 5 was copied from the old hifimarketing.co blog (snapshot of 2026-10-31); newer posts are written here.
+// Newest first: the News & media page lists them in this order.
+// `description` is the search-result snippet (about 150 characters); without it the first paragraph is used.
+// `alt` describes an image for search engines and screen readers; without it the image is treated as decorative.
+export type PostBlock = { type: "paragraph" | "heading"; text: string } | { type: "image"; src: string; width: number; height: number; alt?: string };
+export type Post = { id: number; slug: string; title: string; date: string; description?: string; keywords?: string[]; cover: { src: string; width: number; height: number; alt?: string }; blocks: PostBlock[] };
 
 export const POSTS: Post[] = [
+  {
+    id: 6,
+    slug: "6",
+    title: "Road to No.1: Hifi Marketing Meets Yadea Pakistan in Lahore",
+    date: "2026-12-05",
+    description: "Hifi and Yadea Pakistan met at Yadea HQ in Lahore: 93.7M views in three months and the plan to make Yadea the No.1 electric two-wheeler brand in Pakistan.",
+    keywords: ["Yadea Pakistan", "electric bikes Pakistan", "electric scooters Pakistan", "digital marketing agency Pakistan", "Hifi Marketing & Technologies", "Meta ads results", "Yadea Lahore"],
+    cover: { src: "/site/uploads/1796540000_yadea-pakistan-hq-lahore-hifi-team.jpg", width: 1600, height: 1200, alt: "Hifi Marketing & Technologies and Yadea Pakistan teams at Yadea headquarters in Lahore" },
+    blocks: [
+      { type: "image", src: "/site/uploads/1796540000_yadea-pakistan-hq-lahore-hifi-team.jpg", width: 1600, height: 1200, alt: "Hifi Marketing & Technologies and Yadea Pakistan teams at Yadea headquarters in Lahore" },
+      { type: "paragraph", text: "On 5 December 2026, the leadership of Hifi Marketing & Technologies sat down with the Yadea Pakistan management team at Yadea's headquarters in Lahore. The meeting had one objective: make Yadea the No.1 electric two-wheeler brand in Pakistan. Three months into our partnership, it was time to show the results, measure them against the market and agree the plan for the next quarter." },
+      { type: "paragraph", text: "Yadea is widely reported as the world's best-selling electric two-wheeler brand. Hifi Marketing & Technologies is a digital marketing and technology company that builds result-driven campaigns and software for brands across Pakistan, the GCC, Europe and North America. Together, the two teams are building the road to No.1 in one of the fastest-growing electric vehicle markets in the region." },
+      { type: "heading", text: "Who Was in the Room" },
+      { type: "paragraph", text: "From Hifi Marketing & Technologies, the meeting was led by Engr. Asad B Zaman, Chief Marketing Officer, and Umair Qayyum, Chief Operating Officer, Hifi Marketing & Technologies Asia. From Yadea Pakistan, Alton Cao, Marketing Director, joined with the General Managers and senior directors of Yadea Pakistan's management." },
+      { type: "image", src: "/site/uploads/1796540005_yadea-pakistan-leadership-and-hifi-team.jpg", width: 1600, height: 1200, alt: "Yadea Pakistan leadership with Hifi Marketing & Technologies leadership in Lahore" },
+      { type: "heading", text: "Three Months of Result-Driven Campaigns" },
+      { type: "paragraph", text: "Hifi has managed Yadea Pakistan's Facebook and Instagram since 15 August 2026. Standing at the screen, Asad B Zaman walked the Yadea leadership through every result of the first quarter, comparing the three months under Hifi (15 August to 15 November 2026) with the two months before it. All figures come from Yadea Pakistan's own Meta Business Suite Insights and Ads Manager." },
+      { type: "image", src: "/site/uploads/1796540001_asad-b-zaman-presenting-yadea-results.jpg", width: 900, height: 1600, alt: "Asad B Zaman, CMO of Hifi Marketing & Technologies, presenting Yadea Pakistan's campaign results" },
+      { type: "paragraph", text: "Total views across Facebook and Instagram reached 93.7 million, up from 10.9 million: 8.6 times the audience of the previous period. Accounts reached grew from 3.4 million to 20.0 million. Page and profile visits more than doubled to 142,400, and Yadea gained 15,300 new followers across both platforms." },
+      { type: "image", src: "/site/uploads/1796540002_yadea-meta-results-93-7m-views.jpg", width: 1600, height: 900, alt: "Yadea Pakistan Meta results: 93.7M views, 20.0M accounts reached, 142.4K visits, 15.3K new followers" },
+      { type: "heading", text: "More Customers Coming to Yadea on Their Own" },
+      { type: "paragraph", text: "Reach only matters when it turns into conversations. Organic message enquiries on Facebook rose 86%, from 383 to 713, showing that more people are now seeking out Yadea without being prompted by an ad. The response team answered 92.7% of conversations, with an average reply time of six minutes and 25 seconds." },
+      { type: "heading", text: "Yadea vs the Competition, Head to Head" },
+      { type: "paragraph", text: "The team also compared Yadea with a leading competitor channel by channel, using public data from Facebook, TikTok, Instagram, YouTube, search and current offers. The comparison showed where Yadea already leads and where the next gains will come from, from weekly YouTube uploads to stronger search visibility." },
+      { type: "image", src: "/site/uploads/1796540003_yadea-vs-evee-head-to-head-review.jpg", width: 1200, height: 1600, alt: "Umair Qayyum, COO of Hifi Marketing & Technologies, explaining the Yadea head-to-head competitor comparison" },
+      { type: "heading", text: "Technology That Turns Interest Into Sales" },
+      { type: "paragraph", text: "Marketing brings people in; technology makes sure none of them are lost. Hifi presented Yadea ERP, which routes every enquiry to the right dealer and keeps test-ride bookings and after-sales service in one system, so each customer who shows interest is followed up and tracked through to the showroom." },
+      { type: "image", src: "/site/uploads/1796540004_hifi-yadea-team-faces.jpg", width: 1600, height: 900, alt: "The Hifi Marketing & Technologies and Yadea Pakistan team behind the Road to No.1 plan" },
+      { type: "heading", text: "The Next Three Months: Road to No.1" },
+      { type: "paragraph", text: "The two teams agreed the plan for December 2026 to February 2027: more than 20,000 leads for Yadea dealers, over 30 million impressions across Meta, every dealer connected through ERP lead routing, and a wider mix of creators and influencers, SEO and after-sales support. The goal stays the same: make Yadea the No.1 electric two-wheeler brand in Pakistan." },
+      { type: "paragraph", text: "The meeting closed with the whole team together in one shout: Global No.1 YADEA. The Global No.1 EV company and the Global No.1 technology company are making Yadea No.1 in Pakistan." },
+      { type: "image", src: "/site/uploads/1796540006_global-no1-yadea-team-shout.jpg", width: 1600, height: 1200, alt: "Hifi and Yadea Pakistan teams giving a thumbs up at Yadea headquarters, Lahore" },
+      { type: "heading", text: "Road to No.1, in Eight Slides" },
+      { type: "paragraph", text: "The whole meeting at a glance: who was there, what the first quarter delivered and where Yadea goes next." },
+      { type: "image", src: "/site/uploads/1796540101_carousel-1-cover-global-no1-yadea.jpg", width: 1080, height: 1350, alt: "Slide 1: Road to No.1, Global No.1 YADEA, Hifi and Yadea Pakistan teams at Yadea HQ Lahore" },
+      { type: "image", src: "/site/uploads/1796540102_carousel-2-the-meeting-yadea-hq-lahore.jpg", width: 1080, height: 1350, alt: "Slide 2: one objective, make Yadea No.1 in Pakistan, 5 December 2026 in Lahore" },
+      { type: "image", src: "/site/uploads/1796540103_carousel-3-in-attendance.jpg", width: 1080, height: 1350, alt: "Slide 3: in attendance, Asad B Zaman, Umair Qayyum, Alton Cao and the Yadea Pakistan leadership" },
+      { type: "image", src: "/site/uploads/1796540104_carousel-4-asad-b-zaman-overview.jpg", width: 1080, height: 1350, alt: "Slide 4: Asad B Zaman, CMO, presenting 93.7M views delivered on Facebook and Instagram" },
+      { type: "image", src: "/site/uploads/1796540105_carousel-5-first-quarter-results.jpg", width: 1080, height: 1350, alt: "Slide 5: first-quarter results, 93.7M views, 20.0M reached, 142.4K visits, 15.3K new followers" },
+      { type: "image", src: "/site/uploads/1796540106_carousel-6-umair-qayyum-head-to-head.jpg", width: 1080, height: 1350, alt: "Slide 6: Umair Qayyum, COO, in the head-to-head review; organic enquiries up 86 percent" },
+      { type: "image", src: "/site/uploads/1796540107_carousel-7-road-to-no1-next-three-months.jpg", width: 1080, height: 1350, alt: "Slide 7: the road to No.1, 20,000+ leads and 30M+ impressions in the next three months" },
+      { type: "image", src: "/site/uploads/1796540108_carousel-8-making-yadea-no1-in-pakistan.jpg", width: 1080, height: 1350, alt: "Slide 8: the Global No.1 EV company and the Global No.1 technology company are making Yadea No.1 in Pakistan" },
+      { type: "heading", text: "Grow Your Brand With Hifi" },
+      { type: "paragraph", text: "Want results like these for your brand? Hifi Marketing & Technologies plans and runs result-driven campaigns on Meta, TikTok, Google and YouTube, and builds the software that turns leads into customers. Get in touch with our team to start your own road to No.1." },
+    ],
+  },
   {
     id: 5,
     slug: "5",
