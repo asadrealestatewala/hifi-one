@@ -116,7 +116,7 @@ export function PostCard({ post, headingLevel = 2, stacked = false }: { post: Po
   return (
     <article className={`hs-card hs-post-card${stacked ? " stacked" : ""}`}>
       <div className="hs-media">
-        <Image src={post.cover.src} alt="" fill sizes="(max-width: 800px) 100vw, 600px" />
+        <Image src={post.cover.src} alt={post.cover.alt ?? ""} fill sizes="(max-width: 800px) 100vw, 600px" />
       </div>
       <div className="hs-body">
         <span className="hs-chip"><Icon name="calendar" size={14} /> <time dateTime={post.date}>{formatDate(post.date)}</time></span>
