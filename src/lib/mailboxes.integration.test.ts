@@ -132,6 +132,25 @@ describe("sending from a mailbox", () => {
     expect(t.counterpart).toBe("ap@acme.test");
   });
 
+  it("sends attachments and keeps their names with the message", async () => {
+    ok();
+    const mb = await db.mailbox.findFirstOrThrow({ where: { address: `sara.khan@${D}` } });
+    const pdf = Buffer.from("%PDF-1.7\n1 0 obj\n");
+    const m = await sendFromMailbox(db, { user: sara, mailboxId: mb.id, to: "billing@files.test", subject: "Invoice 1", text: "Attached.", attachments: [{ name: "Invoice 1.pdf", bytes: pdf }] });
+    expect(m.status).toBe("SENT");
+    expect(sent[0].attachments).toEqual([{ filename: "Invoice 1.pdf", content: pdf, contentType: "application/pdf" }]);
+    expect(m.attachmentNames).toEqual(["Invoice 1.pdf"]);
+  });
+
+  it("refuses an attachment whose contents do not match its type, and sends nothing", async () => {
+    ok();
+    const mb = await db.mailbox.findFirstOrThrow({ where: { address: `sara.khan@${D}` } });
+    const before = await db.mailMessage.count();
+    await expect(sendFromMailbox(db, { user: sara, mailboxId: mb.id, to: "billing@files.test", subject: "Bad", text: "Hi", attachments: [{ name: "invoice.pdf", bytes: Buffer.from("MZ not a pdf") }] })).rejects.toThrow(MailError);
+    expect(sent).toHaveLength(0);
+    expect(await db.mailMessage.count()).toBe(before);
+  });
+
   it("keeps the message and says so when email is not connected", async () => {
     const mb = await db.mailbox.findFirstOrThrow({ where: { address: `sara.khan@${D}` } });
     const m = await sendFromMailbox(db, { user: sara, mailboxId: mb.id, to: "new@person.test", subject: "Hello", text: "Hi" });

@@ -151,7 +151,8 @@ Found by comparing with the reference ERP; evidence in `docs/REFERENCE_ERP_AUDIT
 
 - **Done (tested):** system mailboxes (noreply, billing, hr, onboarding, finance) with one click; personal mailboxes per employee (more than one allowed) and shared team mailboxes with read-and-send or read-only members; /mail inbox with Inbox, Sent and Archived, search, unread counts, conversation view, reply with threading headers, compose (also from a client page); threads linked to the client, CRM contact or employee on the other side; invoices, quotations and statements sent from billing@ with a Sent copy, so client replies thread back; Resend API or SMTP sending; signed Resend inbound webhook at /api/mail/inbound (idempotent, notifies members).
 - **Needs outside setup:** the domain verified in Resend for sending, and for receiving an MX record plus the webhook and `RESEND_API_KEY` / `RESEND_WEBHOOK_SECRET` (docs/DEPLOYMENT.md).
-- **Not built:** attachments on mailbox emails (names of received attachments are shown, files are not downloaded), HTML rendering of received mail (plain text is shown), drafts, forwarding, bounce/delivery status from Resend events, emailing staff invitations and setup links from onboarding@.
+- **Done (2026-12-07, tested at the service level):** attachments on emails written in the Mailbox (compose and reply): up to 5 files, 12 MB together, same type and contents checks as other uploads (PDF, images, Word, Excel, CSV, text, MP4; programs, scripts and macros refused). The file names are kept with the message; the files themselves are not stored.
+- **Not built:** downloading attachments of received mail (names are shown), HTML rendering of received mail (plain text is shown), drafts, forwarding, bounce/delivery status from Resend events, emailing staff invitations and setup links from onboarding@.
 - **Not verified:** a real send and receive through Resend (no hifimarketing.co domain in Resend yet).
 
 

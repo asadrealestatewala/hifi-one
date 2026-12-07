@@ -16,8 +16,11 @@ export async function sendMailAction(formData: FormData): Promise<void> {
   const back = threadId ? `/mail/${threadId}` : `/mail/compose?box=${encodeURIComponent(s(formData, "mailboxId"))}`;
   let dest: string;
   try {
-    const m = await sendFromMailbox(db, { user, mailboxId: s(formData, "mailboxId"), to: s(formData, "to"), cc: s(formData, "cc"), subject: s(formData, "subject"), text: s(formData, "text"), threadId });
-    await audit(user, { action: "mail.send", entity: "MailMessage", entityId: m.id, after: { mailboxId: m.mailboxId, to: m.toAddresses, status: m.status } });
+    // An empty file picker still posts one nameless, empty entry; skip it.
+    const files = formData.getAll("attachments").filter((f): f is File => f instanceof File && (f.size > 0 || f.name !== ""));
+    const attachments = await Promise.all(files.map(async (f) => ({ name: f.name, bytes: Buffer.from(await f.arrayBuffer()) })));
+    const m = await sendFromMailbox(db, { user, mailboxId: s(formData, "mailboxId"), to: s(formData, "to"), cc: s(formData, "cc"), subject: s(formData, "subject"), text: s(formData, "text"), threadId, attachments });
+    await audit(user, { action: "mail.send", entity: "MailMessage", entityId: m.id, after: { mailboxId: m.mailboxId, to: m.toAddresses, status: m.status, attachments: m.attachmentNames } });
     dest = m.status === "SENT" ? withMsg(`/mail/${m.threadId}`, "ok", "Sent.")
       : withMsg(`/mail/${m.threadId}`, "error", m.status === "NOT_CONFIGURED" ? "Email is not connected, so nothing was sent. The draft is kept in this conversation." : `Not sent: ${m.error}`);
   } catch (e) {
