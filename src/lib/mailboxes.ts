@@ -4,7 +4,8 @@
 // (Resend API or SMTP); incoming mail arrives through the Resend "email.received" webhook (see receiveInbound).
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { PrismaClient } from "@prisma/client";
-import { MailError, cleanAddress, transport } from "./mailer";
+import { MailError, cleanAddress, transport, type Attachment } from "./mailer";
+import { FileError, validateUpload } from "./file-validation";
 import { SYSTEM_PURPOSES, type SystemPurpose, fromHeader, lower, newMessageId, parseAddress, storeMessage } from "./mail-store";
 import { notifyMany } from "./notifications";
 import { stopForReply } from "./followups";
@@ -142,6 +143,7 @@ function addressList(raw: string): string[] {
 // Compose or reply from a mailbox. The message is recorded in the thread whatever happens, with the honest result.
 export async function sendFromMailbox(db: Db, p: {
   user: { id: string; organizationId: string; name: string }; mailboxId: string; to: string; cc?: string; subject: string; text: string; threadId?: string | null; now?: Date;
+  attachments?: { name: string; bytes: Buffer }[];
 }) {
   const mb = await mailboxFor(db, p.user, p.mailboxId, { send: true });
   if (!mb) throw new MailError("You cannot send from that mailbox.");
@@ -154,6 +156,7 @@ export async function sendFromMailbox(db: Db, p: {
   const body = p.text.trim();
   if (!body) throw new MailError("Write a message.");
   if (body.length > 50_000) throw new MailError("The message is too long.");
+  const attachments = checkAttachments(p.attachments ?? []);
   const since = new Date((p.now ?? new Date()).getTime() - 3_600_000);
   if ((await db.mailMessage.count({ where: { sentById: p.user.id, direction: "OUT", createdAt: { gte: since } } })) >= USER_HOURLY_LIMIT) {
     throw new MailError(`You have reached the limit of ${USER_HOURLY_LIMIT} emails per hour. Try again later.`);
@@ -167,15 +170,36 @@ export async function sendFromMailbox(db: Db, p: {
   const base = {
     organizationId: mb.organizationId, mailboxId: mb.id, direction: "OUT" as const, fromAddress: mb.address, fromName: mb.displayName, to: [to], cc, subject, text,
     messageId, inReplyTo: inReplyTo ?? null, references, sentById: p.user.id, threadId: thread?.id ?? null,
+    attachmentNames: attachments.map((a) => a.filename),
   };
   const t = transport();
   if (!t) return storeMessage(db, { ...base, status: "NOT_CONFIGURED", error: "No mail account is connected. Nothing was sent." });
   try {
-    const r = await t.send({ from: fromHeader(mb), to, cc, subject, text, messageId, inReplyTo, references });
+    const r = await t.send({ from: fromHeader(mb), to, cc, subject, text, messageId, inReplyTo, references, attachments: attachments.length ? attachments : undefined });
     return storeMessage(db, { ...base, status: "SENT", providerId: r.messageId ?? null });
   } catch (e) {
     return storeMessage(db, { ...base, status: "FAILED", error: (e instanceof Error ? e.message : "Unknown error").slice(0, 500) });
   }
+}
+
+// Files sent with a mailbox email. Same checks as every other upload (the contents must match the type; programs, scripts
+// and macros are refused), at most MAIL_MAX_ATTACHMENTS files and MAIL_MAX_ATTACHMENT_BYTES together. Only the names are
+// kept with the message, like system emails; the file itself stays with whoever sent it.
+export const MAIL_MAX_ATTACHMENTS = 5;
+export const MAIL_MAX_ATTACHMENT_BYTES = 12 * 1024 * 1024;
+export function checkAttachments(files: { name: string; bytes: Buffer }[]): Attachment[] {
+  const real = files.filter((f) => f.bytes.length > 0 || f.name);
+  if (real.length > MAIL_MAX_ATTACHMENTS) throw new MailError(`Attach at most ${MAIL_MAX_ATTACHMENTS} files.`);
+  if (real.reduce((n, f) => n + f.bytes.length, 0) > MAIL_MAX_ATTACHMENT_BYTES) throw new MailError(`Attachments can be at most ${MAIL_MAX_ATTACHMENT_BYTES / 1024 / 1024} MB together.`);
+  return real.map((f) => {
+    try {
+      const { contentType, filename } = validateUpload(f.name, f.bytes, { maxBytes: MAIL_MAX_ATTACHMENT_BYTES });
+      return { filename, content: f.bytes, contentType };
+    } catch (e) {
+      if (e instanceof FileError) throw new MailError(`${f.name}: ${e.message}`);
+      throw e;
+    }
+  });
 }
 
 export async function markThread(db: Db, user: { id: string; organizationId: string }, threadId: string, op: "read" | "unread" | "archive" | "unarchive") {
