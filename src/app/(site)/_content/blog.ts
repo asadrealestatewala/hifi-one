@@ -2,10 +2,59 @@
 // Newest first: the News & media page lists them in this order.
 // `description` is the search-result snippet (about 150 characters); without it the first paragraph is used.
 // `alt` describes an image for search engines and screen readers; without it the image is treated as decorative.
-export type PostBlock = { type: "paragraph" | "heading"; text: string } | { type: "image"; src: string; width: number; height: number; alt?: string };
+type PostImage = { src: string; width: number; height: number; alt?: string };
+// `list` is a ticked list; `gallery` shows its images side by side (stacked on phones); `video` plays muted until the reader turns the sound on and
+// can carry a WebVTT captions file; `store` is an official store badge linking to an app listing.
+export type PostBlock =
+  | { type: "paragraph" | "heading"; text: string }
+  | ({ type: "image" } & PostImage)
+  | { type: "list"; items: string[] }
+  | { type: "gallery"; images: PostImage[] }
+  | { type: "video"; src: string; poster: string; width: number; height: number; title: string; captions?: string }
+  | { type: "store"; store: "google-play"; href: string; label: string };
 export type Post = { id: number; slug: string; title: string; date: string; description?: string; keywords?: string[]; cover: { src: string; width: number; height: number; alt?: string }; blocks: PostBlock[] };
 
 export const POSTS: Post[] = [
+  {
+    id: 7,
+    slug: "7",
+    title: "BizTrack Is Live on Google Play: A Complete Business Solution for UK Organisations, Built by Hifi",
+    date: "2026-12-08",
+    description: "Hifi Marketing & Technologies has launched the complete BizTrack Solution for Biztrack UK: the web platform plus a mobile app, now live on Google Play.",
+    keywords: ["BizTrack", "BizTrack app", "Biztrack UK", "business management app UK", "CRM and POS app", "workshop and MOT software", "mobile app development", "Google Play app launch", "Hifi Marketing & Technologies"],
+    cover: { src: "/site/uploads/1796800000_biztrack-live-on-google-play-hifi-cover.jpg", width: 1600, height: 900, alt: "BizTrack is now live on Google Play, developed and launched by Hifi Marketing and Technologies" },
+    blocks: [
+      { type: "image", src: "/site/uploads/1796800000_biztrack-live-on-google-play-hifi-cover.jpg", width: 1600, height: 900, alt: "BizTrack is now live on Google Play, developed and launched by Hifi Marketing and Technologies" },
+      { type: "paragraph", text: "Another launch, another success. Hifi Marketing & Technologies has delivered the complete BizTrack Solution for our Client Biztrack UK, and the BizTrack mobile app is now live on Google Play. Organisations across the UK can now run their day from one connected system: the BizTrack web platform at biztrack.uk for the office, and the BizTrack app for the team on the move." },
+      { type: "store", store: "google-play", href: "https://play.google.com/store/apps/details?id=uk.biztrack.app", label: "Get BizTrack on Google Play" },
+      { type: "heading", text: "One Solution for the Whole Business" },
+      { type: "paragraph", text: "BizTrack is an all-in-one business management Solution built for UK workshops, clinics, shops, agencies and charities. Instead of a separate tool for every department, each organisation gets its own private workspace with the modules it needs: contacts and leads, sales and point of sale, inventory, workshop and MOT jobs, clinic appointments, HR and attendance, projects and tasks, and banking." },
+      { type: "paragraph", text: "BizTrack adapts to the type of business, so a garage sees job cards and vehicles while a clinic sees appointments and patient records. Every team member works from the same live data, and information is protected in transit with encryption." },
+      { type: "heading", text: "The Mobile App: Business in Your Pocket" },
+      { type: "paragraph", text: "The new BizTrack app brings the platform to Android phones and stays in sync with the web platform, so work started in the office can be finished on site and the other way around. From the app, teams can:" },
+      { type: "list", items: [
+        "Keep contacts, notes and follow-ups in one place and see the sales pipeline at a glance.",
+        "Ring up sales, create invoices and track payments on the move.",
+        "Check stock levels, add items and scan barcodes or QR codes with the phone camera.",
+        "Manage workshop bookings, job cards, MOT work and vehicles.",
+        "Handle clinic appointments and patient records.",
+        "Record staff attendance and time through the employee portal.",
+        "Assign tasks with due dates, and follow income, expenses and balances.",
+        "Get instant notifications for new bookings, tasks and updates.",
+      ] },
+      { type: "gallery", images: [
+        { src: "/site/uploads/1796800001_biztrack-launch-square-hifi.jpg", width: 1080, height: 1080, alt: "BizTrack launch: CRM and sales pipeline, POS and invoices, stock with barcode scan, workshop and MOT jobs" },
+        { src: "/site/uploads/1796800002_biztrack-launch-story-hifi.jpg", width: 1080, height: 1920, alt: "BizTrack is now live on Google Play, developed and launched by Hifi Marketing and Technologies" },
+      ] },
+      { type: "heading", text: "Watch the Launch" },
+      { type: "video", src: "/site/uploads/1796800003_biztrack-launch-reel.mp4", poster: "/site/uploads/1796800003_biztrack-launch-reel-poster.jpg", width: 1080, height: 1920, title: "BizTrack launch video: BizTrack is now live on Google Play", captions: "/site/uploads/1796800003_biztrack-launch-reel.vtt" },
+      { type: "heading", text: "Designed, Built and Launched by Hifi" },
+      { type: "paragraph", text: "Hifi Marketing & Technologies took BizTrack from idea to launch: Solution design, the web platform, the Android app, the secure sync between them, and the Google Play release. Our engineering team built each module around how UK small organisations actually work, then tested and published the app so Biztrack UK's own Clients can download it today." },
+      { type: "paragraph", text: "BizTrack accounts are created by each business or organisation. Team members sign in with the email and password from their workspace administrator. Organisations new to BizTrack can start at biztrack.uk." },
+      { type: "heading", text: "Have a Solution in Mind?" },
+      { type: "paragraph", text: "BizTrack joins a growing list of Solutions that Hifi has designed, built and launched for Clients in Pakistan, the GCC, the UK and North America. If you have an idea for a business Solution, a web platform or a mobile app, our team will take it from first workshop to a live launch. Get in touch and let's build it together." },
+    ],
+  },
   {
     id: 6,
     slug: "6",

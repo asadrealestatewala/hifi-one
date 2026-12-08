@@ -352,6 +352,13 @@ select.hs-input { appearance: none; padding-right: 40px; background-image: url("
 .hs-article h1 { font-size: clamp(30px, 4.6vw, 46px); margin: 0 0 16px; }
 .hs-article .hs-prose h2 { font-size: 26px; margin-top: 40px; }
 .hs-article figure { margin: 28px 0; }
+.hs-post-gallery { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; margin: 28px 0; }
+.hs-post-gallery figure { margin: 0; }
+.hs-post-gallery img, .hs-post-video video { width: 100%; height: auto; border-radius: 12px; display: block; }
+.hs-post-video video { max-width: 380px; margin: 0 auto; background: #051c46; }
+.hs-post-store { margin: 8px 0 24px; }
+.hs-post-store a { display: inline-block; }
+@media (max-width: 560px) { .hs-post-gallery { grid-template-columns: 1fr; } }
 .hs-article figure img { border-radius: 16px; margin: 0 auto; box-shadow: var(--hs-shadow); }
 
 /* Footer */
