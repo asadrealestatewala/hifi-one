@@ -1,6 +1,6 @@
 import { requirePermission } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { postScope } from "@/lib/clout";
+import { postScopeFor } from "@/lib/clout";
 import { postsCsv, snapshotsCsv } from "@/lib/clout-views";
 import { PLATFORMS, POST_STATUSES } from "@/lib/clout-rules";
 import { csvDownload } from "@/lib/ledger-csv";
@@ -14,7 +14,7 @@ export async function GET(req: Request) {
   const user = await requirePermission("clout.view");
   const q = new URL(req.url).searchParams;
   const id = /^[A-Za-z0-9_-]{1,40}$/;
-  const and: Prisma.CloutPostWhereInput[] = [postScope(user)];
+  const and: Prisma.CloutPostWhereInput[] = [await postScopeFor(db, user)];
   const cc = q.get("cc"); if (cc && id.test(cc)) and.push({ cloutCampaignId: cc });
   const campaign = q.get("campaign"); if (campaign && id.test(campaign)) and.push({ cloutCampaignId: campaign });
   const influencer = q.get("influencer"); if (influencer && id.test(influencer)) and.push({ influencerId: influencer });

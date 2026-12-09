@@ -54,7 +54,7 @@ export function PostTable({ rows, detailBase, sort, hrefFor, showCampaign = true
               {r.quotaFallback && <p className="mt-0.5 text-xs text-warning">Fast lane full: updates every {every(r.effectiveSeconds)}</p>}
             </td>
             {showInfluencer && <td className="pr-4">{r.influencerName ?? <span className="text-muted">None</span>}</td>}
-            {showCampaign && <td className="pr-4">{r.campaignName}</td>}
+            {showCampaign && <td className="pr-4">{r.campaignName ?? <span className="text-muted">{r.clientName ? `${r.clientName}${r.addedByClient ? " (added by Client)" : ""}` : "No campaign"}</span>}</td>}
             <td className="pr-4 tabular-nums" title={r.views == null ? "Not shown by this platform" : undefined}>{n(r.views)}</td>
             <td className="pr-4 tabular-nums" title={r.likes == null ? "Not shown by this platform" : undefined}>{n(r.likes)}</td>
             <td className="pr-4 tabular-nums" title={r.comments == null ? "Not shown by this platform" : undefined}>{n(r.comments)}</td>

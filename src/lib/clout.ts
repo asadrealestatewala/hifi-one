@@ -4,10 +4,13 @@ import type { Prisma, PrismaClient } from "@prisma/client";
 import { PLATFORMS, type Platform, GONE_LIMIT, HARD_MIN_SECONDS, CAMPAIGN_COOLDOWN_SECONDS, FALLBACK_SECONDS, POST_COOLDOWN_SECONDS, PLAN_DEFAULTS, allocateFastLane, detectPost, healthOf, intervalFor, minSecondsFor, nextState, platformBackoffSeconds, validateTimer } from "./clout-rules";
 import { PROVIDER_IDS, defaultRegistry, fetchWithFallback, type ProviderId, type Registry } from "./clout-providers";
 import { notifyMany, usersWithPermission } from "./notifications";
+import { contentClientIds } from "./content-scope";
 
 type Db = PrismaClient;
 export class CloutError extends Error {}
 
+// How often a link without a campaign updates unless its own timer says otherwise
+export const DEFAULT_SECONDS = 900;
 const clean = (v: string | null | undefined, max: number) => { const t = (v ?? "").trim(); return t ? t.slice(0, max) : null; };
 export const num = (v: bigint | number | null | undefined) => (v == null ? 0 : Number(v));
 const big = (v: number | null | undefined) => (v == null ? null : BigInt(Math.max(0, Math.round(v))));
@@ -21,32 +24,52 @@ export function campaignScope(u: CloutActor): Prisma.CloutCampaignWhereInput {
   if (canManage(u)) return { organizationId: u.organizationId };
   return { organizationId: u.organizationId, campaign: { OR: [{ ownerId: u.id }, { members: { some: { userId: u.id } } }] } };
 }
-export const postScope = (u: CloutActor): Prisma.CloutPostWhereInput => ({ organizationId: u.organizationId, cloutCampaign: campaignScope(u) });
-// A client sees only the campaigns assigned to its own client record; the id always comes from the signed-in portal user.
-export const clientScope = (clientId: string): Prisma.CloutPostWhereInput => ({ cloutCampaign: { clientId } });
+// Other staff also see the links they added, and links without a campaign of the Clients they work for (clientIds, from their
+// projects; see content-scope). Pages use postScopeFor, which looks those Clients up.
+export function postScope(u: CloutActor, clientIds: string[] = []): Prisma.CloutPostWhereInput {
+  if (canManage(u)) return { organizationId: u.organizationId };
+  const or: Prisma.CloutPostWhereInput[] = [{ cloutCampaign: campaignScope(u) }, { addedById: u.id }];
+  if (clientIds.length) or.push({ cloutCampaignId: null, clientId: { in: clientIds } });
+  return { organizationId: u.organizationId, OR: or };
+}
+export async function postScopeFor(db: Pick<PrismaClient, "project">, u: CloutActor): Promise<Prisma.CloutPostWhereInput> {
+  if (canManage(u)) return postScope(u);
+  return postScope(u, (await contentClientIds(db, u)) ?? []);
+}
+// A Client sees its own links and its campaigns' posts (both carry its id); the id always comes from the signed-in portal user.
+export const clientScope = (clientId: string): Prisma.CloutPostWhereInput => ({ clientId });
+
+// Posts that count against a Client's link limit
+const ACTIVE = ["LIVE", "FAILED", "PAUSED"];
+export async function linksInUse(db: Db, organizationId: string, clientId: string) {
+  return db.cloutPost.count({ where: { organizationId, clientId, status: { in: ACTIVE } } });
+}
 
 // ---- Quotas and provider settings ----
 export async function getQuota(db: Db, organizationId: string, clientId: string | null) {
   const row = (clientId ? await db.cloutQuota.findFirst({ where: { organizationId, clientId } }) : null) ?? (await db.cloutQuota.findFirst({ where: { organizationId, clientId: null } }));
-  return { plan: row?.plan ?? "FREE", fastPosts: row?.fastPosts ?? PLAN_DEFAULTS.FREE, minSeconds: minSecondsFor(row?.minSeconds), custom: Boolean(row && (clientId ? row.clientId === clientId : true)) };
+  return { plan: row?.plan ?? "FREE", fastPosts: row?.fastPosts ?? PLAN_DEFAULTS.FREE, minSeconds: minSecondsFor(row?.minSeconds), linkLimit: row?.linkLimit ?? DEFAULT_LINK_LIMIT, custom: Boolean(row && (clientId ? row.clientId === clientId : true)) };
 }
 
-export async function saveQuota(db: Db, p: { organizationId: string; clientId: string | null; plan: string; fastPosts?: number; minSeconds?: number }) {
+export const DEFAULT_LINK_LIMIT = 25;
+export async function saveQuota(db: Db, p: { organizationId: string; clientId: string | null; plan: string; fastPosts?: number; minSeconds?: number; linkLimit?: number }) {
   const plan = ["FREE", "STANDARD", "PRO", "CUSTOM"].includes(p.plan) ? p.plan : null;
   if (!plan) throw new CloutError("Choose a plan.");
   const fast = plan === "CUSTOM" ? p.fastPosts : PLAN_DEFAULTS[plan as keyof typeof PLAN_DEFAULTS];
   if (fast == null || !Number.isInteger(fast) || fast < 0 || fast > 100_000) throw new CloutError("Enter how many posts may use the fast lane (0 to 100000).");
   const min = p.minSeconds ?? HARD_MIN_SECONDS;
   if (!Number.isInteger(min) || min < HARD_MIN_SECONDS || min > 3600) throw new CloutError(`The fastest allowed update cannot be below ${HARD_MIN_SECONDS} seconds.`);
+  const links = p.linkLimit ?? DEFAULT_LINK_LIMIT;
+  if (!Number.isInteger(links) || links < 0 || links > 10_000) throw new CloutError("Enter how many links a Client may track at once (0 to 10000).");
   if (p.clientId && !(await db.client.findFirst({ where: { id: p.clientId, organizationId: p.organizationId }, select: { id: true } }))) throw new CloutError("Unknown client.");
   const existing = await db.cloutQuota.findFirst({ where: { organizationId: p.organizationId, clientId: p.clientId } });
-  if (existing) await db.cloutQuota.update({ where: { id: existing.id }, data: { plan, fastPosts: fast, minSeconds: min } });
-  else await db.cloutQuota.create({ data: { organizationId: p.organizationId, clientId: p.clientId, plan, fastPosts: fast, minSeconds: min } });
+  if (existing) await db.cloutQuota.update({ where: { id: existing.id }, data: { plan, fastPosts: fast, minSeconds: min, linkLimit: links } });
+  else await db.cloutQuota.create({ data: { organizationId: p.organizationId, clientId: p.clientId, plan, fastPosts: fast, minSeconds: min, linkLimit: links } });
   await reallocateBucket(db, p.organizationId, p.clientId);
   // clients without their own row follow the default, so re-balance them too
   if (!p.clientId) {
     const own = new Set((await db.cloutQuota.findMany({ where: { organizationId: p.organizationId, clientId: { not: null } }, select: { clientId: true } })).map((q) => q.clientId));
-    const buckets = await db.cloutCampaign.findMany({ where: { organizationId: p.organizationId, clientId: { not: null } }, select: { clientId: true }, distinct: ["clientId"] });
+    const buckets = await db.cloutPost.findMany({ where: { organizationId: p.organizationId, clientId: { not: null } }, select: { clientId: true }, distinct: ["clientId"] });
     for (const b of buckets) if (b.clientId && !own.has(b.clientId)) await reallocateBucket(db, p.organizationId, b.clientId);
   }
 }
@@ -89,7 +112,11 @@ export async function setCampaignClient(db: Db, p: { organizationId: string; clo
   const cc = await db.cloutCampaign.findFirst({ where: { id: p.cloutCampaignId, organizationId: p.organizationId } });
   if (!cc) throw new CloutError("Campaign not found.");
   if (p.clientId && !(await db.client.findFirst({ where: { id: p.clientId, organizationId: p.organizationId }, select: { id: true } }))) throw new CloutError("Unknown client.");
-  await db.cloutCampaign.update({ where: { id: cc.id }, data: { clientId: p.clientId } });
+  // the campaign's posts move with it, so the portal, quota and link limit follow the new Client
+  await db.$transaction([
+    db.cloutCampaign.update({ where: { id: cc.id }, data: { clientId: p.clientId } }),
+    db.cloutPost.updateMany({ where: { cloutCampaignId: cc.id }, data: { clientId: p.clientId } }),
+  ]);
   await reallocateBucket(db, p.organizationId, cc.clientId);
   await reallocateBucket(db, p.organizationId, p.clientId);
 }
@@ -99,10 +126,10 @@ export async function setCampaignClient(db: Db, p: { organizationId: string; clo
 export async function reallocateBucket(db: Db, organizationId: string, clientId: string | null) {
   const quota = await getQuota(db, organizationId, clientId);
   const posts = await db.cloutPost.findMany({
-    where: { organizationId, status: { in: ["LIVE", "FAILED", "PAUSED"] }, cloutCampaign: { clientId } },
+    where: { organizationId, status: { in: ACTIVE }, clientId },
     select: { id: true, pinned: true, createdAt: true, status: true, refreshSeconds: true, effectiveSeconds: true, fastLane: true, quotaFallback: true, nextCheckAt: true, cloutCampaign: { select: { refreshSeconds: true } } },
   });
-  const lanes = allocateFastLane(posts.map((p) => ({ id: p.id, wantedSeconds: p.refreshSeconds ?? p.cloutCampaign.refreshSeconds, pinned: p.pinned, createdAt: p.createdAt, paused: p.status === "PAUSED" })), quota.fastPosts);
+  const lanes = allocateFastLane(posts.map((p) => ({ id: p.id, wantedSeconds: p.refreshSeconds ?? p.cloutCampaign?.refreshSeconds ?? DEFAULT_SECONDS, pinned: p.pinned, createdAt: p.createdAt, paused: p.status === "PAUSED" })), quota.fastPosts);
   const byId = new Map(posts.map((p) => [p.id, p]));
   for (const l of lanes) {
     const p = byId.get(l.id)!;
@@ -127,54 +154,98 @@ export async function setCampaignTimer(db: Db, p: { organizationId: string; clou
 }
 
 export async function setPostTimer(db: Db, p: { organizationId: string; postId: string; seconds: unknown | null }) {
-  const post = await db.cloutPost.findFirst({ where: { id: p.postId, organizationId: p.organizationId }, include: { cloutCampaign: { select: { clientId: true } } } });
+  const post = await db.cloutPost.findFirst({ where: { id: p.postId, organizationId: p.organizationId } });
   if (!post) throw new CloutError("Post not found.");
-  const quota = await getQuota(db, p.organizationId, post.cloutCampaign.clientId);
+  const quota = await getQuota(db, p.organizationId, post.clientId);
   let seconds: number | null = null;
   if (p.seconds !== null && p.seconds !== "") { try { seconds = validateTimer(p.seconds, quota.minSeconds); } catch (e) { throw new CloutError((e as Error).message); } }
   await db.cloutPost.update({ where: { id: post.id }, data: { refreshSeconds: seconds } });
-  const lanes = await reallocateBucket(db, p.organizationId, post.cloutCampaign.clientId);
+  const lanes = await reallocateBucket(db, p.organizationId, post.clientId);
   return { seconds, fellBack: Boolean(lanes.find((l) => l.id === post.id)?.quotaFallback) };
 }
 
 // ---- Adding posts ----
-export type AddPostInput = { url: string; cloutCampaignId: string; influencerId?: string | null; projectId?: string | null; trackingCode?: string | null; trackingLink?: string | null };
+export type AddPostInput = { url: string; cloutCampaignId?: string | null; clientId?: string | null; influencerId?: string | null; projectId?: string | null; trackingCode?: string | null; trackingLink?: string | null };
 export type AddResult = { postId: string; status: string; message: string };
 export type Deps = { registry?: Registry; now?: () => Date };
 
+// Staff add a link: with a campaign (its Client comes along), or on its own for a Client or for the company.
 export async function addPost(db: Db, actor: CloutActor, input: AddPostInput, deps: Deps = {}): Promise<AddResult> {
   const found = detectPost(input.url);
-  if (!found) throw new CloutError("That is not a TikTok, Instagram or Facebook video link. Paste the full link of one post, for example a TikTok video, an Instagram Reel or post, or a Facebook video or Reel.");
-  const cc = await db.cloutCampaign.findFirst({ where: { id: input.cloutCampaignId, ...campaignScope(actor) } });
-  if (!cc) throw new CloutError("Choose one of your campaigns.");
+  if (!found) throw new CloutError(NOT_A_POST);
+  let cc: { id: string; clientId: string | null; refreshSeconds: number } | null = null;
+  let clientId: string | null = null;
+  if (input.cloutCampaignId) {
+    cc = await db.cloutCampaign.findFirst({ where: { id: input.cloutCampaignId, ...campaignScope(actor) }, select: { id: true, clientId: true, refreshSeconds: true } });
+    if (!cc) throw new CloutError("Choose one of your campaigns.");
+    clientId = cc.clientId;
+  } else if (input.clientId) {
+    if (!(await db.client.findFirst({ where: { id: input.clientId, organizationId: actor.organizationId }, select: { id: true } }))) throw new CloutError("Unknown client.");
+    if (!canManage(actor)) {
+      const mine = (await contentClientIds(db, actor)) ?? null;
+      if (mine !== null && !mine.includes(input.clientId)) throw new CloutError("Choose one of the Clients you work for.");
+    }
+    clientId = input.clientId;
+  }
   if (input.influencerId && !(await db.cloutInfluencer.findFirst({ where: { id: input.influencerId, organizationId: actor.organizationId }, select: { id: true } }))) throw new CloutError("Unknown influencer.");
   if (input.projectId && !(await db.project.findFirst({ where: { id: input.projectId, organizationId: actor.organizationId }, select: { id: true } }))) throw new CloutError("Unknown project.");
   const trackingCode = clean(input.trackingCode, 60);
   const trackingLink = clean(input.trackingLink, 500);
   if (trackingLink && !/^https?:\/\/\S+$/i.test(trackingLink)) throw new CloutError("The tracking link must start with http:// or https://.");
-  const dup = await db.cloutPost.findFirst({ where: { organizationId: actor.organizationId, canonicalUrl: found.canonicalUrl }, select: { id: true } });
+  return createAndCheck(db, {
+    organizationId: actor.organizationId, cloutCampaignId: cc?.id ?? null, clientId, addedById: actor.id, addedByClient: false, found, url: input.url,
+    influencerId: input.influencerId || null, projectId: input.projectId || null, trackingCode, trackingLink, seconds: cc?.refreshSeconds ?? DEFAULT_SECONDS,
+  }, deps);
+}
+
+// A Client pastes a link in the portal. The Client comes from the signed-in portal user, never from the form. Their account
+// manager (the Client's project manager, else the people who manage Clout Leader) is told, so staff see what Clients track.
+export async function addClientLink(db: Db, p: { organizationId: string; clientId: string; userId: string; url: string }, deps: Deps = {}): Promise<AddResult> {
+  const found = detectPost(p.url);
+  if (!found) throw new CloutError(NOT_A_POST);
+  const client = await db.client.findFirst({ where: { id: p.clientId, organizationId: p.organizationId }, select: { id: true, name: true, projectManagerId: true } });
+  if (!client) throw new CloutError("Client not found.");
+  const r = await createAndCheck(db, { organizationId: p.organizationId, cloutCampaignId: null, clientId: client.id, addedById: p.userId, addedByClient: true, found, url: p.url, seconds: DEFAULT_SECONDS }, deps);
+  const targets = client.projectManagerId ? [client.projectManagerId] : await usersWithPermission(db, p.organizationId, "clout.manage");
+  await notifyMany(db, targets, { kind: "clout.client_link", title: `${client.name} is tracking a new ${found.platform.toLowerCase()} link`, body: "They pasted it in their portal under Reel stats. Its public numbers now update by themselves.", link: `/clout/${r.postId}`, dedupeKey: `clout-client-link:${r.postId}` });
+  return r;
+}
+
+const NOT_A_POST = "That is not a TikTok, Instagram or Facebook video link. Paste the full link of one post, for example a TikTok video, an Instagram Reel or post, or a Facebook video or Reel.";
+
+type NewPost = {
+  organizationId: string; cloutCampaignId: string | null; clientId: string | null; addedById: string; addedByClient: boolean; found: NonNullable<ReturnType<typeof detectPost>>; url: string;
+  influencerId?: string | null; projectId?: string | null; trackingCode?: string | null; trackingLink?: string | null; seconds: number;
+};
+async function createAndCheck(db: Db, n: NewPost, deps: Deps): Promise<AddResult> {
+  const dup = await db.cloutPost.findFirst({ where: { organizationId: n.organizationId, canonicalUrl: n.found.canonicalUrl }, select: { id: true, clientId: true } });
   if (dup) throw new CloutError("This post is already being tracked.");
+  if (n.clientId) {
+    const [used, quota] = await Promise.all([linksInUse(db, n.organizationId, n.clientId), getQuota(db, n.organizationId, n.clientId)]);
+    if (used >= quota.linkLimit) throw new CloutError(`This Client already tracks ${used} links, the most allowed (${quota.linkLimit}). Remove one, or ask for a higher limit.`);
+  }
   const now = (deps.now ?? (() => new Date()))();
   let post;
   try {
     post = await db.cloutPost.create({ data: {
-      organizationId: actor.organizationId, cloutCampaignId: cc.id, influencerId: input.influencerId || null, projectId: input.projectId || null,
-      platform: found.platform, url: input.url.trim().slice(0, 600), canonicalUrl: found.canonicalUrl, externalId: found.externalId, trackingCode, trackingLink,
-      addedById: actor.id, nextCheckAt: now, effectiveSeconds: cc.refreshSeconds,
+      organizationId: n.organizationId, cloutCampaignId: n.cloutCampaignId, clientId: n.clientId, addedByClient: n.addedByClient, influencerId: n.influencerId ?? null, projectId: n.projectId ?? null,
+      platform: n.found.platform, url: n.url.trim().slice(0, 600), canonicalUrl: n.found.canonicalUrl, externalId: n.found.externalId, trackingCode: n.trackingCode ?? null, trackingLink: n.trackingLink ?? null,
+      addedById: n.addedById, nextCheckAt: now, effectiveSeconds: n.seconds,
     } });
   } catch (e) {
     if ((e as { code?: string }).code === "P2002") throw new CloutError("This post is already being tracked.");
     throw e;
   }
-  await reallocateBucket(db, actor.organizationId, cc.clientId);
+  await reallocateBucket(db, n.organizationId, n.clientId);
   const r = await checkPost(db, post.id, { ...deps, firstCheck: true });
   if (r.outcome === "gone") {
     await db.cloutPost.delete({ where: { id: post.id } });
+    await reallocateBucket(db, n.organizationId, n.clientId);
     throw new CloutError("That post could not be found. It may be private, deleted, or the link may be wrong, so it was not added.");
   }
   if (r.outcome === "duplicate") {
     await db.cloutPost.delete({ where: { id: post.id } });
-    await reallocateBucket(db, actor.organizationId, cc.clientId);
+    await reallocateBucket(db, n.organizationId, n.clientId);
     throw new CloutError("This post is already being tracked.");
   }
   return { postId: post.id, status: r.status, message: r.outcome === "ok" ? "Post added. The numbers below are live." : `Post added, but the first check did not work: ${r.message} It will be tried again automatically.` };
@@ -188,13 +259,13 @@ export type CheckOutcome = { outcome: "ok" | "gone" | "temporary" | "duplicate" 
 export async function checkPost(db: Db, postId: string, deps: Deps & { firstCheck?: boolean } = {}): Promise<CheckOutcome> {
   const now = (deps.now ?? (() => new Date()))();
   const registry = deps.registry ?? defaultRegistry();
-  const post = await db.cloutPost.findUnique({ where: { id: postId }, include: { cloutCampaign: { select: { clientId: true, campaign: { select: { ownerId: true, name: true } } } } } });
+  const post = await db.cloutPost.findUnique({ where: { id: postId }, include: { cloutCampaign: { select: { campaign: { select: { ownerId: true, name: true } } } }, client: { select: { name: true, projectManagerId: true } } } });
   if (!post) return { outcome: "skipped", status: "MISSING", message: "Post not found." };
   if (post.status === "UNAVAILABLE" || post.status === "PAUSED") return { outcome: "skipped", status: post.status, message: "This post is not being tracked." };
   const platform = post.platform as Platform;
   const settings = (await providerSettings(db, post.organizationId))[platform];
   const answer = await fetchWithFallback(registry, post.url, platform, settings.primary, settings.fallback);
-  const quota = await getQuota(db, post.organizationId, post.cloutCampaign.clientId);
+  const quota = await getQuota(db, post.organizationId, post.clientId);
   const wanted = post.refreshSeconds ?? post.effectiveSeconds;
 
   if (answer.ok) {
@@ -231,9 +302,10 @@ export async function checkPost(db: Db, postId: string, deps: Deps & { firstChec
   if (answer.kind !== "gone") await recordPlatform(db, post.organizationId, platform, now, message);
   else await recordPlatform(db, post.organizationId, platform, now, null); // a missing post says nothing about the platform: it answered
   if (t.becameUnavailable) {
-    const c = post.cloutCampaign.campaign;
-    const targets = c.ownerId ? [c.ownerId] : await usersWithPermission(db, post.organizationId, "clout.manage");
-    await notifyMany(db, targets, { kind: "clout.unavailable", title: `A post in ${c.name} is no longer available`, body: `${post.authorHandle ? `${post.authorHandle}'s ` : ""}${post.platform.toLowerCase()} post was not found ${GONE_LIMIT} times in a row (deleted or made private). Tracking stopped; its history is kept.`, link: `/clout/${post.id}`, dedupeKey: `clout-gone:${post.id}` });
+    const c = post.cloutCampaign?.campaign ?? null;
+    const owner = c ? c.ownerId : post.client?.projectManagerId ?? null;
+    const targets = owner ? [owner] : await usersWithPermission(db, post.organizationId, "clout.manage");
+    await notifyMany(db, targets, { kind: "clout.unavailable", title: `A post ${c ? `in ${c.name}` : post.client ? `of ${post.client.name}` : "you track"} is no longer available`, body: `${post.authorHandle ? `${post.authorHandle}'s ` : ""}${post.platform.toLowerCase()} post was not found ${GONE_LIMIT} times in a row (deleted or made private). Tracking stopped; its history is kept.`, link: `/clout/${post.id}`, dedupeKey: `clout-gone:${post.id}` });
   }
   return { outcome: kind === "gone" ? "gone" : "temporary", status: t.status, message };
 }
@@ -293,19 +365,19 @@ export async function refreshCampaignNow(db: Db, p: { organizationId: string; cl
 
 // ---- Post actions ----
 export async function setPostStatus(db: Db, p: { organizationId: string; postId: string; action: "pause" | "resume" | "pin" | "unpin" }) {
-  const post = await db.cloutPost.findFirst({ where: { id: p.postId, organizationId: p.organizationId }, include: { cloutCampaign: { select: { clientId: true } } } });
+  const post = await db.cloutPost.findFirst({ where: { id: p.postId, organizationId: p.organizationId } });
   if (!post) throw new CloutError("Post not found.");
   if (p.action === "pause") { if (post.status === "UNAVAILABLE") throw new CloutError("This post is no longer available."); await db.cloutPost.update({ where: { id: post.id }, data: { status: "PAUSED", nextCheckAt: null } }); }
   else if (p.action === "resume") { if (post.status !== "PAUSED" && post.status !== "UNAVAILABLE") return; await db.cloutPost.update({ where: { id: post.id }, data: { status: "LIVE", consecutiveFailures: 0, consecutiveGone: 0, unavailableAt: null, nextCheckAt: new Date() } }); }
   else await db.cloutPost.update({ where: { id: post.id }, data: { pinned: p.action === "pin" } });
-  await reallocateBucket(db, p.organizationId, post.cloutCampaign.clientId);
+  await reallocateBucket(db, p.organizationId, post.clientId);
 }
 
 export async function deletePost(db: Db, p: { organizationId: string; postId: string }) {
-  const post = await db.cloutPost.findFirst({ where: { id: p.postId, organizationId: p.organizationId }, include: { cloutCampaign: { select: { clientId: true } } } });
+  const post = await db.cloutPost.findFirst({ where: { id: p.postId, organizationId: p.organizationId } });
   if (!post) throw new CloutError("Post not found.");
   await db.cloutPost.delete({ where: { id: post.id } });
-  await reallocateBucket(db, p.organizationId, post.cloutCampaign.clientId);
+  await reallocateBucket(db, p.organizationId, post.clientId);
 }
 
 export async function updatePostLinks(db: Db, p: { organizationId: string; postId: string; influencerId: string | null; projectId: string | null; trackingCode: string | null; trackingLink: string | null; where?: Prisma.CloutPostWhereInput }) {
