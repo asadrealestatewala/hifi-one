@@ -43,6 +43,11 @@ export function removeVisit(id: string) {
   writeQueue(q.filter((x) => x.id !== id));
 }
 
+// Send a refused visit once more (for example after the manager fixed the agent's profile).
+export function retryVisit(id: string) {
+  writeQueue(readQueue().map((x) => (x.id === id ? { ...x, refused: undefined } : x)));
+}
+
 export type SyncResult = { sent: number; refused: number; waiting: number; offline: boolean; lastMessage?: string };
 
 let running: Promise<SyncResult> | null = null;

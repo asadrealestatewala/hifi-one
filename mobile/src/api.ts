@@ -9,16 +9,27 @@ export class ApiError extends Error {
 }
 
 let token: string | null = null;
+
+// Whether the last request reached the server. The sync bar listens to it; it turns back on with the next answer.
+let online = true;
+const onlineListeners = new Set<(on: boolean) => void>();
+export const isOnline = () => online;
+export function onOnlineChange(fn: (on: boolean) => void) { onlineListeners.add(fn); return () => { onlineListeners.delete(fn); }; }
+function setOnline(on: boolean) { if (on === online) return; online = on; onlineListeners.forEach((f) => f(on)); }
 let onSignedOut: () => void = () => {};
 export const setSignedOutHandler = (fn: () => void) => { onSignedOut = fn; };
 
 export async function loadToken() { token = await SecureStore.getItemAsync(KEY); return token; }
+export const hasToken = () => !!token;
 export async function saveToken(t: string) { token = t; await SecureStore.setItemAsync(KEY, t); }
 export async function clearToken() { token = null; await SecureStore.deleteItemAsync(KEY); }
 
 // A form with files (field visits, receipts). Answers the status too, so an offline queue can tell "refused" from "try again".
 export async function apiForm<T>(path: string, form: FormData): Promise<{ status: number; data: T & { error?: string; field?: string | null } }> {
-  const res = await fetch(`${API_URL}/api/mobile/v1/${path}`, { method: "POST", headers: token ? { authorization: `Bearer ${token}` } : {}, body: form });
+  let res: Response;
+  try { res = await fetch(`${API_URL}/api/mobile/v1/${path}`, { method: "POST", headers: token ? { authorization: `Bearer ${token}` } : {}, body: form }); }
+  catch (e) { setOnline(false); throw e; }
+  setOnline(true);
   const data = await res.json().catch(() => ({}));
   if (res.status === 401 && token) { await clearToken(); onSignedOut(); }
   return { status: res.status, data };
@@ -33,8 +44,10 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
       body: init.body === undefined ? undefined : JSON.stringify(init.body),
     });
   } catch {
+    setOnline(false);
     throw new ApiError("Cannot reach the server. Check your connection and try again.", 0);
   }
+  setOnline(true);
   const data = await res.json().catch(() => ({}));
   if (res.status === 401 && token) { await clearToken(); onSignedOut(); }
   if (!res.ok) throw new ApiError(data.error ?? "Something went wrong.", res.status, data.code, data);
@@ -57,6 +70,7 @@ export type Me = {
   notifications: { unread: number };
   pendingLeave: number;
   approvals?: { waiting: number };
+  mail?: { mailboxes: number; unread: number };
   app?: { android: { version: string; url: string } | null };
   clockedIn: { since: string; mode: string; onBreak: boolean } | null;
 };
@@ -191,3 +205,12 @@ export type PartnersInbox = {
 export type Payslip = { id: string; period: string; currency: string; status: string; workingDays: number; unpaidDays: string; basic: string; allowance: string; bonus: string; commission: string; unpaidDeduction: string; gross: string; tax: string; net: string };
 export type MyCommissions = { totals: { currency: string; waiting: string; approved: string; paid: string }[]; entries: { id: string; status: string; amount: string; currency: string; client: string | null; invoice: string | null; at: string }[] };
 export type MyVouchers = { rows: { id: string; number: string; date: string; payee: string; description: string; amount: string; currency: string; status: string; decisionNote: string | null }[]; accounts: { id: string; code: string; name: string }[]; currencies: string[]; message?: string };
+
+// ----- company mail (/api/mobile/v1/mail*) -----
+export type MailBox = { id: string; address: string; name: string; canSend: boolean; unread: number };
+export type MailFolder = "inbox" | "sent" | "archived";
+export type MailHome = { mailboxes: MailBox[]; mailboxId: string | null; folder: MailFolder; threads: { id: string; subject: string; counterpart: string; snippet: string; unread: boolean; at: string; archived: boolean }[] };
+export type MailConversation = {
+  id: string; subject: string; counterpart: string; mailboxId: string; mailbox: string; archived: boolean; canSend: boolean;
+  messages: { id: string; incoming: boolean; from: string; to: string[]; cc: string[]; text: string; at: string; attachments: string[]; status: string; error: string | null; sentBy: string | null }[];
+};

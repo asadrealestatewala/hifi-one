@@ -5,7 +5,8 @@ import * as Location from "expo-location";
 import { useCallback, useEffect, useState } from "react";
 import { Image, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from "react-native";
 import type { FieldToday, Me } from "../api";
-import { newRef, queueVisit, readQueue, removeVisit, syncQueue, type QueuedPhoto, type QueuedVisit } from "../fieldQueue";
+import { newRef, queueVisit, readQueue, removeVisit, type QueuedPhoto, type QueuedVisit } from "../fieldQueue";
+import { outboxChanged, syncAll } from "../outbox";
 import { Back, Button, C, Card, Chips, Empty, ErrorText, Failed, H, Loading, Muted, OkText, Pill, fmtTime } from "../ui";
 import { useLoad } from "../useLoad";
 import { input } from "../ui";
@@ -13,21 +14,25 @@ import { input } from "../ui";
 type Revisit = { id: string; name: string; phone: string | null; address: string | null };
 
 export default function Field({ can }: { can: Me["user"]["can"] }) {
-  const { data, error, refreshing, reload } = useLoad<FieldToday>("field");
+  // Works offline: the day's target, revisits and outcomes come from the phone's last copy; new visits wait in the queue
+  const { data, error, refreshing, reload, savedAt } = useLoad<FieldToday>("field");
   const [logging, setLogging] = useState<Revisit | "new" | null>(null);
   const [queue, setQueue] = useState<QueuedVisit[]>(() => readQueue());
   const [syncMsg, setSyncMsg] = useState("");
   const [part, setPart] = useState<"mine" | "team">(can.fieldCapture ? "mine" : "team");
 
   const sync = useCallback(async () => {
-    const r = await syncQueue();
+    const before = readQueue().filter((v) => !v.refused).length;
+    const r = await syncAll();
     setQueue(readQueue());
-    setSyncMsg(r.offline ? `${r.waiting} visit${r.waiting === 1 ? "" : "s"} saved on this phone. They will be sent when you have a signal.` : r.sent ? `${r.sent} visit${r.sent === 1 ? "" : "s"} sent.` : "");
-    if (r.sent) reload();
+    const waiting = readQueue().filter((v) => !v.refused).length;
+    const sent = Math.max(0, before - waiting);
+    setSyncMsg(r.offline && waiting ? `${waiting} visit${waiting === 1 ? "" : "s"} saved on this phone. They will be sent when you have a signal.` : sent ? `${sent} visit${sent === 1 ? "" : "s"} sent.` : "");
+    if (sent) reload();
   }, [reload]);
   useEffect(() => { sync(); }, [sync]);
 
-  if (logging) return <VisitForm outcomes={data?.outcomes ?? []} revisit={logging === "new" ? null : logging} onBack={() => setLogging(null)} onSaved={() => { setLogging(null); setQueue(readQueue()); sync(); }} />;
+  if (logging) return <VisitForm outcomes={data?.outcomes ?? []} revisit={logging === "new" ? null : logging} onBack={() => setLogging(null)} onSaved={() => { setLogging(null); setQueue(readQueue()); outboxChanged(); sync(); }} />;
   if (!data) return error ? <Failed error={error} reload={reload} /> : <Loading />;
   const label = (o: string) => data.outcomes.find((x) => x.value === o)?.label ?? o;
   const m = data.mine;
@@ -40,6 +45,8 @@ export default function Field({ can }: { can: Me["user"]["can"] }) {
           <Card>
             <Text style={{ fontSize: 28, fontWeight: "800", color: m.done >= m.target ? C.success : C.fg }}>{m.done} / {m.target}</Text>
             <Muted>Businesses visited today{m.product ? ` for ${m.product}` : ""}.</Muted>
+            {queue.filter((v) => !v.refused).length > 0 && <Muted>{`Plus ${queue.filter((v) => !v.refused).length} saved on this phone, not yet sent.`}</Muted>}
+            {savedAt && <Muted>{`Offline: figures as of ${fmtTime(savedAt)}.`}</Muted>}
           </Card>
           <Button title={`Log a visit${m.businessLabel ? ` to a ${m.businessLabel.toLowerCase()}` : ""}`} onPress={() => setLogging("new")} />
           {(queue.length > 0 || syncMsg) && (

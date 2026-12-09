@@ -24,7 +24,7 @@ Server side: nothing to configure beyond the existing `SESSION_SECRET`; deploy t
 
 ## Push notifications
 Every in-app notification (`notify()` in `src/lib/notifications.ts`) also goes to the person's signed-in phones through Expo's push service (`src/lib/push.ts`, table `PushDevice`). Best effort: a failed push never blocks the action. Tapping one opens the Inbox.
-Setup the owner must do once: `cd mobile && npx eas-cli init` (writes the project id into `app.json`), create a free Firebase project, add an Android app with package `co.hifimarketing.hifione`, save its `google-services.json` in `mobile/` (it is git-ignored), then upload the FCM service-account key to EAS (`eas credentials`). Until then the app works but receives no pushes. `PUSH_DISABLED=1` switches sending off on the server. Push does not work in Expo Go on Android; use the preview APK.
+Set up 2026-12-09: Expo project `hifi-one` under account `asadzaman` (project id in `app.json` `extra.eas.projectId`), Firebase project `hifi-one` with Android app `co.hifimarketing.hifione`. Its `google-services.json` stays git-ignored; the build machine copies it into `mobile/` (kept in the project files). The FCM V1 service-account key is uploaded in Expo (Credentials, Android). Original setup notes: `cd mobile && npx eas-cli init` (writes the project id into `app.json`), create a free Firebase project, add an Android app with package `co.hifimarketing.hifione`, save its `google-services.json` in `mobile/` (it is git-ignored), then upload the FCM service-account key to EAS (`eas credentials`). Until then the app works but receives no pushes. `PUSH_DISABLED=1` switches sending off on the server. Push does not work in Expo Go on Android; use the preview APK.
 
 ## Ship it (needs the owner's accounts)
 1. Expo account, then `npx eas-cli login` and `eas build -p android --profile preview` for an installable APK (internal testing), or `--profile production` for a Play Store bundle.
@@ -160,6 +160,30 @@ appears in the app at once, with no release.
 - `react-native-webview` is added (native), so 0.8.0 is a new APK with runtime version `"2"`; 0.7.x updates do not reach it and it needs its
   own updates (pack with runtime "2").
 - Not yet: meetings and calls inside in-app pages (microphone and camera for web pages are not granted), offline for web pages.
+
+## Offline work, Mail and the sync bar (v0.9.0, runtime "2", an automatic update)
+
+- **Every phone screen reads offline:** `useLoad` keeps each screen's last answer on the phone (`mobile/src/cache.ts`, per signed-in
+  person, newest 300, wiped on sign-out) and shows it when the server cannot be reached. Without a signal the app also opens with the
+  last person's saved copy instead of asking to sign in again. Refusals (4xx) never keep showing an old copy.
+- **One Outbox:** `mobile/src/outbox.ts` holds JSON actions done offline, oldest first, each with its own `clientRef`. Sent when the
+  app returns to the front, every 30 s while something waits and when a request succeeds again. No signal, 401, 408, 429 or 5xx: stop
+  and retry later in order. Other refusals keep the server's reason under **Needs your attention** (Try again, Remove). Actions older
+  than 30 days stop retrying. Field visits keep their photo queue (`fieldQueue.ts`); `syncAll()` sends both.
+- **Server side, once only:** `oncePerClientRef` (`src/lib/mobile-outbox.ts`, table `MobileReceipt`, unique per person and clientRef)
+  answers a repeat with the first result; a refusal frees the id so a corrected action can go. Job `mobile_receipts_purge` forgets
+  receipts after 45 days.
+- **Sync bar** at the top: "Offline: N waiting to send", "Sending", "All synced", "N need your attention". Signing out with unsent
+  work asks first.
+- **Field agents:** the day (target, revisits, outcomes) comes from the saved copy offline; "Plus N saved on this phone" counts
+  visits not yet sent.
+- **Mail (staff mailbox members):** envelope button in the header with the unread count. `GET /api/mobile/v1/mail?box=&folder=`
+  (newest 50 conversations of one mailbox), `GET|POST /api/mobile/v1/mail/threads/<id>` (read, marks read; archive, unarchive,
+  unread), `POST /api/mobile/v1/mail/send` (through the Outbox, `clientRef` required). Service `src/lib/mobile-mail.ts` reuses
+  `mailboxes.ts` (membership is the only way in; send rights and hourly limit as on the website). Text only: attachments and HTML
+  stay on the website. New mail alerts are the existing mailbox notifications (push once Firebase is set up). `me` returns
+  `mail: { mailboxes, unread }`.
+- Ships as automatic update `hifi-one-update-0.9.0.zip` (runtime "2") on top of the 0.8.0 install; no native change.
 
 ## Not built yet
 receipt photos on expense claims, offline mode beyond field visits, biometric unlock, password change / forgot password in the app.
