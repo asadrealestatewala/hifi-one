@@ -15,8 +15,8 @@ export const bearerToken = (req: Request) => {
   return h.startsWith("Bearer ") ? h.slice(7).trim() : null;
 };
 
-// Who may use which part of the app. Staff get the staff screens; clients (with their own client record) get the client area.
-// Vendors and partners keep using the web portal. Pure, so the rule is tested directly.
+// Who may use which part of the app. Staff get the staff screens; clients (with their own client record) get the client area;
+// partners and vendors get their portal as website pages inside the app plus the shared parts (inbox, alerts, menu).
 // (the rule itself lives in mobile-kind.ts, free of server-only imports so it can be tested directly)
 import { NOT_FOR_APP, isApprover, mobileKind, staffSections, type MobileKind } from "./mobile-kind";
 export { NOT_FOR_APP, mobileKind, type MobileKind } from "./mobile-kind";
@@ -30,7 +30,7 @@ async function mobileSession(req: Request, allowed: MobileKind[], permission?: s
   if (!limiter("mobile-user", 600, 600_000).take(user.id)) return json({ error: "Too many requests. Please wait a moment." }, 429);
   const kind = mobileKind(user);
   if (!kind) return json({ error: NOT_FOR_APP }, 403);
-  if (!allowed.includes(kind)) return json({ error: kind === "client" ? "This part of the app is for the Hifi team." : "This part of the app is for clients." }, 403);
+  if (!allowed.includes(kind)) return json({ error: kind === "staff" ? "This part of the app is for Clients." : "This part of the app is for the Hifi team." }, 403);
   if (user.mustChangePassword) return json({ error: "Set a new password on the website first, then sign in again.", code: "password_change" }, 403);
   if (needsMfaSetup(user)) return json({ error: "Your role requires two-step verification. Set it up on the website first.", code: "mfa_setup" }, 403);
   if (permission && !user.permissions.has(permission as never)) return json({ error: "You do not have access to this." }, 403);
@@ -47,8 +47,8 @@ export async function requireMobileClient(req: Request): Promise<{ user: Session
   return a as { user: SessionUser & { clientId: string }; token: string } | Response;
 }
 
-// Shared by both: the signed-in person, their inbox, phone registration for alerts, sign-out.
-export const requireMobileAccount = (req: Request) => mobileSession(req, ["staff", "client"]);
+// Shared by everyone: the signed-in person, their inbox, phone registration for alerts, the menu, website pages, sign-out.
+export const requireMobileAccount = (req: Request) => mobileSession(req, ["staff", "client", "partner", "vendor"]);
 
 export const isResponse = (x: unknown): x is Response => x instanceof Response;
 

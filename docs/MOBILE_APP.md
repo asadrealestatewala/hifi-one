@@ -134,8 +134,35 @@ opens, downloads a live update in the background and shows "New screens are read
   than the installed app, the app shows "Install" with one tap to `/api/app/android`.
 - 0.4.0 already includes the camera/photo picker and location modules so the Sales and Field phases can arrive as automatic updates.
 
+## Every login and every website screen (v0.8.0, runtime "2")
+
+One app for everyone: staff, Clients, partners and vendors sign in (`mobileKind` in `src/lib/mobile-kind.ts`; investors and a client or
+vendor login without its record are still refused). The app keeps its phone screens and adds a **Menu** tab with every website screen the
+person may open, opened inside the app as the website page, already signed in. A module added to the website menu (`src/components/shell/nav.ts`)
+appears in the app at once, with no release.
+
+- **Menu:** `GET /api/mobile/v1/menu` (`appMenu` in `src/lib/app-menu.ts`): staff get `visibleNav(permissions)`; Clients, partners and vendors
+  get their portal's menu (influencer posts and agreements only when the Client has them; partner schools and invoices only under resale or
+  billing terms). Partners need an active earner record.
+- **Signed-in pages:** `POST /api/mobile/v1/web-session {path}` answers a one-minute, one-use link (`appWebCode` in `auth.ts`, JWT with
+  purpose `app-web`, session id under `s`, never `sid`). The in-app browser opens `/api/app/web-login?code=&next=`, which redeems it once
+  (`redeemAppWebCode`, `claimOnce`), checks the session is live, sets the website cookie for that same session and redirects to the path
+  (`safeNextPath`: this site only). Audited as `auth.app_web`. `userFromToken` now refuses any token that carries a `purpose`.
+  Signing out anywhere ends both. When the website asks to sign in again (cookie ended), the app repeats the hand-over once more, then stops.
+- **Computer-only pages:** `COMPUTER_ONLY` in `src/lib/app-web.ts` (payroll, books, journals, recording payments, bank accounts, monitoring,
+  staff documents and records, own profile with bank details, partner ID details). Inside the app (user agent contains `HifiOneApp/`) the
+  middleware shows `/on-computer` instead and refuses writes; the app also stops before loading them and marks them "Computer" in the Menu.
+- **Inside the app** the page gets `data-in-app` on `<html>` before it draws, and the website's phone tab bar hides (`data-phone-tabbar`).
+  Links to other sites, `tel:` and `mailto:` open on the phone; files (PDF, exports, `/api/files/`) open in the phone's browser through a
+  one-use link of the same session, because Android's in-app browser cannot save files. Without internet the page says so; phone screens keep working.
+- **Tabs:** staff and Clients get Menu as the last tab; partners and vendors get Home (their portal), Updates (inbox) and Menu. An inbox
+  notice with a link to a Hifi One page has an Open button that opens it in the Menu tab.
+- `react-native-webview` is added (native), so 0.8.0 is a new APK with runtime version `"2"`; 0.7.x updates do not reach it and it needs its
+  own updates (pack with runtime "2").
+- Not yet: meetings and calls inside in-app pages (microphone and camera for web pages are not granted), offline for web pages.
+
 ## Not built yet
-Vendor portal in the app, receipt photos on expense claims, offline mode beyond field visits, biometric unlock, password change / forgot password in the app.
+receipt photos on expense claims, offline mode beyond field visits, biometric unlock, password change / forgot password in the app.
 Not verified on a device or emulator for 0.5.0 to 0.7.0: the app type-checks (`cd mobile && npx tsc --noEmit`) and the server checks pass, but these screens have not been run on a phone.
 
 ## Distribution

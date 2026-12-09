@@ -26,7 +26,7 @@ const AREAS: { prefix: string; guard: RegExp; label: string }[] = [
 ];
 
 // Pages that are intentionally public or only redirect
-const PUBLIC = new Set(["onboarding/[token]/page.tsx", "unsubscribe/[token]/page.tsx", "login/page.tsx", "login/verify/page.tsx", "login/forgot/page.tsx", "forbidden/page.tsx", "invite/[token]/page.tsx", "setup/page.tsx", "reset/[token]/page.tsx", "join/[token]/page.tsx", "sign/[token]/page.tsx", "clout-report/[token]/page.tsx", "a/[token]/page.tsx", "review/[token]/page.tsx"]);
+const PUBLIC = new Set(["onboarding/[token]/page.tsx", "unsubscribe/[token]/page.tsx", "login/page.tsx", "login/verify/page.tsx", "login/forgot/page.tsx", "forbidden/page.tsx", "invite/[token]/page.tsx", "setup/page.tsx", "reset/[token]/page.tsx", "join/[token]/page.tsx", "sign/[token]/page.tsx", "clout-report/[token]/page.tsx", "a/[token]/page.tsx", "review/[token]/page.tsx", "on-computer/page.tsx"]);
 
 // Pages that only need a signed-in employee because they show the caller's own data and check
 // record ownership or permissions themselves. Everything else in (app) must call requirePermission.
@@ -111,7 +111,7 @@ describe("every route handler checks the caller", () => {
   // The desktop agent endpoints sign in with a device token instead of a browser session (see the agent test below).
   // The website's contact and apply forms are public by design: same-site, rate limited and validated (see the website tests below)
   // The Solution feed is called by the Solutions' servers, which cannot sign in: every report must carry a fresh HMAC signature (checked below)
-  const PUBLIC_ROUTES = new Set(["api/solution-feed/[code]/route.ts", "api/site/contact/route.ts", "api/site/apply/route.ts", "api/partners/inquiry/route.ts", "api/partners/apply/route.ts", "api/health/route.ts", "api/calendar/[token]/route.ts", "api/agent/enroll/route.ts", "api/agent/policy/route.ts", "api/agent/ingest/route.ts", "api/agent/screenshot/route.ts", "api/jobs/run/route.ts", "api/leads/capture/route.ts", "api/meetings/[id]/events/route.ts", "api/meetings/[id]/signal/route.ts", "api/meetings/[id]/chat/route.ts", "api/meetings/[id]/admin/route.ts", "api/mail/inbound/route.ts", "api/unsubscribe/route.ts", "api/mobile/v1/login/route.ts", "api/mobile/v1/mfa/route.ts", "api/app/android/route.ts", "api/app-updates/route.ts", "api/app-updates/assets/[id]/[key]/route.ts", "api/app-updates/certificate/route.ts", "a/[token]/f/[fileId]/route.ts", "api/social/media/[token]/route.ts"]);
+  const PUBLIC_ROUTES = new Set(["api/solution-feed/[code]/route.ts", "api/site/contact/route.ts", "api/site/apply/route.ts", "api/partners/inquiry/route.ts", "api/partners/apply/route.ts", "api/health/route.ts", "api/calendar/[token]/route.ts", "api/agent/enroll/route.ts", "api/agent/policy/route.ts", "api/agent/ingest/route.ts", "api/agent/screenshot/route.ts", "api/jobs/run/route.ts", "api/leads/capture/route.ts", "api/meetings/[id]/events/route.ts", "api/meetings/[id]/signal/route.ts", "api/meetings/[id]/chat/route.ts", "api/meetings/[id]/admin/route.ts", "api/mail/inbound/route.ts", "api/unsubscribe/route.ts", "api/mobile/v1/login/route.ts", "api/mobile/v1/mfa/route.ts", "api/app/android/route.ts", "api/app/web-login/route.ts", "api/app-updates/route.ts", "api/app-updates/assets/[id]/[key]/route.ts", "api/app-updates/certificate/route.ts", "a/[token]/f/[fileId]/route.ts", "api/social/media/[token]/route.ts"]);
   for (const f of files.filter((x) => x.endsWith("/route.ts"))) {
     const r = rel(f);
     if (PUBLIC_ROUTES.has(r)) continue;
@@ -136,9 +136,9 @@ describe("the mobile API", () => {
     expect(read(path.resolve(__dirname, "../app/api/mobile/v1/login/route.ts"))).toContain("checkCredentials(");
     expect(read(path.resolve(__dirname, "../app/api/mobile/v1/mfa/route.ts"))).toContain("checkSecondFactor(");
   });
-  it("only staff and client sessions pass the mobile guards, each to its own part", () => {
+  it("only staff, client, partner and vendor sessions pass the mobile guards, each to its own part", () => {
     const src = read(path.resolve(__dirname, "mobile-api.ts"));
-    expect(read(path.resolve(__dirname, "mobile-kind.ts"))).toContain('u.userType === "EMPLOYEE" ? "staff" : u.userType === "CLIENT" && u.clientId ? "client" : null');
+    expect(read(path.resolve(__dirname, "mobile-kind.ts"))).toContain('u.userType === "EMPLOYEE" ? "staff" : u.userType === "CLIENT" && u.clientId ? "client" : u.userType === "PARTNER" ? "partner" : u.userType === "VENDOR" && u.vendorId ? "vendor" : null');
     expect(src).toContain("const kind = mobileKind(user)");
     expect(src).toContain("allowed.includes(kind)");
     expect(src).toContain("needsMfaSetup(");

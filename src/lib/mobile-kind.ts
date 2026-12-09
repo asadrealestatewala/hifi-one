@@ -1,9 +1,9 @@
 // Who may use which part of the mobile app. Staff get the staff screens; clients (with their own client record) get the
-// client area. Vendors and partners keep using the web portal.
-export type MobileKind = "staff" | "client";
-export const mobileKind = (u: { userType: string; clientId?: string | null }): MobileKind | null =>
-  u.userType === "EMPLOYEE" ? "staff" : u.userType === "CLIENT" && u.clientId ? "client" : null;
-export const NOT_FOR_APP = "This app is for the Hifi team and our clients. Vendors and partners use the web portal.";
+// client area; partners and vendors (with their own vendor record) get their portal, opened inside the app as website pages.
+export type MobileKind = "staff" | "client" | "partner" | "vendor";
+export const mobileKind = (u: { userType: string; clientId?: string | null; vendorId?: string | null }): MobileKind | null =>
+  u.userType === "EMPLOYEE" ? "staff" : u.userType === "CLIENT" && u.clientId ? "client" : u.userType === "PARTNER" ? "partner" : u.userType === "VENDOR" && u.vendorId ? "vendor" : null;
+export const NOT_FOR_APP = "This app is for the Hifi team, our Clients, partners and vendors. Your account opens on the website.";
 
 // Which team sections a staff member gets in the app, from the same permissions the website uses. Pure, so tested directly.
 // The server still checks the named permission on every request; this only decides what the app offers.

@@ -43,7 +43,7 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
 
 export type Me = {
   user: {
-    id: string; name: string; email: string | null; phone: string | null; roles: string[]; kind: "staff" | "client";
+    id: string; name: string; email: string | null; phone: string | null; roles: string[]; kind: "staff" | "client" | "partner" | "vendor";
     can: {
       tasks: boolean; editTasks: boolean; attendance: boolean; leave: boolean; approvals?: boolean; hrToday?: boolean; hrPeople?: boolean; circulars?: boolean; items?: boolean;
       salesTeam?: boolean; editLeads?: boolean; demos?: boolean; fieldCapture?: boolean; fieldReview?: boolean;
