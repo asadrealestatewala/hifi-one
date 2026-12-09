@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { durationLabel, publicProgramme } from "@/lib/partner-stack";
@@ -154,7 +153,7 @@ export default async function PartnersPage() {
         <div className="hs-container hs-narrow">
           <SectionHead eyebrow="Questions" title="Ask our partner team" intro="Not ready to apply? Ask us anything first." />
           <div className="hs-card"><InquiryForm types={typeOptions} /></div>
-          <p className="hs-hint" style={{ marginTop: 16, textAlign: "center" }}>Already a partner? <Link href="/login">Sign in to Hifi Partner Stack</Link>. Check a certificate at <code>/partners/verify/&lt;id&gt;</code>.</p>
+          <p className="hs-hint" style={{ marginTop: 16, textAlign: "center" }}>Already a partner? <a href="/login">Sign in to Hifi Partner Stack</a>. Check a certificate at <code>/partners/verify/&lt;id&gt;</code>.</p>
         </div>
       </section>
     </>
