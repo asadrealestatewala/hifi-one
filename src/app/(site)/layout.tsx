@@ -19,7 +19,11 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: { default: `${COMPANY} | Websites, social media, ads and CRM/ERP`, template: `%s | ${COMPANY}` },
   description: "HIFI Marketing & Technologies is a digital agency delivering websites, social media, ads management, CRM/ERP and design, with one-time website packages from AED 999.",
-  icons: { icon: [{ url: "/site/icons/icon-32.png", sizes: "32x32", type: "image/png" }, { url: "/site/icons/icon-192.png", sizes: "192x192", type: "image/png" }], apple: "/site/icons/icon-180.png" },
+  // Same red H mark as the ERP and the Android app, so a phone that adds any page to its Home Screen gets the brand icon
+  icons: {
+    icon: [{ url: "/icons/favicon-32.png?v=3", sizes: "32x32", type: "image/png" }, { url: "/icons/icon-192.png?v=3", sizes: "192x192", type: "image/png" }],
+    apple: [{ url: "/icons/apple-touch-icon.png?v=3", sizes: "180x180" }],
+  },
   openGraph: { type: "website", siteName: COMPANY, locale: "en_US", images: [{ url: "/site/images/hero-poster.webp", width: 1280, height: 720 }] },
   twitter: { card: "summary_large_image" },
 };

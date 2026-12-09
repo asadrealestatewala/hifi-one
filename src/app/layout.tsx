@@ -12,9 +12,9 @@ export const metadata: Metadata = {
   description: "Unified ERP for Hifi Marketing and Technologies",
   // ?v= busts browser and phone icon caches when the mark changes
   icons: {
-    icon: [{ url: "/icons/favicon-32.png?v=2", sizes: "32x32", type: "image/png" }, { url: "/icons/icon-192.png?v=2", sizes: "192x192", type: "image/png" }],
-    apple: [{ url: "/icons/apple-touch-icon.png?v=2", sizes: "180x180" }],
-    shortcut: "/favicon.ico?v=2",
+    icon: [{ url: "/icons/favicon-32.png?v=3", sizes: "32x32", type: "image/png" }, { url: "/icons/icon-192.png?v=3", sizes: "192x192", type: "image/png" }],
+    apple: [{ url: "/icons/apple-touch-icon.png?v=3", sizes: "180x180" }],
+    shortcut: "/favicon.ico?v=3",
   },
   // iPhone "Add to Home Screen": opens full screen with the Hifi One name and icon, like an installed app (see docs/MOBILE_APP.md)
   appleWebApp: { capable: true, title: "Hifi One", statusBarStyle: "default" },
