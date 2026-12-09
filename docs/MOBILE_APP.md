@@ -164,6 +164,9 @@ The file is `android/app/build/outputs/apk/release/app-release.apk`. If Maven Ce
 iPhone users open hifimarketing.co/login in Safari, tap Share, then Add to Home Screen. Steps are on /site/app (`#iphone`; iPhones see them
 first). What makes it feel like an app:
 - `appleWebApp` and `viewport-fit=cover` in `src/app/layout.tsx`, the existing manifest (`src/app/manifest.ts`) and icons; `body` pads for the notch.
+- Home Screen icon: every page (ERP and website) names `/icons/apple-touch-icon.png?v=N` (the red H brand mark), with copies at `/apple-touch-icon.png`
+  and `/apple-touch-icon-precomposed.png` for phones that only look there. If no icon loads, iPhone draws a plain letter tile, and it
+  never refreshes a Home Screen icon: after an icon change people remove the icon and add it again. Bump `?v=` when the mark changes.
 - **Phone tab bar** (`src/components/shell/PhoneTabBar.tsx`, below the `md` width only, in any browser): staff get Home, Tasks, Work, Approvals
   and Me, where Work holds the same sections as the Android app (`staffTabs`, `webSections` in `src/lib/mobile-web-nav.ts`), each opening the
   website screen that serves it; Clients get Home, Projects, Approvals, Requests and Inbox (`CLIENT_TABS`). Computers keep the sidebar only.
