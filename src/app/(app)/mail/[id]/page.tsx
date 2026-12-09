@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { MailAttachmentsField } from "@/components/MailAttachmentsField";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -65,10 +66,7 @@ export default async function MailThreadPage({ params, searchParams }: { params:
             <div><label className="label" htmlFor="cc">Cc (optional)</label><input id="cc" name="cc" className="input" placeholder="name@example.com, other@example.com" /></div>
           </div>
           <div><label className="label" htmlFor="text">Message</label><textarea id="text" name="text" rows={7} className="input" required maxLength={50_000} /></div>
-          <div><label className="label" htmlFor="attachments">Attachments (optional)</label>
-            <input id="attachments" name="attachments" type="file" multiple className="input" accept=".pdf,.png,.jpg,.jpeg,.gif,.webp,.docx,.xlsx,.csv,.txt,.mp4" />
-            <p className="mt-1 text-xs text-muted">Up to 5 files, 12 MB together. PDF, images, Word, Excel, CSV or text.</p>
-          </div>
+          <MailAttachmentsField />
           {t.mailbox.signature && <p className="text-xs text-muted">Your mailbox signature is added at the end.</p>}
           <SubmitButton pendingText="Sending…">Send reply</SubmitButton>
         </form>

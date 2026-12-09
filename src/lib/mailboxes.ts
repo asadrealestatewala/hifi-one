@@ -7,6 +7,7 @@ import type { PrismaClient } from "@prisma/client";
 import { MailError, cleanAddress, transport, type Attachment } from "./mailer";
 import { FileError, validateUpload } from "./file-validation";
 import { SYSTEM_PURPOSES, type SystemPurpose, fromHeader, lower, newMessageId, parseAddress, storeMessage } from "./mail-store";
+import { MAIL_MAX_ATTACHMENTS, MAIL_MAX_ATTACHMENT_BYTES } from "./mail-limits";
 import { notifyMany } from "./notifications";
 import { stopForReply } from "./followups";
 
@@ -185,8 +186,7 @@ export async function sendFromMailbox(db: Db, p: {
 // Files sent with a mailbox email. Same checks as every other upload (the contents must match the type; programs, scripts
 // and macros are refused), at most MAIL_MAX_ATTACHMENTS files and MAIL_MAX_ATTACHMENT_BYTES together. Only the names are
 // kept with the message, like system emails; the file itself stays with whoever sent it.
-export const MAIL_MAX_ATTACHMENTS = 5;
-export const MAIL_MAX_ATTACHMENT_BYTES = 12 * 1024 * 1024;
+export { MAIL_MAX_ATTACHMENTS, MAIL_MAX_ATTACHMENT_BYTES };
 export function checkAttachments(files: { name: string; bytes: Buffer }[]): Attachment[] {
   const real = files.filter((f) => f.bytes.length > 0 || f.name);
   if (real.length > MAIL_MAX_ATTACHMENTS) throw new MailError(`Attach at most ${MAIL_MAX_ATTACHMENTS} files.`);
