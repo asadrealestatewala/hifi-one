@@ -401,3 +401,11 @@ dropped signal acts once. A refused action is never retried by itself: it shows 
 phone is text only; attachments and formatted emails stay on the website. Phone alerts keep using Expo's push service (already in the
 server); Firebase and an Expo project are the owner's to create (launch kit https://claude.ai/artifact/PxgFtvrh6GXNj6m8RsVbXi).
 
+## 2026-12-09: Google Analytics on the public website only
+
+The Google tag (container `GTM-MP28KXJT`, GA4 property "Hifi Marketing Website") loads once per page from the website layout
+(`src/app/(site)/layout.tsx`, `src/lib/google-tag.ts`): "/", every `/site` page (blog, guides, SEO pages) and `/partners`. The ERP, the
+Client portal and the partner and vendor areas never load it, so no private data reaches Analytics. Links from the website into `/login` and
+`/portal` are plain links (full page load), so the tag does not carry over by client-side navigation. Only the website's CSP allows
+`*.googletagmanager.com`, `*.google-analytics.com` and `*.analytics.google.com`; the ERP keeps the strict policy. `GOOGLE_TAG_ID` changes the ID
+or switches it off ("off"); development and test builds never load it.

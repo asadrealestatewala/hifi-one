@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { MailAttachmentsField } from "@/components/MailAttachmentsField";
+import { FormDraft } from "@/components/FormDraft";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { myMailboxes } from "@/lib/mailboxes";
@@ -7,6 +8,8 @@ import { Empty, Notice, PageHeader, SubmitButton } from "@/components/ui";
 import { sendMailAction } from "../actions";
 
 export const dynamic = "force-dynamic";
+
+const COMPOSE_FIELDS = ["to", "cc", "subject", "text"];
 
 type SP = { box?: string; to?: string; client?: string; subject?: string; error?: string };
 
@@ -27,6 +30,7 @@ export default async function ComposeMail({ searchParams }: { searchParams: Prom
       <PageHeader title="New email" subtitle={client ? `To ${client.name}` : undefined} />
       {sp.error && <Notice kind="error">{sp.error}</Notice>}
       <form action={sendMailAction} className="card space-y-3">
+        <FormDraft storageKey="mail-compose" fields={COMPOSE_FIELDS} />
         <div><label className="label" htmlFor="mailboxId">From</label>
           <select id="mailboxId" name="mailboxId" className="input" defaultValue={preferred.id}>
             {boxes.map((b) => <option key={b.id} value={b.id}>{b.displayName} &lt;{b.address}&gt;</option>)}

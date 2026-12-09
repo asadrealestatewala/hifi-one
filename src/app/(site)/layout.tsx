@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import Link from "next/link";
 import { COMPANY, EMAIL, PHONE, PHONE_HREF, SITE_URL, SOCIALS } from "./_content/site";
+import { GoogleTag } from "./_components/GoogleTag";
 import { Icon } from "./_components/Icon";
 import { SiteNav } from "./_components/SiteNav";
 import "./site.css";
@@ -31,6 +32,7 @@ export const metadata: Metadata = {
 export default function SiteLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className={`hs ${inter.variable}`}>
+      <GoogleTag />
       <a href="#main" className="hs-skip">Skip to content</a>
       <header className="hs-header">
         <div className="hs-container hs-header-inner">
@@ -80,9 +82,9 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
             <ul>
               <li><a href={`mailto:${EMAIL}`}><Icon name="mail" size={16} /> {EMAIL}</a></li>
               <li><a href={PHONE_HREF}><Icon name="phone" size={16} /> {PHONE}</a></li>
-              <li><Link href="/portal"><Icon name="building" size={16} /> Client portal</Link></li>
+              <li><a href="/portal"><Icon name="building" size={16} /> Client portal</a></li>
               <li><Link href="/partners"><Icon name="briefcase" size={16} /> Hifi Partner Stack</Link></li>
-              <li><Link href="/login"><Icon name="user" size={16} /> Staff login</Link></li>
+              <li><a href="/login"><Icon name="user" size={16} /> Staff login</a></li>
               <li><Link href="/site/app"><Icon name="download" size={16} /> Get the app (Android)</Link></li>
             </ul>
           </div>

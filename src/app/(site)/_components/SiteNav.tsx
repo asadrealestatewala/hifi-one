@@ -44,7 +44,7 @@ export function SiteNav() {
       <div className="hs-header-actions">
         <ThemeToggle />
         <Link href="/site/app" className="hs-link-quiet hs-hide-md">Get the app</Link>
-        <Link href="/portal" className="hs-link-quiet hs-hide-md">Client portal</Link>
+        <a href="/portal" className="hs-link-quiet hs-hide-md">Client portal</a>
         <Link href="/site/contact" className="hs-btn hs-btn-sm hs-hide-sm">Get a quote</Link>
         <button
           ref={button}
@@ -65,8 +65,8 @@ export function SiteNav() {
         </ul>
         <div className="hs-mobile-actions">
           <Link href="/site/contact" className="hs-btn">Get a quote</Link>
-          <Link href="/portal" className="hs-btn hs-btn-ghost">Client portal</Link>
-          <Link href="/login" className="hs-btn hs-btn-ghost">Staff login</Link>
+          <a href="/portal" className="hs-btn hs-btn-ghost">Client portal</a>
+          <a href="/login" className="hs-btn hs-btn-ghost">Staff login</a>
           <Link href="/site/app" className="hs-btn hs-btn-ghost">Get the app</Link>
         </div>
       </div>

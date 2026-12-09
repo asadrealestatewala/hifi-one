@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import QRCode from "qrcode";
 import { currentReleaseFile, sizeMb } from "@/lib/app-releases";
 import { db } from "@/lib/db";
@@ -59,7 +58,7 @@ export default async function AppPage() {
               ) : (
                 <>
                   <h2 style={{ fontSize: 26, margin: "0 0 8px" }}>The app is being prepared</h2>
-                  <p>The download will appear here as soon as it is published. Until then, sign in on the website from your phone&apos;s browser: <Link href="/login">team sign-in</Link> or <Link href="/portal">client portal</Link>.</p>
+                  <p>The download will appear here as soon as it is published. Until then, sign in on the website from your phone&apos;s browser: <a href="/login">team sign-in</a> or <a href="/portal">client portal</a>.</p>
                 </>
               )}
             </div>
@@ -74,7 +73,7 @@ export default async function AppPage() {
             <p>No download needed. Hifi One opens full screen with its own icon, like any other app, and sends alerts on iOS 16.4 or newer.</p>
             <ol style={{ margin: "16px 0 0", paddingLeft: 20, display: "grid", gap: 8 }}>{IPHONE_STEPS.map((s) => <li key={s}>{s}</li>)}</ol>
             <p style={{ marginTop: 20 }}>
-              <Link className="hs-btn" href="/login"><Icon name="arrow" size={18} /> Open Hifi One in Safari</Link>
+              <a className="hs-btn" href="/login"><Icon name="arrow" size={18} /> Open Hifi One in Safari</a>
             </p>
             <ul style={{ margin: "20px 0 0", paddingLeft: 20, display: "grid", gap: 8, fontSize: 14, opacity: 0.85 }}>{IPHONE_NOTES.map((n) => <li key={n}>{n}</li>)}</ul>
           </div>
@@ -95,7 +94,7 @@ export default async function AppPage() {
             <div className="hs-card">
               <h3 className="hs-with-icon"><Icon name="building" size={20} /> For clients</h3>
               <ul className="hs-checks">{CLIENT_FEATURES.map((f) => <li key={f}><Icon name="check" size={16} />{f}</li>)}</ul>
-              {!clientAreaReady && <p style={{ marginTop: 16, fontSize: 14, opacity: 0.8 }}>The client area arrives in the next version of the Android app. Until then, use the <Link href="/portal">client portal</Link> in your phone&apos;s browser, or add it to your iPhone Home Screen.</p>}
+              {!clientAreaReady && <p style={{ marginTop: 16, fontSize: 14, opacity: 0.8 }}>The client area arrives in the next version of the Android app. Until then, use the <a href="/portal">client portal</a> in your phone&apos;s browser, or add it to your iPhone Home Screen.</p>}
             </div>
           </div>
 
