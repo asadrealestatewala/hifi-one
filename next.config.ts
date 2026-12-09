@@ -1,20 +1,24 @@
 import type { NextConfig } from "next";
+import { GOOGLE_TAG_CSP, PUBLIC_SITE_SOURCES } from "./src/lib/google-tag";
 
 const isProd = process.env.NODE_ENV === "production";
 
 // Strict CSP in production. The dev server needs eval and websockets for hot reload, so it gets the other headers only.
-const csp = [
+// The public website additionally allows Google Analytics (src/lib/google-tag.ts); the ERP and the portals do not.
+const cspWith = (extra: { script?: string[]; img?: string[]; connect?: string[] } = {}) => [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline'", // Next injects inline bootstrap scripts; tighten with per-request nonces when hosting allows
+  ["script-src 'self' 'unsafe-inline'", ...(extra.script ?? [])].join(" "), // Next injects inline bootstrap scripts; tighten with per-request nonces when hosting allows
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
+  ["img-src 'self' data: blob:", ...(extra.img ?? [])].join(" "),
   "font-src 'self' data:",
-  "connect-src 'self'",
+  ["connect-src 'self'", ...(extra.connect ?? [])].join(" "),
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
   "frame-ancestors 'none'",
 ].join("; ");
+const csp = cspWith();
+const siteCsp = cspWith(GOOGLE_TAG_CSP);
 
 // The VPS deploy builds into a side folder and swaps it in only when the build succeeds, so a failed build never
 // leaves the running server pointing at missing CSS and JS chunks. CI already runs tsc and eslint on every push,
@@ -60,6 +64,8 @@ const nextConfig: NextConfig = {
             : []),
         ],
       },
+      // Listed after the catch-all so its policy replaces the strict one on the public website pages only
+      ...(isProd ? PUBLIC_SITE_SOURCES.map((source) => ({ source, headers: [{ key: "Content-Security-Policy", value: siteCsp }] })) : []),
     ];
   },
 };

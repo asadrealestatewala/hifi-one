@@ -392,3 +392,11 @@ appear without a release. Pages agreed to stay off phones (CNIC, bank details, p
 payments) are refused to the in-app browser by the middleware, not only hidden. `react-native-webview` (MIT, the standard React Native
 browser view) is added for this; it is native, so 0.8.0 is a new install with runtime version "2".
 
+## 2026-12-09: Google Analytics on the public website only
+
+The Google tag (container `GTM-MP28KXJT`, GA4 property "Hifi Marketing Website") loads once per page from the website layout
+(`src/app/(site)/layout.tsx`, `src/lib/google-tag.ts`): "/", every `/site` page (blog, guides, SEO pages) and `/partners`. The ERP, the
+Client portal and the partner and vendor areas never load it, so no private data reaches Analytics. Links from the website into `/login` and
+`/portal` are plain links (full page load), so the tag does not carry over by client-side navigation. Only the website's CSP allows
+`*.googletagmanager.com`, `*.google-analytics.com` and `*.analytics.google.com`; the ERP keeps the strict policy. `GOOGLE_TAG_ID` changes the ID
+or switches it off ("off"); development and test builds never load it.

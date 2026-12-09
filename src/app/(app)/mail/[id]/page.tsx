@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { MailAttachmentsField } from "@/components/MailAttachmentsField";
+import { ClearFormDrafts, FormDraft } from "@/components/FormDraft";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -8,6 +9,8 @@ import { Badge, Notice, PageHeader, StatusBadge, SubmitButton } from "@/componen
 import { markThreadAction, sendMailAction } from "../actions";
 
 export const dynamic = "force-dynamic";
+
+const REPLY_FIELDS = ["cc", "text"];
 
 const STATUS_NOTE: Record<string, string> = { NOT_CONFIGURED: "Not sent: email is not connected", FAILED: "Not sent" };
 
@@ -38,6 +41,8 @@ export default async function MailThreadPage({ params, searchParams }: { params:
           <form action={markThreadAction}><input type="hidden" name="id" value={t.id} /><input type="hidden" name="op" value="unread" /><button className="btn-ghost">Mark unread</button></form>
           <form action={markThreadAction}><input type="hidden" name="id" value={t.id} /><input type="hidden" name="op" value={t.status === "ARCHIVED" ? "unarchive" : "archive"} /><button className="btn-ghost">{t.status === "ARCHIVED" ? "Move to inbox" : "Archive"}</button></form>
         </>} />
+      {/* After a send the message is recorded here (sent or not), so the typed draft is no longer needed */}
+      {(sp.ok || sp.error) && <ClearFormDrafts storageKeys={sp.ok ? ["mail-compose", `mail-reply-${t.id}`] : ["mail-compose"]} />}
       {sp.ok && <Notice kind="ok">{sp.ok}</Notice>}
       {sp.error && <Notice kind="error">{sp.error}</Notice>}
       <ol className="space-y-3">
@@ -58,6 +63,7 @@ export default async function MailThreadPage({ params, searchParams }: { params:
       {member ? (
         <form action={sendMailAction} className="card space-y-3">
           <h2 className="font-semibold">Reply from {t.mailbox.address}</h2>
+          <FormDraft storageKey={`mail-reply-${t.id}`} fields={REPLY_FIELDS} />
           <input type="hidden" name="threadId" value={t.id} />
           <input type="hidden" name="mailboxId" value={t.mailboxId} />
           <input type="hidden" name="subject" value={subject} />
