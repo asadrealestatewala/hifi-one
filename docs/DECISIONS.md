@@ -380,3 +380,15 @@ because payload encryption (RFC 8291) and VAPID signing should not be hand-writt
 `WEB_PUSH_PRIVATE_KEY`, or the server makes a pair once in `STORAGE_DIR/web-push` (no setup needed). Subscriptions only accept known push
 services over HTTPS, because the server POSTs to that address. Limits accepted: no background location, and iPhone may clear stored data of a
 web app unused for weeks, so field agents keep the Android app.
+
+## 2026-12-09: One Play Store app for every login, as a hybrid
+
+The owner wants one app on Google Play for employees, admins, Clients, partners and vendors, with every feature and changes reaching phones by
+themselves (plan: https://claude.ai/artifact/EqPYv5ViFuVQiCWGD6j8by, approved 2026-12-09). Rebuilding about 45 website modules as phone
+screens would take months and drift from the website, and a website-only wrapper is rejected by Google Play and cannot work offline. So the
+app keeps its phone screens (fast, offline later) and opens every other website screen inside the app, signed in through a one-minute,
+one-use hand-over of the app's own session (no second sign-in, no password in the browser). The menu comes from the server, so new modules
+appear without a release. Pages agreed to stay off phones (CNIC, bank details, partner ID documents, monitoring, payroll, books, recording
+payments) are refused to the in-app browser by the middleware, not only hidden. `react-native-webview` (MIT, the standard React Native
+browser view) is added for this; it is native, so 0.8.0 is a new install with runtime version "2".
+

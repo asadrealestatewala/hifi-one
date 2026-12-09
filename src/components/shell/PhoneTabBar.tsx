@@ -8,6 +8,7 @@ import { activeTab, type WebSection, type WebTab } from "@/lib/mobile-web-nav";
 
 // The phone tab bar: the same tabs as the Hifi One Android app, at the bottom of phone-width screens (in the browser and in the
 // iPhone home-screen app). Computers keep the sidebar only. "Work" opens a sheet with the team sections the role allows.
+// Inside the Android app (which has its own tab bar) the app marks the page and globals.css hides this bar (data-phone-tabbar).
 // The tabs and sections were chosen on the server from the person's permissions; each page checks its own permission again.
 export default function PhoneTabBar({ tabs, sections = [], counts = {}, label }: { tabs: WebTab[]; sections?: WebSection[]; counts?: Record<string, number>; label: string }) {
   const path = usePathname();
@@ -25,7 +26,7 @@ export default function PhoneTabBar({ tabs, sections = [], counts = {}, label }:
   return (
     <>
       {/* Keeps the end of every page clear of the bar */}
-      <div aria-hidden className="h-[calc(64px+env(safe-area-inset-bottom))] md:hidden print:hidden" />
+      <div aria-hidden data-phone-tabbar className="h-[calc(64px+env(safe-area-inset-bottom))] md:hidden print:hidden" />
       {workOpen && (
         <>
           <div className="fixed inset-0 z-[45] bg-black/40 md:hidden" onClick={() => setWorkOpen(false)} aria-hidden="true" />
@@ -46,7 +47,7 @@ export default function PhoneTabBar({ tabs, sections = [], counts = {}, label }:
           </div>
         </>
       )}
-      <nav aria-label={label} className="fixed inset-x-0 bottom-0 z-50 flex border-t border-border bg-surface/95 backdrop-blur md:hidden print:hidden" style={{ paddingBottom: "env(safe-area-inset-bottom)", paddingLeft: "env(safe-area-inset-left)", paddingRight: "env(safe-area-inset-right)" }}>
+      <nav aria-label={label} data-phone-tabbar className="fixed inset-x-0 bottom-0 z-50 flex border-t border-border bg-surface/95 backdrop-blur md:hidden print:hidden" style={{ paddingBottom: "env(safe-area-inset-bottom)", paddingLeft: "env(safe-area-inset-left)", paddingRight: "env(safe-area-inset-right)" }}>
         {tabs.map((t) => {
           const active = t.key === "work" && workOpen ? true : on === t.key && !workOpen;
           const cls = `${item} ${active ? "text-primary" : "text-muted"}`;

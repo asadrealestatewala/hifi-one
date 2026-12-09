@@ -32,12 +32,14 @@ beforeAll(async () => {
 afterAll(async () => { await db.$disconnect(); });
 
 describe("who gets which part of the app", () => {
-  it("staff get the staff screens, clients with a client record the client area, everyone else nothing", () => {
+  it("staff get the staff screens, clients the client area, partners and vendors their portal; nobody else gets in", () => {
     expect(mobileKind({ userType: "EMPLOYEE" })).toBe("staff");
     expect(mobileKind({ userType: "CLIENT", clientId: "c1" })).toBe("client");
     expect(mobileKind({ userType: "CLIENT", clientId: null })).toBeNull();
     expect(mobileKind({ userType: "VENDOR" })).toBeNull();
-    expect(mobileKind({ userType: "PARTNER" })).toBeNull();
+    expect(mobileKind({ userType: "VENDOR", vendorId: "v1" })).toBe("vendor");
+    expect(mobileKind({ userType: "PARTNER" })).toBe("partner");
+    expect(mobileKind({ userType: "INVESTOR" })).toBeNull();
   });
 });
 

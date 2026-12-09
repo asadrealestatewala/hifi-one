@@ -194,3 +194,7 @@ main tbody tr:has(a[href]) { cursor: pointer; }
 [data-density="compact"] main .card tbody td, [data-density="compact"] main .card thead th { padding-top: 0.3rem !important; padding-bottom: 0.3rem !important; }
 [data-density="compact"] main .card tbody td { font-size: 0.8125rem; }
 [data-density="compact"] main .card tbody td [data-avatar] { width: 1.5rem !important; height: 1.5rem !important; font-size: 0.625rem !important; }
+
+/* Inside the Hifi One Android app: the app draws its own tab bar, so the website's phone tab bar steps aside.
+   The app sets data-in-app on <html> before the page draws (mobile/src/screens/WebPage.tsx). */
+html[data-in-app] [data-phone-tabbar] { display: none !important; }

@@ -17,8 +17,11 @@ import { C, Loading } from "./ui";
 import { SECTION_INFO, sortSections } from "./sections";
 import type { Section } from "./api";
 import UpdateBanner from "./UpdateBanner";
+import Menu from "./screens/Menu";
+import WebPage from "./screens/WebPage";
+import { markWebSignedIn, setComputerOnly, type AppMenu } from "./web";
 
-type Tab = "home" | "tasks" | "work" | "approvals" | "me" | "inbox" | "projects" | "requests";
+type Tab = "home" | "tasks" | "work" | "approvals" | "me" | "inbox" | "projects" | "requests" | "menu";
 
 // Android draws apps under the status bar and the gesture bar, so every screen sits inside a safe-area view
 // (react-native's own SafeAreaView only pads on iPhone, which is why the clock covered the header before 0.4.0).
@@ -35,10 +38,16 @@ function Root() {
   const [unread, setUnread] = useState(0);
   const [waiting, setWaiting] = useState(0);
   const [offered, setOffered] = useState<NonNullable<Me["app"]>["android"]>(null);
+  // The website menu (every screen the person may open as a website page) and a page another screen asked to open
+  const [menu, setMenu] = useState<AppMenu | null>(null);
+  const [openPage, setOpenPage] = useState<string | null>(null);
 
   const heard = useCallback((m: Me) => { setMe(m.user); if (m.app) setOffered(m.app.android); setUnread(m.notifications?.unread ?? 0); setWaiting(m.approvals?.waiting ?? 0); }, []);
   const enter = useCallback(async () => {
-    try { heard(await api<Me>("me")); setState("in"); registerForPush(); }
+    try {
+      heard(await api<Me>("me")); setState("in"); registerForPush();
+      api<AppMenu>("menu").then((m) => { setComputerOnly(m.computerOnly); setMenu(m); }).catch(() => {});
+    }
     catch { setState("out"); }
   }, [heard]);
 
@@ -49,23 +58,31 @@ function Root() {
 
   useEffect(() => onNotificationTap(() => setTab("inbox")), []);
 
-  const signOut = async () => { await unregisterPush(); await api("logout", { method: "POST" }).catch(() => {}); await clearToken(); setState("out"); setTab("home"); };
+  const signOut = async () => { await unregisterPush(); await api("logout", { method: "POST" }).catch(() => {}); await clearToken(); markWebSignedIn(false); setMenu(null); setState("out"); setTab("home"); };
+  // A notice with a link (or any screen) opens that website page in the Menu tab
+  const openWeb = useCallback((path: string) => { setOpenPage(path); setTab("menu"); }, []);
+  const pageOpened = useCallback(() => setOpenPage(null), []);
 
   if (state === "boot") return <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}><Loading /></SafeAreaView>;
   if (state === "out") return <SafeAreaView edges={["top", "bottom"]} style={{ flex: 1, backgroundColor: C.navy }}><StatusBar style="light" /><Login onDone={enter} /></SafeAreaView>;
 
-  // Staff and clients share sign-in and the inbox; the server decides which screens each may use.
+  // Everyone shares sign-in, the inbox and the Menu; the server decides which screens each may use.
+  // Partners and vendors use their portal as website pages: Home is their portal's home page.
   const client = me?.kind === "client";
+  const portal = me?.kind === "partner" || me?.kind === "vendor";
   const sections = sortSections(me?.sections ?? []);
   const showApprovals = !!me?.can.approvals || waiting > 0;
-  const tabs: [Tab, string, number?][] = client
-    ? [["home", "Home"], ["projects", "Projects"], ["approvals", "Approvals"], ["requests", "Requests"], ["inbox", "Inbox"]]
+  const tabs: [Tab, string, number?][] = portal
+    ? [["home", "Home"], ["inbox", "Updates", unread], ["menu", "Menu"]]
+    : client
+    ? [["home", "Home"], ["projects", "Projects"], ["approvals", "Approvals"], ["requests", "Requests"], ["inbox", "Inbox"], ["menu", "Menu"]]
     : [
       ["home", "Home"],
       ...(me?.can.tasks ? [["tasks", "Tasks"] as [Tab, string]] : []),
       ...(sections.length ? [["work", sections.length === 1 ? SECTION_INFO[sections[0]].label : "Work"] as [Tab, string]] : []),
       ...(showApprovals ? [["approvals", "Approvals", waiting] as [Tab, string, number]] : []),
       ["me", "Me"],
+      ["menu", "Menu"],
     ];
   const goHome = (t: HomeTarget) => {
     if (t === "time") { setMeStart("time"); setTab("me"); }
@@ -78,8 +95,8 @@ function Root() {
     <SafeAreaView edges={["top", "left", "right", "bottom"]} style={{ flex: 1, backgroundColor: C.surface }}>
       <StatusBar style="dark" />
       <UpdateBanner offered={offered} />
-      {!client && <SupportGate />}
-      {!client && (
+      {!client && !portal && <SupportGate />}
+      {!client && !portal && (
         // Inbox lives behind the bell on every staff screen, so it does not take a tab
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 10, borderBottomWidth: 1, borderColor: C.border, backgroundColor: C.surface }}>
           <Text style={{ fontWeight: "800", fontSize: 17, color: C.navy }}>Hifi One</Text>
@@ -90,14 +107,17 @@ function Root() {
         </View>
       )}
       <View style={{ flex: 1, backgroundColor: C.bg }}>
-        {tab === "home" && (client ? <ClientHomeScreen go={(t) => setTab(t)} onSignOut={signOut} /> : <Home go={goHome} onLoaded={heard} />)}
+        {tab === "home" && (portal
+          ? (menu ? <WebPage path={menu.home} title={me?.kind === "partner" ? "Hifi Partner Stack" : "Vendor portal"} /> : <Loading />)
+          : client ? <ClientHomeScreen go={(t) => setTab(t)} onSignOut={signOut} /> : <Home go={goHome} onLoaded={heard} />)}
         {tab === "projects" && <ClientProjectsScreen />}
         {tab === "approvals" && (client ? <ClientApprovalsScreen /> : <Approvals onChange={setWaiting} />)}
         {tab === "requests" && <ClientRequestsScreen />}
         {tab === "tasks" && <Tasks canEdit={!!me?.can.editTasks} />}
         {tab === "work" && me && sections.length > 0 && <Work me={me} sections={sections} section={section} onSection={setSection} openApprovals={() => setTab("approvals")} />}
         {tab === "me" && me && <MeScreen me={me} onSignOut={signOut} start={meStart} />}
-        {tab === "inbox" && <Inbox onUnread={setUnread} />}
+        {tab === "inbox" && <Inbox onUnread={setUnread} onOpen={openWeb} />}
+        {tab === "menu" && <Menu open={openPage} onOpened={pageOpened} onSignOut={signOut} onMenu={setMenu} />}
       </View>
       <View accessibilityRole="tablist" style={{ flexDirection: "row", borderTopWidth: 1, borderColor: C.border, backgroundColor: C.surface }}>
         {tabs.map(([k, label, badge]) => (

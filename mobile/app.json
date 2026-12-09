@@ -3,7 +3,7 @@
     "name": "Hifi One",
     "slug": "hifi-one",
     "scheme": "hifione",
-    "version": "0.7.1",
+    "version": "0.8.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -43,7 +43,7 @@
     },
     "android": {
       "package": "co.hifimarketing.hifione",
-      "versionCode": 4,
+      "versionCode": 5,
       "adaptiveIcon": {
         "backgroundColor": "#ffffff",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -56,7 +56,7 @@
         "FOREGROUND_SERVICE_MEDIA_PROJECTION"
       ]
     },
-    "runtimeVersion": "1",
+    "runtimeVersion": "2",
     "updates": {
       "url": "https://hifimarketing.co/api/app-updates",
       "enabled": true,

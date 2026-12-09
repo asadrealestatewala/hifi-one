@@ -167,7 +167,10 @@ export async function userFromToken(token: string | undefined | null): Promise<S
   if (!token) return null;
   let sid: string;
   try {
-    sid = String((await jwtVerify(token, secret())).payload.sid);
+    const { payload } = await jwtVerify(token, secret());
+    // Only a plain session token signs a person in; purpose-bound tokens (two-step, view-as, app page codes) never do
+    if (payload.purpose !== undefined || typeof payload.sid !== "string") return null;
+    sid = payload.sid;
   } catch {
     return null;
   }
@@ -284,6 +287,38 @@ export async function revokeSessionToken(token: string) {
     // invalid token: nothing to revoke
   }
 }
+
+// Website pages inside the Android app: the app trades its own session for a one-minute, one-use code, and the in-app browser
+// redeems the code for the website cookie of that same session (so signing out anywhere ends both). The code never carries
+// the session id under "sid", and userFromToken refuses any token with a purpose, so a code can never act as a session itself.
+export async function appWebCode(sessionToken: string): Promise<string | null> {
+  try {
+    const { payload } = await jwtVerify(sessionToken, secret());
+    if (payload.purpose !== undefined || typeof payload.sid !== "string") return null;
+    return await new SignJWT({ s: payload.sid, purpose: "app-web" }).setProtectedHeader({ alg: "HS256" }).setJti(crypto.randomUUID()).setExpirationTime("60s").sign(secret());
+  } catch {
+    return null;
+  }
+}
+
+// Redeems a code once: the session must still be live and its person active. Answers a fresh cookie token for that session.
+export async function redeemAppWebCode(code: string, claim: (id: string, expiresAtMs: number) => boolean): Promise<{ token: string; expiresAt: Date; user: SessionUser } | null> {
+  let sid: string;
+  try {
+    const { payload } = await jwtVerify(code, secret());
+    if (payload.purpose !== "app-web" || typeof payload.s !== "string" || !payload.jti || !payload.exp) return null;
+    if (!claim(payload.jti, payload.exp * 1000)) return null;
+    sid = payload.s;
+  } catch {
+    return null;
+  }
+  const session = await db.session.findUnique({ relationLoadStrategy: "join", where: { id: sid }, include: { user: { include: USER_INCLUDE } } });
+  if (!session || session.revokedAt || session.expiresAt < new Date() || !session.user.active) return null;
+  const token = await new SignJWT({ sid }).setProtectedHeader({ alg: "HS256" }).setExpirationTime(session.expiresAt).sign(secret());
+  return { token, expiresAt: session.expiresAt, user: toSessionUser(session.user) };
+}
+
+export const SESSION_COOKIE = COOKIE;
 
 // One lookup per request: the layout and the page both ask, but the database is only asked once.
 export const getSessionUser = cache(loadSessionUser);
