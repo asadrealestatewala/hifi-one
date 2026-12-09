@@ -67,6 +67,12 @@
         "keyid": "main",
         "alg": "rsa-v1_5-sha256"
       }
+    },
+    "owner": "asadzaman",
+    "extra": {
+      "eas": {
+        "projectId": "e62ed68b-6056-4a71-8bd7-5a198f249dd7"
+      }
     }
   }
 }
