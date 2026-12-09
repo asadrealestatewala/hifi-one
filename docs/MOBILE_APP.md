@@ -229,3 +229,7 @@ first). What makes it feel like an app:
 - Keys: `WEB_PUSH_PUBLIC_KEY` and `WEB_PUSH_PRIVATE_KEY` if set, otherwise made once in `STORAGE_DIR/web-push/vapid.json`. `PUSH_DISABLED=1`
   stops sending, as for the app.
 - Not possible on iPhone this way: location while closed, and long offline queues (iPhone may clear a web app's storage after weeks unused).
+
+## v1.0.0 (Google Play, 2026-12-09)
+
+First Play build: version 1.0.0, versionCode 6, runtime version still "2" (0.8.0/0.9.0 updates apply). Signed with the Play upload key `hifi-one-upload` (SHA-256 DB:6C:85:17:...:95:99, kept by the owner and in the project files, never in git); Play App Signing holds the final key. Push is on: `google-services.json` (Firebase project `hifi-one`) is copied into `mobile/` at build time, and the FCM V1 key is stored in Expo (project `hifi-one`, owner `asadzaman`). Phones with a 0.x website APK (debug key) must uninstall it once before installing from Play, because the signing key differs.
