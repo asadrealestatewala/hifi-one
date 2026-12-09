@@ -392,3 +392,12 @@ appear without a release. Pages agreed to stay off phones (CNIC, bank details, p
 payments) are refused to the in-app browser by the middleware, not only hidden. `react-native-webview` (MIT, the standard React Native
 browser view) is added for this; it is native, so 0.8.0 is a new install with runtime version "2".
 
+## 2026-12-09: Offline phone work through one Outbox, done once on the server
+
+Phase 2 of the Play Store plan. Every phone screen keeps its last answer on the phone so it can be read offline; actions done offline wait
+in one Outbox, each with the phone's own id, and the server records a receipt per person and id (`MobileReceipt`) so a send repeated after a
+dropped signal acts once. A refused action is never retried by itself: it shows its reason under "Needs your attention". New things
+(visits, emails) never clash; the server's own checks (membership, send rights, duplicates per Solution) decide at sync time. Mail on the
+phone is text only; attachments and formatted emails stay on the website. Phone alerts keep using Expo's push service (already in the
+server); Firebase and an Expo project are the owner's to create (launch kit https://claude.ai/artifact/PxgFtvrh6GXNj6m8RsVbXi).
+

@@ -12,6 +12,7 @@ import { sendOwnerDaily } from "./owner-daily";
 import { formatMoney } from "./money";
 import { notifyMany, usersWithPermission } from "./notifications";
 import { purgeMonitoring } from "./monitoring";
+import { RECEIPT_DAYS, pruneReceipts } from "./mobile-outbox";
 import { sendCertificateReminders } from "./partner-stack";
 import { sendIdentityRecheckReminders } from "./partner-identity";
 import { runResaleDaily } from "./partner-resale";
@@ -214,6 +215,13 @@ export const JOBS: JobDef[] = [
     async run({ db }) {
       const r = await purgeMonitoring(db, defaultStorage());
       return `${r.screenshots} screenshot${r.screenshots === 1 ? "" : "s"}, ${r.buckets} activity and ${r.appUsage} application records removed`;
+    },
+  },
+  {
+    key: "mobile_receipts_purge", label: "Phone app receipts", what: `Forgets which phone-app actions were already done once they are older than ${RECEIPT_DAYS} days (the app stops retrying long before).`,
+    async run({ db, now }) {
+      const r = await pruneReceipts(db, now);
+      return `${r.count} receipt${r.count === 1 ? "" : "s"} removed`;
     },
   },
   {

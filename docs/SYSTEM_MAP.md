@@ -100,3 +100,5 @@ Added 2026-11-12 (step 4 of the UI fixes): **Approvals** (`/approvals`, `require
 Added 2026-12-01 (iPhone home-screen app, see `docs/MOBILE_APP.md`): `GET|POST|DELETE /api/web-push` (signed-in session, same-site), service `web-push`, phone tab bar `src/components/shell/PhoneTabBar.tsx` with `src/lib/mobile-web-nav.ts` in the staff shell and the client portal; `public/sw.js` now also shows alerts and is registered on every signed-in screen.
 
 Added 2026-12-09 (one app for every login, see `docs/MOBILE_APP.md` v0.8.0): `GET /api/mobile/v1/menu` (`src/lib/app-menu.ts`), `POST /api/mobile/v1/web-session` and public `GET /api/app/web-login` (one-use hand-over of the app session to the in-app browser), public page `/on-computer`; `src/middleware.ts` shows it for computer-only pages (`src/lib/app-web.ts`) inside the app.
+
+Added 2026-12-09 (app 0.9.0 offline and Mail): `GET /api/mobile/v1/mail`, `GET|POST /api/mobile/v1/mail/threads/[id]`, `POST /api/mobile/v1/mail/send` (`src/lib/mobile-mail.ts`), table `MobileReceipt` with `src/lib/mobile-outbox.ts` (send-once for the app Outbox), job `mobile_receipts_purge`.

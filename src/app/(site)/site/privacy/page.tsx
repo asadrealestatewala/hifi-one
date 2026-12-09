@@ -5,14 +5,14 @@ import { COMPANY, PHONE, PHONE_HREF } from "../../_content/site";
 
 export const metadata: Metadata = {
   title: "Privacy policy",
-  description: `How ${COMPANY} handles the information you send through this website and the social media accounts our clients connect for publishing.`,
+  description: `How ${COMPANY} handles the information you send through this website, the Hifi One app and the social media accounts our clients connect for publishing.`,
   alternates: { canonical: "/site/privacy" },
 };
 
 export default function PrivacyPage() {
   return (
     <>
-      <PageHero eyebrow="Legal" title="Privacy policy" intro="Last updated 17 November 2026" />
+      <PageHero eyebrow="Legal" title="Privacy policy" intro="Last updated 9 December 2026" />
       <section className="hs-section">
         <div className="hs-container hs-prose" style={{ maxWidth: 760 }}>
           <h2>Who we are</h2>
@@ -20,6 +20,18 @@ export default function PrivacyPage() {
 
           <h2>What we collect on this website</h2>
           <p>When you send the contact, quote, partner or job application forms, we receive what you type in them (such as your name, email address, phone number, company and message) and any file you attach. We use it only to answer you or to consider your application. We do not sell it.</p>
+
+          <h2>The Hifi One app</h2>
+          <p>Our staff, clients, partners and vendors can use the Hifi One app for Android (and the website added to an iPhone&rsquo;s Home Screen). Only people we gave an account can sign in. The app works with:</p>
+          <ul>
+            <li><strong>Your account:</strong> your name, email address, phone number and role, which we already hold to give you the account.</li>
+            <li><strong>Your work in Hifi One:</strong> tasks, projects, approvals, requests, leave, expenses, visits and emails in the company mailboxes you belong to. This is the same information you see on the website.</li>
+            <li><strong>Location, only at one moment:</strong> when a field agent saves a business visit, or someone clocks in from outside the office, the app reads the phone&rsquo;s location once and saves it with that visit or attendance record. The app does not track you between those moments or in the background.</li>
+            <li><strong>Camera and photos, only when you choose:</strong> pictures you take or pick for a visit, task, request or receipt.</li>
+            <li><strong>Alerts:</strong> a code that lets us send notifications to your phone, deleted when you sign out.</li>
+            <li><strong>Screen sharing, only when you allow it:</strong> on a company phone, a colleague helping you can ask to see your screen; nothing is shared unless you press Allow, and you can stop at any time.</li>
+          </ul>
+          <p>To let you keep working without internet, the app keeps a copy of your recent screens and the things you did offline on your phone until they are sent; signing out removes them. Everything travels over an encrypted connection (HTTPS). The app has no advertising and no third-party tracking, and we never sell this information.</p>
 
           <h2>Facebook and Instagram accounts our clients connect</h2>
           <p>A client, or someone who manages their Facebook Page, can connect the Page and its linked Instagram professional account to Hifi One by signing in with Facebook. From Meta we then receive:</p>
@@ -37,7 +49,7 @@ export default function PrivacyPage() {
           <p>Form messages are kept while we deal with your enquiry and for our business records. Connected account details are kept while the client uses our publishing service and are deleted when the account is disconnected or on request.</p>
 
           <h2>Your choices</h2>
-          <p>You can ask us to see, correct or delete information about you. To remove a connected Facebook or Instagram account and its data, follow the steps on our <Link href="/site/data-deletion">data deletion page</Link>.</p>
+          <p>You can ask us to see, correct or delete information about you, including your Hifi One account; see the <Link href="/site/data-deletion">data deletion page</Link>. To remove a connected Facebook or Instagram account and its data, follow the steps on our <Link href="/site/data-deletion">data deletion page</Link>.</p>
 
           <h2>Contact</h2>
           <p>Write to us through the <Link href="/site/contact">contact page</Link> or call <a href={PHONE_HREF}>{PHONE}</a>.</p>

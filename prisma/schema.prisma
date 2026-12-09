@@ -4598,3 +4598,17 @@ model AppUpdate {
   @@index([organizationId, platform, runtimeVersion, isLive])
   @@index([organizationId, createdAt])
 }
+
+// One row per action the mobile app sent from its offline Outbox (mail and other JSON actions). The app gives each action its own
+// id (clientRef); a second send of the same id answers the first result instead of acting again. See src/lib/mobile-outbox.ts.
+model MobileReceipt {
+  id        String   @id @default(cuid())
+  userId    String
+  clientRef String
+  kind      String // what the action was, e.g. "mail.send"
+  resultId  String? // the record the action made, answered again to a repeat
+  createdAt DateTime @default(now())
+
+  @@unique([userId, clientRef])
+  @@index([createdAt])
+}

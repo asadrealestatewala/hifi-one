@@ -1,8 +1,12 @@
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Alert, Pressable, Text, View } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
-import { api, clearToken, loadToken, setSignedOutHandler, type Me } from "./api";
+import { ApiError, api, clearToken, loadToken, setSignedOutHandler, type Me } from "./api";
+import { cached, clearCache, lastOwner, remember, setCacheOwner } from "./cache";
+import { clearOutbox } from "./outbox";
+import { AttentionScreen, SyncBar, useSync } from "./SyncBar";
+import Mail from "./screens/Mail";
 import { ClientApprovalsScreen, ClientHomeScreen, ClientProjectsScreen, ClientRequestsScreen } from "./screens/Client";
 import Approvals from "./screens/Approvals";
 import Home, { type HomeTarget } from "./screens/Home";
@@ -21,7 +25,7 @@ import Menu from "./screens/Menu";
 import WebPage from "./screens/WebPage";
 import { markWebSignedIn, setComputerOnly, type AppMenu } from "./web";
 
-type Tab = "home" | "tasks" | "work" | "approvals" | "me" | "inbox" | "projects" | "requests" | "menu";
+type Tab = "home" | "tasks" | "work" | "approvals" | "me" | "inbox" | "projects" | "requests" | "menu" | "mail" | "attention";
 
 // Android draws apps under the status bar and the gesture bar, so every screen sits inside a safe-area view
 // (react-native's own SafeAreaView only pads on iPhone, which is why the clock covered the header before 0.4.0).
@@ -41,14 +45,26 @@ function Root() {
   // The website menu (every screen the person may open as a website page) and a page another screen asked to open
   const [menu, setMenu] = useState<AppMenu | null>(null);
   const [openPage, setOpenPage] = useState<string | null>(null);
+  const [mail, setMail] = useState<{ mailboxes: number; unread: number }>({ mailboxes: 0, unread: 0 });
+  const sync = useSync();
 
-  const heard = useCallback((m: Me) => { setMe(m.user); if (m.app) setOffered(m.app.android); setUnread(m.notifications?.unread ?? 0); setWaiting(m.approvals?.waiting ?? 0); }, []);
+  const heard = useCallback((m: Me) => { setMe(m.user); if (m.app) setOffered(m.app.android); setUnread(m.notifications?.unread ?? 0); setWaiting(m.approvals?.waiting ?? 0); if (m.mail) setMail(m.mail); }, []);
   const enter = useCallback(async () => {
     try {
-      heard(await api<Me>("me")); setState("in"); registerForPush();
-      api<AppMenu>("menu").then((m) => { setComputerOnly(m.computerOnly); setMenu(m); }).catch(() => {});
+      const m = await api<Me>("me");
+      setCacheOwner(m.user.id); remember("me", m);
+      heard(m); setState("in"); registerForPush();
+      api<AppMenu>("menu").then((x) => { setComputerOnly(x.computerOnly); setMenu(x); remember("menu", x); }).catch(() => {});
     }
-    catch { setState("out"); }
+    catch (e) {
+      // No signal: open with the last signed-in person's saved copy instead of asking to sign in again
+      const owner = e instanceof ApiError && e.status === 0 ? lastOwner() : null;
+      if (owner) setCacheOwner(owner);
+      const copy = owner ? cached<Me>("me") : null;
+      const savedMenu = owner ? cached<AppMenu>("menu") : null;
+      if (copy) { heard(copy.data); if (savedMenu) { setComputerOnly(savedMenu.data.computerOnly); setMenu(savedMenu.data); } setState("in"); }
+      else setState("out");
+    }
   }, [heard]);
 
   useEffect(() => {
@@ -58,7 +74,16 @@ function Root() {
 
   useEffect(() => onNotificationTap(() => setTab("inbox")), []);
 
-  const signOut = async () => { await unregisterPush(); await api("logout", { method: "POST" }).catch(() => {}); await clearToken(); markWebSignedIn(false); setMenu(null); setState("out"); setTab("home"); };
+  const doSignOut = async () => { await unregisterPush(); await api("logout", { method: "POST" }).catch(() => {}); await clearToken(); clearOutbox(); clearCache(); markWebSignedIn(false); setMenu(null); setState("out"); setTab("home"); };
+  // Nothing done offline is lost by surprise: signing out with unsent work asks first
+  const signOut = () => {
+    const left = sync.waiting + sync.attention.length;
+    if (!left) return void doSignOut();
+    Alert.alert("Not sent yet", `${left} thing${left === 1 ? " you did has" : "s you did have"} not reached Hifi One yet. Signing out removes ${left === 1 ? "it" : "them"} from this phone.`, [
+      { text: "Stay signed in", style: "cancel" },
+      { text: "Sign out anyway", style: "destructive", onPress: () => void doSignOut() },
+    ]);
+  };
   // A notice with a link (or any screen) opens that website page in the Menu tab
   const openWeb = useCallback((path: string) => { setOpenPage(path); setTab("menu"); }, []);
   const pageOpened = useCallback(() => setOpenPage(null), []);
@@ -95,11 +120,18 @@ function Root() {
     <SafeAreaView edges={["top", "left", "right", "bottom"]} style={{ flex: 1, backgroundColor: C.surface }}>
       <StatusBar style="dark" />
       <UpdateBanner offered={offered} />
+      <SyncBar sync={sync} onOpen={() => setTab("attention")} />
       {!client && !portal && <SupportGate />}
       {!client && !portal && (
         // Inbox lives behind the bell on every staff screen, so it does not take a tab
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 10, borderBottomWidth: 1, borderColor: C.border, backgroundColor: C.surface }}>
-          <Text style={{ fontWeight: "800", fontSize: 17, color: C.navy }}>Hifi One</Text>
+          <Text style={{ fontWeight: "800", fontSize: 17, color: C.navy, flex: 1 }}>Hifi One</Text>
+          {mail.mailboxes > 0 && (
+            <Pressable accessibilityRole="button" accessibilityLabel={mail.unread ? `Mail, ${mail.unread} unread` : "Mail"} onPress={() => setTab("mail")} hitSlop={10} style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 99, backgroundColor: tab === "mail" ? C.hover : "transparent" }}>
+              <Text style={{ fontSize: 18 }}>✉️</Text>
+              {mail.unread > 0 && <Text style={{ backgroundColor: C.primary, color: "#fff", fontSize: 12, fontWeight: "700", paddingHorizontal: 6, borderRadius: 99, overflow: "hidden" }}>{mail.unread > 99 ? "99+" : mail.unread}</Text>}
+            </Pressable>
+          )}
           <Pressable accessibilityRole="button" accessibilityLabel={unread ? `Inbox, ${unread} unread` : "Inbox"} onPress={() => setTab("inbox")} hitSlop={10} style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 99, backgroundColor: tab === "inbox" ? C.hover : "transparent" }}>
             <Text style={{ fontSize: 18 }}>🔔</Text>
             {unread > 0 && <Text style={{ backgroundColor: C.danger, color: "#fff", fontSize: 12, fontWeight: "700", paddingHorizontal: 6, borderRadius: 99, overflow: "hidden" }}>{unread > 99 ? "99+" : unread}</Text>}
@@ -117,6 +149,8 @@ function Root() {
         {tab === "work" && me && sections.length > 0 && <Work me={me} sections={sections} section={section} onSection={setSection} openApprovals={() => setTab("approvals")} />}
         {tab === "me" && me && <MeScreen me={me} onSignOut={signOut} start={meStart} />}
         {tab === "inbox" && <Inbox onUnread={setUnread} onOpen={openWeb} />}
+        {tab === "mail" && <Mail onBack={() => setTab("home")} />}
+        {tab === "attention" && <AttentionScreen sync={sync} onBack={() => setTab("home")} />}
         {tab === "menu" && <Menu open={openPage} onOpened={pageOpened} onSignOut={signOut} onMenu={setMenu} />}
       </View>
       <View accessibilityRole="tablist" style={{ flexDirection: "row", borderTopWidth: 1, borderColor: C.border, backgroundColor: C.surface }}>

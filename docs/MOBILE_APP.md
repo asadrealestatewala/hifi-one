@@ -161,6 +161,30 @@ appears in the app at once, with no release.
   own updates (pack with runtime "2").
 - Not yet: meetings and calls inside in-app pages (microphone and camera for web pages are not granted), offline for web pages.
 
+## Offline work, Mail and the sync bar (v0.9.0, runtime "2", an automatic update)
+
+- **Every phone screen reads offline:** `useLoad` keeps each screen's last answer on the phone (`mobile/src/cache.ts`, per signed-in
+  person, newest 300, wiped on sign-out) and shows it when the server cannot be reached. Without a signal the app also opens with the
+  last person's saved copy instead of asking to sign in again. Refusals (4xx) never keep showing an old copy.
+- **One Outbox:** `mobile/src/outbox.ts` holds JSON actions done offline, oldest first, each with its own `clientRef`. Sent when the
+  app returns to the front, every 30 s while something waits and when a request succeeds again. No signal, 401, 408, 429 or 5xx: stop
+  and retry later in order. Other refusals keep the server's reason under **Needs your attention** (Try again, Remove). Actions older
+  than 30 days stop retrying. Field visits keep their photo queue (`fieldQueue.ts`); `syncAll()` sends both.
+- **Server side, once only:** `oncePerClientRef` (`src/lib/mobile-outbox.ts`, table `MobileReceipt`, unique per person and clientRef)
+  answers a repeat with the first result; a refusal frees the id so a corrected action can go. Job `mobile_receipts_purge` forgets
+  receipts after 45 days.
+- **Sync bar** at the top: "Offline: N waiting to send", "Sending", "All synced", "N need your attention". Signing out with unsent
+  work asks first.
+- **Field agents:** the day (target, revisits, outcomes) comes from the saved copy offline; "Plus N saved on this phone" counts
+  visits not yet sent.
+- **Mail (staff mailbox members):** envelope button in the header with the unread count. `GET /api/mobile/v1/mail?box=&folder=`
+  (newest 50 conversations of one mailbox), `GET|POST /api/mobile/v1/mail/threads/<id>` (read, marks read; archive, unarchive,
+  unread), `POST /api/mobile/v1/mail/send` (through the Outbox, `clientRef` required). Service `src/lib/mobile-mail.ts` reuses
+  `mailboxes.ts` (membership is the only way in; send rights and hourly limit as on the website). Text only: attachments and HTML
+  stay on the website. New mail alerts are the existing mailbox notifications (push once Firebase is set up). `me` returns
+  `mail: { mailboxes, unread }`.
+- Ships as automatic update `hifi-one-update-0.9.0.zip` (runtime "2") on top of the 0.8.0 install; no native change.
+
 ## Not built yet
 receipt photos on expense claims, offline mode beyond field visits, biometric unlock, password change / forgot password in the app.
 Not verified on a device or emulator for 0.5.0 to 0.7.0: the app type-checks (`cd mobile && npx tsc --noEmit`) and the server checks pass, but these screens have not been run on a phone.
