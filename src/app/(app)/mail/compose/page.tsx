@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { MailAttachmentsField } from "@/components/MailAttachmentsField";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { myMailboxes } from "@/lib/mailboxes";
@@ -37,10 +38,7 @@ export default async function ComposeMail({ searchParams }: { searchParams: Prom
         </div>
         <div><label className="label" htmlFor="subject">Subject</label><input id="subject" name="subject" className="input" defaultValue={sp.subject ?? ""} required maxLength={200} /></div>
         <div><label className="label" htmlFor="text">Message</label><textarea id="text" name="text" rows={10} className="input" required maxLength={50_000} /></div>
-        <div><label className="label" htmlFor="attachments">Attachments (optional)</label>
-          <input id="attachments" name="attachments" type="file" multiple className="input" accept=".pdf,.png,.jpg,.jpeg,.gif,.webp,.docx,.xlsx,.csv,.txt,.mp4" />
-          <p className="mt-1 text-xs text-muted">Up to 5 files, 12 MB together. PDF, images, Word, Excel, CSV or text.</p>
-        </div>
+        <MailAttachmentsField />
         <div className="flex gap-2"><SubmitButton pendingText="Sending…">Send email</SubmitButton><Link href="/mail" className="btn-ghost">Cancel</Link></div>
       </form>
     </div>
