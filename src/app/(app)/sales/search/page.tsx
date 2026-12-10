@@ -2,6 +2,8 @@ import Link from "next/link";
 import { requirePermission } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { MARKETS, PERIODS, isMarket, searchGrowth, type SearchGrowth } from "@/lib/search-growth";
+import { searchOpportunities } from "@/lib/search-opportunities";
+import { aiCheckSummary } from "@/lib/ai-checks";
 import { Chips, Empty, Notice, PageHeader, Stat } from "@/components/ui";
 import ScreenTabs from "@/components/shell/ScreenTabs";
 
@@ -20,7 +22,9 @@ export default async function SearchGrowthPage({ searchParams }: { searchParams:
   const market = isMarket(sp.market) ? sp.market : "all";
   const profile = await db.companyProfile.findFirst({ where: { organizationId: user.organizationId, isDefault: true } });
   const today = new Date().toLocaleDateString("en-CA", { timeZone: profile?.timezone ?? "UTC" });
-  const d = await searchGrowth(db, { organizationId: user.organizationId, today, days, market });
+  const [d, opp] = await Promise.all([searchGrowth(db, { organizationId: user.organizationId, today, days, market }), searchOpportunities(db, { organizationId: user.organizationId, today })]);
+  const ai = aiCheckSummary();
+  const ideaMarkets = (market === "all" ? ["us", "uk"] : [market]) as ("us" | "uk")[];
   const href = (q: { days?: number; market?: string }) => `/sales/search?days=${q.days ?? days}&market=${q.market ?? market}`;
   const google = d.sync.find((s) => s.provider === "GOOGLE_SEARCH")!, ga = d.sync.find((s) => s.provider === "GOOGLE_ANALYTICS")!;
   const searchConnected = d.sync.some((s) => (s.provider === "GOOGLE_SEARCH" || s.provider === "BING") && s.configured && s.lastOkAt);
@@ -97,6 +101,46 @@ export default async function SearchGrowthPage({ searchParams }: { searchParams:
               <thead><tr className="text-left text-xs text-muted"><th className="px-5 py-2">First page</th><th className="py-2 pr-3 text-right">Leads</th><th className="py-2 pr-5 text-right">Google clicks</th></tr></thead>
               <tbody>{d.pages.map((p) => <tr key={p.path} className="border-t border-border"><td className="max-w-0 truncate px-5 py-2"><a className="hover:text-primary" href={`https://hifimarketing.co${p.path}`} target="_blank" rel="noopener noreferrer">{p.path}</a></td><td className="py-2 pr-3 text-right tabular-nums">{p.leads}</td><td className="py-2 pr-5 text-right tabular-nums">{searchConnected ? n(p.clicks) : "—"}</td></tr>)}</tbody>
             </table></div>
+          )}
+        </section>
+      </div>
+
+      <div className="grid gap-5 lg:grid-cols-2">
+        <section className="card !p-0" aria-labelledby="ideas-title">
+          <div className="px-5 pt-4">
+            <h2 id="ideas-title" className="font-semibold">Content ideas from Google</h2>
+            <p className="text-xs text-muted">Searches in the last 28 days ({opp.from} to {opp.to}) where the site is seen but not in the top 3. The weekly content run writes or improves pages for these and sends them as a PR.</p>
+          </div>
+          {!searchConnected ? <p className="px-5 pb-4 pt-2 text-sm text-muted">Not connected yet. Ideas appear after the first Search Console import.</p>
+            : ideaMarkets.every((m) => opp.markets[m].ideas.length === 0) ? <p className="px-5 pb-4 pt-2 text-sm text-muted">No searches in the USA or UK have been seen often enough yet (at least 10 times in 28 days).</p> : (
+              <div className="overflow-x-auto"><table className="w-full text-sm">
+                <thead><tr className="text-left text-xs text-muted"><th className="px-5 py-2">Search words</th>{market === "all" && <th className="py-2 pr-3">Country</th>}<th className="py-2 pr-3 text-right">Seen</th><th className="py-2 pr-3 text-right">Position</th><th className="py-2 pr-5">Next step</th></tr></thead>
+                <tbody>{ideaMarkets.flatMap((m) => opp.markets[m].ideas.slice(0, market === "all" ? 6 : 12).map((i) => (
+                  <tr key={`${m}${i.term}`} className="border-t border-border"><td className="px-5 py-2">{i.term}</td>{market === "all" && <td className="py-2 pr-3 text-muted">{m === "us" ? "USA" : "UK"}</td>}<td className="py-2 pr-3 text-right tabular-nums">{n(i.impressions)}</td><td className="py-2 pr-3 text-right tabular-nums">{i.position}</td><td className="py-2 pr-5 text-muted">{i.action === "strengthen" ? "Improve the page" : "New page"}</td></tr>
+                )))}</tbody>
+              </table></div>
+            )}
+          {searchConnected && ideaMarkets.some((m) => opp.markets[m].slipping.length > 0) && (
+            <div className="border-t border-border px-5 py-3 text-sm">
+              <p className="mb-1 font-medium">Pages slipping in Google</p>
+              <ul className="space-y-1">{ideaMarkets.flatMap((m) => opp.markets[m].slipping.slice(0, 5).map((s) => <li key={`${m}${s.path}`} className="flex justify-between gap-3"><span className="truncate">{s.path}{market === "all" ? ` (${m === "us" ? "USA" : "UK"})` : ""}</span><span className="whitespace-nowrap tabular-nums text-muted">{s.positionBefore} → {s.positionNow}</span></li>))}</ul>
+            </div>
+          )}
+        </section>
+
+        <section className="card space-y-3" aria-labelledby="aicheck-title">
+          <h2 id="aicheck-title" className="font-semibold">Named in AI answers</h2>
+          {!ai ? <p className="text-sm text-muted">The first monthly check runs with the next weekly content run: 20 buyer questions (10 for the USA, 10 for the UK), recording whether HIFI is named and whether a hifimarketing.co page is a source.</p> : (
+            <>
+              <ul className="space-y-2 text-sm">{ai.markets.filter((m) => ideaMarkets.includes(m.market)).map((m) => (
+                <li key={m.market}>
+                  <div className="flex items-baseline justify-between gap-2"><span>{m.market === "us" ? "USA" : "UK"} questions</span><span className="tabular-nums"><b>{m.named}</b> of {m.asked} name HIFI{m.namedBefore !== null ? ` (was ${m.namedBefore})` : ""}</span></div>
+                  <span className="mt-1 block h-2 rounded-full bg-hover" role="progressbar" aria-valuenow={m.named} aria-valuemax={m.asked} aria-label={`${m.market === "us" ? "USA" : "UK"}: named in ${m.named} of ${m.asked} answers`}><span className="block h-2 rounded-full bg-primary" style={{ width: `${m.asked ? (m.named / m.asked) * 100 : 0}%` }} /></span>
+                  <span className="text-xs text-muted">A hifimarketing.co page was a source in {m.cited}.</span>
+                </li>
+              ))}</ul>
+              <p className="text-xs text-muted">Checked on {ai.checkedOn} using {ai.method}. ChatGPT, Perplexity and Gemini are not asked directly, so treat this as a guide to how visible the site is in AI answers.</p>
+            </>
           )}
         </section>
       </div>

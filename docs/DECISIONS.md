@@ -450,3 +450,14 @@ dashboard and receives the Monday email.
 - Pages written for both markets are paired in `UK_ALTERNATES`; each pair carries hreflang en-GB, en-US and x-default (the US page),
   and `/site/uk` pairs with `/site/us`. Tests check prices, pounds only, pairs both ways and unique addresses.
 
+## 2026-12-10: Weekly search content through a private feed and PRs (search growth Phase 4)
+
+- The weekly content run is a Claude scheduled task in the cloud, not a job inside Hifi One, so page writing uses Asad's Claude plan (no
+  API key or credit in the app) and every page is reviewed in a PR before it is public.
+- The run cannot reach the database, so Hifi One serves a read-only feed (`/api/search/feed`) behind a token saved in Settings →
+  Integrations (`SEARCH_FEED_TOKEN`) and stored on the Claude side as the environment variable `HIFI_SEARCH_FEED_TOKEN`. The feed carries
+  search terms, positions and lead counts by page only. Removing the key switches it off.
+- The monthly AI answer check uses Claude with web search (ChatGPT, Perplexity and Gemini have no free API for this). Its results are
+  committed in the month's PR (`ai-check-results.ts`) rather than stored in the database, so the figure on the dashboard is a reviewed
+  record. The question list is fixed so months compare; changing it needs a note here.
+

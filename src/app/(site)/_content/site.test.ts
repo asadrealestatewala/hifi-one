@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { PLAN_GROUPS, UK_WEBSITE_PLANS, US_WEBSITE_PLANS } from "./site";
 import { SEO_PAGES, counterpart, seoHref, seoPage, ukPages, usPages } from "./seo";
 import { UK_ALTERNATES } from "./seo-data-uk";
+import { SEO_DATA_WEEKLY } from "./seo-data-weekly";
 
 describe("website plans", () => {
   it("US plans are the US$150 / 599 / 999 / 1,999 set Asad chose, all one-time", () => {
@@ -57,7 +58,7 @@ describe("website plans", () => {
 
   it("UK pages show prices in pounds only, and only the four plan prices", () => {
     const pages = ukPages("service").concat(ukPages("guide"));
-    expect(pages.length).toBe(20);
+    expect(pages.length).toBeGreaterThanOrEqual(20);
     const allowed = new Set(UK_WEBSITE_PLANS.map((p) => p.price));
     for (const p of pages) {
       const text = JSON.stringify(p);
@@ -76,6 +77,21 @@ describe("website plans", () => {
       expect(usPage?.market).toBe("us");
       expect(counterpart(usPage!)?.slug).toBe(uk);
       expect(seoHref(usPage!).split("/")[2]).toBe(seoHref(ukPage!).split("/")[2]);
+    }
+  });
+
+  it("weekly pages name their country, carry real dates and use only that country's plan prices", () => {
+    const today = new Date().toISOString().slice(0, 10);
+    for (const p of SEO_DATA_WEEKLY) {
+      expect(p.market, p.slug).not.toBeNull();
+      expect(p.published, p.slug).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(p.published! <= today, p.slug).toBe(true);
+      if (p.updated) expect(p.updated >= p.published!, p.slug).toBe(true);
+      expect(p.slug, p.slug).toMatch(p.market === "uk" ? /-uk$/ : /-usa$/);
+      const text = JSON.stringify(p);
+      const allowed = new Set((p.market === "uk" ? UK_WEBSITE_PLANS : US_WEBSITE_PLANS).map((x) => x.price));
+      for (const m of text.match(/(?:£|US\$)\d{1,3}(?:,\d{3})*/g) ?? []) expect(allowed.has(m), `${p.slug}: ${m}`).toBe(true);
+      expect(text, p.slug).not.toMatch(/AED\s?\d|PKR/);
     }
   });
 });

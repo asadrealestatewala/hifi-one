@@ -102,3 +102,6 @@ Added 2026-12-01 (iPhone home-screen app, see `docs/MOBILE_APP.md`): `GET|POST|D
 Added 2026-12-09 (one app for every login, see `docs/MOBILE_APP.md` v0.8.0): `GET /api/mobile/v1/menu` (`src/lib/app-menu.ts`), `POST /api/mobile/v1/web-session` and public `GET /api/app/web-login` (one-use hand-over of the app session to the in-app browser), public page `/on-computer`; `src/middleware.ts` shows it for computer-only pages (`src/lib/app-web.ts`) inside the app.
 
 Added 2026-12-09 (app 0.9.0 offline and Mail): `GET /api/mobile/v1/mail`, `GET|POST /api/mobile/v1/mail/threads/[id]`, `POST /api/mobile/v1/mail/send` (`src/lib/mobile-mail.ts`), table `MobileReceipt` with `src/lib/mobile-outbox.ts` (send-once for the app Outbox), job `mobile_receipts_purge`.
+
+Added 2026-12-10 (search growth Phase 4, see `docs/AUTOMATION_AND_GROWTH.md`): `GET /api/search/feed` (Bearer `SEARCH_FEED_TOKEN`, public route by design), services `search-opportunities`, `ai-checks` (+ `ai-check-results` data), website data file `(site)/_content/seo-data-weekly.ts`, playbook `.claude/skills/search-growth-weekly/SKILL.md`.
+
