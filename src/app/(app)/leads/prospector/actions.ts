@@ -13,6 +13,9 @@ import { OUTCOME_LABEL, logOutreach } from "@/lib/prospect-crm";
 import { addProspect, removeOwnProspect } from "@/lib/prospect-manual";
 import { FIELDS, detectSheet, importProspects, planImport, type Field, type ImportInput, type Mapping, type Skipped } from "@/lib/prospect-import";
 import { readWorkbook, type WorkbookSheet } from "@/lib/spreadsheet";
+import { enrichSearch } from "@/lib/prospect-enrich";
+import { InsightsError, MAX_PER_RUN, writeInsightsFor } from "@/lib/prospect-insights";
+import { SheetError, connectSheet, disconnectSheet } from "@/lib/prospect-sheet";
 import { ProspectorError, assign, claimProspect, isManager, dismiss, markReviewed, restore, runSearch, setDailyLimits } from "@/lib/prospector";
 
 const BASE = "/leads/prospector";
@@ -33,7 +36,9 @@ export async function searchProspects(formData: FormData): Promise<void> {
     });
     await audit(user, { action: "prospector.search", entity: "ProspectSearch", entityId: r.searchId, after: { found: r.found, added: r.added, requests: r.requests, costUsd: r.costUsd } });
     searchId = r.searchId;
-    ok = `Found ${r.found} businesses: ${r.added} new, ${r.duplicates} already known (prospects, leads or do-not-contact)${r.closed ? `, ${r.closed} permanently closed left out` : ""}. Cost about $${r.costUsd.toFixed(3)}.${r.partialError ? ` Stopped early: ${r.partialError}` : ""}`;
+    ok = `Found ${r.found} businesses: ${r.added} new, ${r.duplicates} already known (prospects, leads or do-not-contact)${r.closed ? `, ${r.closed} permanently closed left out` : ""}. Cost about $${r.costUsd.toFixed(3)}.${r.partialError ? ` Stopped early: ${r.partialError}` : ""}${r.added ? " Emails and AI insights are being added now; this page updates by itself." : ""}`;
+    // Websites (emails), AI insights and the Google Sheet copy run after the page has answered
+    if (r.added > 0) { const id = r.searchId; after(() => enrichSearch(db, { actor: user, searchId: id }).then(() => undefined, () => undefined)); }
   } catch (e) {
     if (e instanceof ProspectorError) return flash("error", e.message);
     throw e;
@@ -99,6 +104,44 @@ export async function checkWebsites(formData: FormData): Promise<void> {
     ok = `Website checks: ${parts.join(", ")}.${r.queued > 0 ? " Results appear here within a few minutes." : ""}`;
   } catch (e) {
     if (e instanceof Error && /access/.test(e.message)) return flash("error", e.message);
+    throw e;
+  }
+  return flash("ok", ok);
+}
+
+// Writes 3 to 5 AI points for each ticked prospect (up to one search's worth per click). Same access as the website checks.
+export async function writeProspectInsights(formData: FormData): Promise<void> {
+  const user = await requirePermission("crm.edit");
+  const ids = formData.getAll("ids").map(String).filter(Boolean).slice(0, MAX_PER_RUN);
+  if (ids.length === 0) return flash("error", "Tick at least one prospect first.");
+  let ok = "";
+  try {
+    const r = await writeInsightsFor(db, user, ids, { force: s(formData, "force") === "1" });
+    await audit(user, { action: "prospect.ai_insights", entity: "Prospect", after: { written: r.written, skipped: r.skipped, failed: r.failed, costUsd: r.costUsd, ids: ids.slice(0, 50) } });
+    const parts = [`${r.written} written`, r.skipped ? `${r.skipped} written in the last month (use Write again to repeat)` : "", r.failed ? `${r.failed} could not be written` : ""].filter(Boolean);
+    ok = `AI insights: ${parts.join(", ")}. Cost about $${r.costUsd.toFixed(2)}.${r.error ? ` ${r.error}` : ""}`;
+  } catch (e) {
+    if (e instanceof InsightsError) return flash("error", e.message);
+    throw e;
+  }
+  return flash("ok", ok);
+}
+
+// The Google Sheet that receives every new search (managers of the Prospector only)
+export async function saveProspectSheet(formData: FormData): Promise<void> {
+  const user = await requirePermission("prospector.manage");
+  if (s(formData, "op") === "remove") {
+    await disconnectSheet(db, user.organizationId);
+    await audit(user, { action: "prospector.sheet_removed", entity: "ProspectorSettings" });
+    return flash("ok", "The Google Sheet was removed. New searches are no longer copied to it.");
+  }
+  let ok = "";
+  try {
+    const r = await connectSheet(db, { organizationId: user.organizationId, link: s(formData, "sheetLink") });
+    await audit(user, { action: "prospector.sheet_saved", entity: "ProspectorSettings", after: { title: r.title, tab: r.tab } });
+    ok = `Connected to “${r.title}”. Each new search's prospects will be added to the tab “${r.tab}”.`;
+  } catch (e) {
+    if (e instanceof SheetError) return flash("error", e.message);
     throw e;
   }
   return flash("ok", ok);

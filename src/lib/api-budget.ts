@@ -16,7 +16,7 @@ export type Provider = keyof typeof PROVIDERS;
 
 // Text Search Enterprise: asking for phone, website or rating moves the request to this SKU (USD per request)
 // PageSpeed Insights is free; its calls are still written to the ledger so the daily limit is enforced
-export const SKU_PRICE_USD: Record<string, number> = { PLACES_TEXT_SEARCH_ENTERPRISE: 0.035, PSI_RUN_PAGESPEED: 0, SOCIAL_FB_PAGE_DETAILS: 0, SOCIAL_FB_PAGE_POSTS: 0 };
+export const SKU_PRICE_USD: Record<string, number> = { PLACES_TEXT_SEARCH_ENTERPRISE: 0.035, PLACES_TEXT_SEARCH_ENTERPRISE_ATMOSPHERE: 0.04, PSI_RUN_PAGESPEED: 0, SOCIAL_FB_PAGE_DETAILS: 0, SOCIAL_FB_PAGE_POSTS: 0 };
 
 // monthlyCalls is for providers sold by the number of calls (SocialAPIs credits) rather than by dollars
 export type Caps = { monthlyUsd: number; dailyCalls: number; monthlyCalls?: number };

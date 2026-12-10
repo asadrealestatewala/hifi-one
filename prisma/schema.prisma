@@ -3490,6 +3490,11 @@ model ProspectSearch {
   duplicates     Int      @default(0) // already a prospect, a lead or on the do-not-contact list
   costUsd        Decimal  @default(0) @db.Decimal(10, 4)
   error          String?
+  // Lead insights (decision 2026-12-10): after the search, websites are read (emails), Claude writes insights and the rows go to the Google Sheet
+  enrichStatus   String? // RUNNING | DONE | FAILED; null for searches made before this existed
+  enrichNote     String? // what was done or what went wrong, in plain words
+  enrichedAt     DateTime?
+  sheetSyncedAt  DateTime?
   createdAt      DateTime @default(now())
 
   prospects Prospect[]
@@ -3538,6 +3543,11 @@ model Prospect {
   lng            Decimal?  @db.Decimal(9, 6)
   lastVisitAt    DateTime?
   lastOutcome    String? // the last visit's outcome, see ProspectVisit.outcome
+  // Lead insights: the latest Google reviews (author, rating, text, when; at most 5, read with the search) and 3 to 5 points Claude wrote
+  reviews        Json?
+  insights       Json? // string[]
+  insightsAt     DateTime?
+  emailSource    String? // WEBSITE when the email was found on the business's own website; null when a person typed it
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 
@@ -3745,8 +3755,11 @@ model QuestSettings {
 }
 
 model ProspectorSettings {
-  organizationId       String @id
-  defaultDailySearches Int    @default(10)
+  organizationId       String  @id
+  defaultDailySearches Int     @default(10)
+  sheetId              String? // Google Sheet that receives every new search's prospects (shared with the service account as Editor)
+  sheetTab             String? // the tab's title, found when the link is saved
+  sheetError           String? // the last copy's problem, shown to managers until a copy works again
 }
 
 model ProspectorUserLimit {
@@ -3804,6 +3817,7 @@ model ProspectWebsiteCheck {
   tbtMs              Int?
   cls                Decimal?  @db.Decimal(6, 3)
   speedIndexMs       Int?
+  emails             String? // emails found on the home page or the contact page, comma separated, best first
 
   prospect Prospect @relation(fields: [prospectId], references: [id], onDelete: Cascade)
 

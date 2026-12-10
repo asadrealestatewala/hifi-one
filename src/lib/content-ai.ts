@@ -162,7 +162,7 @@ const planSchema = (designs: boolean) => designs ? {
 export type OnImage = { headline: string; sub: string; cta: string; label: string; layout: string };
 
 // One structured-output call to Claude. Returns the parsed JSON and an estimated cost; every error becomes a plain sentence.
-export async function askClaude<T>(p: { key: string; prompt: string; schema: object; maxTokens: number; fetchImpl?: FetchLike; timeoutMs?: number }): Promise<{ data: T; cost: number }> {
+export async function askClaude<T>(p: { key: string; prompt: string; schema: object; maxTokens: number; fetchImpl?: FetchLike; timeoutMs?: number; effort?: "low" | "medium" | "high" }): Promise<{ data: T; cost: number }> {
   const doFetch: FetchLike = p.fetchImpl ?? (fetch as unknown as FetchLike);
   let res: Awaited<ReturnType<FetchLike>>;
   try {
@@ -171,7 +171,7 @@ export async function askClaude<T>(p: { key: string; prompt: string; schema: obj
       headers: { "content-type": "application/json", "x-api-key": p.key, "anthropic-version": "2023-06-01", "anthropic-beta": "server-side-fallback-2026-07-01" },
       body: JSON.stringify({
         model: PLAN_MODEL, max_tokens: p.maxTokens, fallbacks: "default",
-        output_config: { effort: "medium", format: { type: "json_schema", schema: p.schema } },
+        output_config: { effort: p.effort ?? "medium", format: { type: "json_schema", schema: p.schema } },
         messages: [{ role: "user", content: p.prompt }],
       }),
       signal: AbortSignal.timeout(p.timeoutMs ?? 240_000),
