@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { PLAN_GROUPS, US_WEBSITE_PLANS } from "./site";
-import { SEO_PAGES, seoPage, usPages } from "./seo";
+import { PLAN_GROUPS, UK_WEBSITE_PLANS, US_WEBSITE_PLANS } from "./site";
+import { SEO_PAGES, counterpart, seoHref, seoPage, ukPages, usPages } from "./seo";
+import { UK_ALTERNATES } from "./seo-data-uk";
 
 describe("website plans", () => {
   it("US plans are the US$150 / 599 / 999 / 1,999 set Asad chose, all one-time", () => {
@@ -35,5 +36,46 @@ describe("website plans", () => {
   it("every search page has a unique address", () => {
     const keys = SEO_PAGES.map((p) => `${p.kind}/${p.slug}`);
     expect(new Set(keys).size).toBe(keys.length);
+  });
+
+  it("UK plans are the £119 / 479 / 799 / 1,599 set Asad chose, all one-time", () => {
+    expect(UK_WEBSITE_PLANS.map((p) => [p.name, p.price])).toEqual([
+      ["Starter Website", "£119"],
+      ["Business Website", "£479"],
+      ["Professional Website", "£799"],
+      ["Premium Website", "£1,599"],
+    ]);
+    expect(UK_WEBSITE_PLANS.every((p) => p.note === "One-time")).toBe(true);
+  });
+
+  it("the affordable UK page quotes every UK plan price", () => {
+    const page = seoPage("service", "affordable-website-design-uk");
+    expect(page?.market).toBe("uk");
+    const text = JSON.stringify(page);
+    for (const p of UK_WEBSITE_PLANS) expect(text).toContain(p.price);
+  });
+
+  it("UK pages show prices in pounds only, and only the four plan prices", () => {
+    const pages = ukPages("service").concat(ukPages("guide"));
+    expect(pages.length).toBe(20);
+    const allowed = new Set(UK_WEBSITE_PLANS.map((p) => p.price));
+    for (const p of pages) {
+      const text = JSON.stringify(p);
+      expect(text, p.slug).not.toMatch(/AED\s?\d|US\$|\$\d|PKR/);
+      for (const m of text.match(/£\d{1,3}(?:,\d{3})*/g) ?? []) expect(allowed.has(m), `${p.slug}: ${m}`).toBe(true);
+    }
+  });
+
+  it("every UK and US twin points at the other, so hreflang works both ways", () => {
+    expect(UK_ALTERNATES.length).toBeGreaterThan(0);
+    for (const [uk, us] of UK_ALTERNATES) {
+      const ukPage = SEO_PAGES.find((p) => p.slug === uk && p.market === "uk");
+      expect(ukPage, uk).toBeDefined();
+      const usPage = counterpart(ukPage!);
+      expect(usPage?.slug, uk).toBe(us);
+      expect(usPage?.market).toBe("us");
+      expect(counterpart(usPage!)?.slug).toBe(uk);
+      expect(seoHref(usPage!).split("/")[2]).toBe(seoHref(ukPage!).split("/")[2]);
+    }
   });
 });

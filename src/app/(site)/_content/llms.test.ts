@@ -4,7 +4,7 @@ import { INDEXNOW_KEY } from "../../../lib/indexnow";
 import { llmsTxt } from "./llms";
 import { organizationJsonLd } from "./schema";
 import { SEO_PAGES } from "./seo";
-import { OFFICES, US_WEBSITE_PLANS } from "./site";
+import { OFFICES, UK_WEBSITE_PLANS, US_WEBSITE_PLANS } from "./site";
 
 describe("AI answer engine readiness", () => {
   it("llms.txt names the company, the offices, the US plans and the key pages, with links on this site only", () => {
@@ -13,6 +13,8 @@ describe("AI answer engine readiness", () => {
     for (const o of OFFICES) expect(t).toContain(o.lines[0]);
     for (const p of US_WEBSITE_PLANS) expect(t).toContain(p.price);
     expect(t).toContain("https://hifimarketing.co/site/us");
+    for (const p of UK_WEBSITE_PLANS) expect(t).toContain(p.price);
+    expect(t).toContain("https://hifimarketing.co/site/uk");
     expect(t).toContain("Solutions");
     for (const m of t.matchAll(/\]\((https?:[^)]+)\)/g)) expect(m[1].startsWith("https://hifimarketing.co/")).toBe(true);
   });

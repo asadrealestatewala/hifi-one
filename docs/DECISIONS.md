@@ -438,3 +438,15 @@ key are integration keys (encrypted like the others; the JSON is reduced to emai
 click or are among the 300 most seen per day, to bound storage. Leads stay the source of truth for lead counts (live), using the fields Phase 1
 fills. A service without a key is shown as not connected, never as zero. Permission `search.view` (Super Admin, CEO, CMO by default) opens the
 dashboard and receives the Monday email.
+
+## 2026-12-10: UK pages in pounds (search growth Phase 3)
+
+- UK website plans, one-time, chosen by Asad: Starter £119, Business £479, Professional £799, Premium £1,599 (`UK_WEBSITE_PLANS` in
+  `(site)/_content/site.ts`). The AED and US$ plans are unchanged. SEO, social, ads and software stay "quoted to your scope" in pounds; no
+  other GBP prices and no VAT statements on the site.
+- `/site/uk` hub plus 8 UK service pages and 12 UK guides (`(site)/_content/seo-data-uk.ts`, `market: "uk"`), British English, UK office
+  address only (Milton Keynes); no market statistics, reviews or client names (the 3 UK Clients are not named until Asad agrees).
+  The UK GDPR guide says it is general information, not legal advice.
+- Pages written for both markets are paired in `UK_ALTERNATES`; each pair carries hreflang en-GB, en-US and x-default (the US page),
+  and `/site/uk` pairs with `/site/us`. Tests check prices, pounds only, pairs both ways and unique addresses.
+

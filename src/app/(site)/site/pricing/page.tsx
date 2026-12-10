@@ -14,7 +14,7 @@ export default function PricingPage() {
   return (
     <>
       <PageHero eyebrow="Transparent pricing" title="Our pricing" intro="All prices are in AED. Website packages are one-time project prices; SEO, social media and ERP are monthly. No hidden fees, no surprises.">
-        <p style={{ marginTop: 12 }}><Link href="/site/us#pricing" className="hs-link">In the US? See website plans in US dollars <Icon name="arrow" size={16} /></Link></p>
+        <p style={{ marginTop: 12, display: "flex", gap: 20, flexWrap: "wrap" }}><Link href="/site/us#pricing" className="hs-link">In the US? See website plans in US dollars <Icon name="arrow" size={16} /></Link><Link href="/site/uk#pricing" className="hs-link">In the UK? See website plans in pounds <Icon name="arrow" size={16} /></Link></p>
       </PageHero>
       <section className="hs-section">
         <div className="hs-container">

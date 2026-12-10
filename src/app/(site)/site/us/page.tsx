@@ -7,7 +7,7 @@ import { usPages } from "../../_content/seo";
 export const metadata: Metadata = {
   title: { absolute: "Software, Web and Marketing for US Businesses | HIFI" },
   description: "Software development, web development, social media, digital marketing, SEO and lead generation for US businesses, from HIFI's US office and delivery team.",
-  alternates: { canonical: "/site/us" },
+  alternates: { canonical: "/site/us", languages: { "en-US": "/site/us", "en-GB": "/site/uk", "x-default": "/site/us" } },
 };
 
 // The hub for US Clients: the US service pages first, then the guides written for them.
