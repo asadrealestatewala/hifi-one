@@ -3,6 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { SERVICES } from "../_content/site";
+import { trackLead } from "@/lib/google-tag-events";
 import { readFirstTouch } from "./FirstTouch";
 import { Icon } from "./Icon";
 
@@ -38,6 +39,7 @@ export function ContactForm() {
       const out = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; field?: string };
       if (res.ok && out.ok) {
         setStatus({ kind: "sent" });
+        trackLead("contact", data.topic);
         form.reset();
         return;
       }

@@ -409,6 +409,8 @@ Client portal and the partner and vendor areas never load it, so no private data
 `/portal` are plain links (full page load), so the tag does not carry over by client-side navigation. Only the website's CSP allows
 `*.googletagmanager.com`, `*.google-analytics.com` and `*.analytics.google.com`; the ERP keeps the strict policy. `GOOGLE_TAG_ID` changes the ID
 or switches it off ("off"); development and test builds never load it.
+A sent contact form counts as a lead in Analytics (`generate_lead`, `src/lib/google-tag-events.ts`) with the form and topic only, never what was
+typed; "Careers" messages are not leads. The CRM stays the source of truth for lead counts.
 
 ## 2026-12-10: Search and AI answer engines, and where website leads came from (search growth Phase 1)
 
