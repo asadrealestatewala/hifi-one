@@ -4612,3 +4612,63 @@ model MobileReceipt {
   @@unique([userId, clientRef])
   @@index([createdAt])
 }
+
+// ---------- Search growth: daily figures from Google Search Console, Bing Webmaster Tools and Google Analytics ----------
+// Imported once a day by the search_import job (src/lib/search-import.ts); the last 10 days are re-imported each time because Google
+// finalises its figures two to three days late. Leads themselves stay on Lead (utmSource = engine, utmMedium = channel).
+model SearchDaily {
+  organizationId String
+  engine         String // GOOGLE | BING
+  date           String // YYYY-MM-DD (the engine's own day)
+  country        String // ISO 3166 alpha-3 lower case as Google gives it ("usa", "gbr"), or "all" when the engine gives no country (Bing)
+  clicks         Int
+  impressions    Int
+  position       Float // average position, weighted by impressions
+  updatedAt      DateTime @updatedAt
+
+  @@id([organizationId, engine, date, country])
+  @@index([organizationId, date])
+}
+
+// Top search terms and pages per day (Google: per country; Bing: "all"). Only rows with at least one click, plus the most-seen ones.
+model SearchTerm {
+  organizationId String
+  engine         String // GOOGLE | BING
+  date           String
+  kind           String // QUERY | PAGE
+  term           String // the search words, or the page address
+  country        String
+  clicks         Int
+  impressions    Int
+  position       Float
+
+  @@id([organizationId, engine, date, kind, term, country])
+  @@index([organizationId, kind, date])
+}
+
+// Website visits per day from Google Analytics, by country and source / medium (google / organic, chatgpt.com / referral...)
+model VisitDaily {
+  organizationId String
+  date           String
+  country        String // country name as Analytics gives it ("United States")
+  source         String
+  medium         String
+  sessions       Int
+  users          Int
+  engaged        Int
+
+  @@id([organizationId, date, country, source, medium])
+  @@index([organizationId, date])
+}
+
+// The last import from each service, so the dashboard can say how fresh each figure is or why it is missing
+model SearchSync {
+  organizationId String
+  provider       String // GOOGLE_SEARCH | GOOGLE_ANALYTICS | BING
+  lastRunAt      DateTime
+  lastOkAt       DateTime?
+  lastError      String?
+  rows           Int      @default(0)
+
+  @@id([organizationId, provider])
+}

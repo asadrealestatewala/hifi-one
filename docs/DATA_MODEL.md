@@ -47,6 +47,10 @@ Unique per organization: `Client(name)`, `Account(code)`, `NumberSequence(key)`.
 
 `Mailbox` (address unique; kind SYSTEM with one per purpose per organization, SHARED, or PERSONAL with an owner), `MailboxMember` (user, can send; membership is the only access), `MailThread` (one conversation in one mailbox; counterpart address, optional client, contact or employee link; unread count; OPEN or ARCHIVED), `MailMessage` (IN or OUT; RFC Message-ID, In-Reply-To and References for threading; status SENT, FAILED, NOT_CONFIGURED or RECEIVED; `providerId` unique so webhook retries store nothing twice). `EmailMessage` stays the outbox log of system emails; system emails sent from a purpose mailbox also get a `MailMessage` copy.
 
+## Search growth (added 2026-12-10)
+
+`SearchDaily` (engine, day, country: clicks, impressions, position), `SearchTerm` (top search terms and pages per day), `VisitDaily` (Analytics sessions by day, country, source and medium) and `SearchSync` (last import per service and its error) are copies of outside figures, replaced for the last 10 days on each import; they never feed money or lead records. Lead source facts stay on `Lead` (`utmSource` engine, `utmMedium` channel, `landingUrl` first page, `country`).
+
 ## Not modelled yet
 
 Brands under a client, deliverables as their own entity (campaign deliverables are content items and tasks in linked projects), purchase orders separate from work orders, ad-platform metrics, saved views for arbitrary lists (smart lists exist for leads).

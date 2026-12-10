@@ -25,13 +25,15 @@ export default async function Integrations({ searchParams }: { searchParams: Pro
               <Badge tone={s.source ? "success" : "neutral"}>{s.source === "app" ? "Key saved in the app" : s.source === "server" ? "Key set on the server" : "No key"}</Badge>
             </div>
             <p className="text-sm text-muted">{info.usedFor}</p>
-            {s.source === "app" && <p className="text-xs text-muted">Saved key ends in <code>{s.hint}</code>, last changed {s.updatedAt?.toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}. A saved key is not proof that the service accepts it: the first real use tells.</p>}
+            {s.source === "app" && <p className="text-xs text-muted">{"kind" in info && info.kind === "json" ? "Saved service account" : "Saved key ends in"} <code>{s.hint}</code>, last changed {s.updatedAt?.toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}. A saved key is not proof that the service accepts it: the first real use tells.</p>}
             {s.source === "server" && <p className="text-xs text-muted">Using the key in the server settings ({info.env}). A key saved here takes priority over it.</p>}
             {s.unreadable && <Notice kind="error">The saved key can no longer be read (the server&apos;s secret changed). Enter it again.</Notice>}
             <form action={saveIntegrationKey} className="flex flex-wrap items-end gap-3">
               <input type="hidden" name="provider" value={s.provider} />
               <div className="min-w-64 flex-1"><label className="label" htmlFor={`k-${s.provider}`}>{s.source === "app" ? "Replace key" : "API key"}</label>
-                <input id={`k-${s.provider}`} name="value" type="password" autoComplete="off" spellCheck={false} required minLength={16} maxLength={400} placeholder="Paste the key" className="input font-mono" /></div>
+                {"kind" in info && info.kind === "json"
+                  ? <textarea id={`k-${s.provider}`} name="value" autoComplete="off" spellCheck={false} required rows={4} maxLength={6000} placeholder='{"type": "service_account", ...}' className="input font-mono text-xs" />
+                  : <input id={`k-${s.provider}`} name="value" type={"kind" in info && info.kind === "number" ? "text" : "password"} inputMode={"kind" in info && info.kind === "number" ? "numeric" : undefined} autoComplete="off" spellCheck={false} required minLength={"minLength" in info ? info.minLength : 16} maxLength={400} placeholder="Paste the key" className="input font-mono" />}</div>
               <SubmitButton pendingText="Saving…">{s.source === "app" ? "Replace" : "Save key"}</SubmitButton>
             </form>
             {s.source === "app" && (

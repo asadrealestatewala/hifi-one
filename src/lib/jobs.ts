@@ -19,6 +19,9 @@ import { runResaleDaily } from "./partner-resale";
 import { feedHealthAlerts } from "./solution-feed";
 import { sendAcademyWeekly } from "./partner-academy";
 import { sendWeeklyDigests } from "./weekly-digest";
+import { importSearchData } from "./search-import";
+import { sendSearchWeekly } from "./search-growth";
+import { appUrl, sendTemplateQuietly } from "./email-template-store";
 import { expireContracts, expireQuotes, generateDueInvoices } from "./sales";
 import { defaultStorage } from "./storage";
 import { type Calendar, getWorkingContext } from "./working-calendar";
@@ -118,6 +121,30 @@ export const JOBS: JobDef[] = [
       if (new Date(`${today}T00:00:00Z`).getUTCDay() !== 1) return "Sent on Mondays only";
       const r = await sendWeeklyDigests(db, { organizationId, today });
       return `Week of ${r.week}: ${r.owners} owner${r.owners === 1 ? "" : "s"} and ${r.clients} client${r.clients === 1 ? "" : "s"} sent`;
+    },
+  },
+  {
+    key: "search_import", label: "Search and visit figures", notBefore: "07:00",
+    what: "Every morning, brings in the last 10 days of Google Search Console (clicks, positions, search terms, pages), Google Analytics (visits by country and source, including AI assistants) and Bing Webmaster Tools for the Search growth dashboard. Services without a key in Settings → Integrations are skipped and shown as not connected.",
+    async run({ db, organizationId, today, now }) {
+      const r = await importSearchData(db, { organizationId, today, now });
+      const failed = r.filter((x) => x.status === "failed");
+      if (failed.length) await notifyMany(db, await usersWithPermission(db, organizationId, "integrations.manage"), { kind: "search.import_failed", title: `Search growth: ${failed.map((x) => x.provider.replace("_", " ").toLowerCase()).join(", ")} import failed`, body: failed[0].message.slice(0, 300), link: "/sales/search", dedupeKey: `search-import:${organizationId}:${today}` });
+      return r.map((x) => `${x.provider}: ${x.status === "ok" ? x.message : x.status === "not_configured" ? "not connected" : `failed (${x.message})`}`).join(" · ");
+    },
+  },
+  {
+    key: "search_weekly", label: "Weekly search growth email", notBefore: "09:00",
+    what: "Every Monday at 9:00, emails everyone who can see Search growth last week's website leads by country and source, Clients won from search, search clicks, top search terms and visits from AI answers. Once per person each week.",
+    async run({ db, organizationId, today }) {
+      if (new Date(`${today}T00:00:00Z`).getUTCDay() !== 1) return "Sent on Mondays only";
+      const link = `${appUrl()}/sales/search`;
+      const r = await sendSearchWeekly(db, { organizationId, today }, {
+        link, usersWith: (perm) => usersWithPermission(db, organizationId, perm),
+        send: (to, relatedId, vars) => sendTemplateQuietly(db, { organizationId, key: "search_weekly_owner", to, relatedType: "SearchWeekly", relatedId, buttonUrl: link, vars }),
+        notify: (ids, title, body, dedupeKey) => notifyMany(db, ids, { kind: "search.weekly", title, body, link: "/sales/search", dedupeKey }),
+      });
+      return `Week ${r.week}: ${r.sent} sent`;
     },
   },
   {

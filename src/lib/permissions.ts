@@ -55,6 +55,7 @@ export const PERMISSIONS = {
   "investments.manage": "Create investments and record capital and income",
   "reports.view": "View financial statements and aging reports",
   "dashboard.executive": "View the executive dashboard",
+  "search.view": "View search growth: website leads by country and source, Google and Bing search figures, visits from AI answers",
   "content.view": "View the content calendar",
   "content.manage": "Create, edit and move content through review",
   "content.publish": "Schedule content and confirm it was published",
@@ -127,7 +128,7 @@ type RoleDef = { key: string; name: string; permissions: PermissionKey[] | "ALL"
 // New modules add their own permissions and extend these mappings.
 export const ROLE_DEFS: RoleDef[] = [
   { key: "SUPER_ADMIN", name: "Super Admin", permissions: "ALL" },
-  { key: "CEO", name: "CEO / Director", permissions: ["dashboard.view", "settings.company.view", "bank.view", "users.view", "audit.view", "crm.view", "crm.view_all", "catalog.view", "clients.view", "finance.view", "projects.view", "projects.view_all"] },
+  { key: "CEO", name: "CEO / Director", permissions: ["search.view", "dashboard.view", "settings.company.view", "bank.view", "users.view", "audit.view", "crm.view", "crm.view_all", "catalog.view", "clients.view", "finance.view", "projects.view", "projects.view_all"] },
   { key: "MARKETING_DIRECTOR", name: "Marketing Director", permissions: ["dashboard.view", "crm.view", "crm.view_all", "catalog.view", "catalog.edit"] },
   { key: "BRANCH_MANAGER", name: "Branch Manager", permissions: ["dashboard.view", "users.view"] },
   { key: "FINANCE_MANAGER", name: "Finance Manager", permissions: ["dashboard.view", "settings.company.view", "bank.view", "bank.view_full", "bank.edit", "clients.view", "clients.edit", "finance.view", "finance.post"] },
@@ -146,7 +147,7 @@ export const ROLE_DEFS: RoleDef[] = [
   { key: "WEB_DEVELOPER", name: "Web Developer", permissions: ["dashboard.view", "projects.view", "tasks.edit"] },
   { key: "AI_ENGINEER", name: "AI Engineer", permissions: ["dashboard.view", "projects.view", "tasks.edit"] },
   { key: "INTERN", name: "Intern", permissions: ["dashboard.view", "projects.view", "tasks.edit"] },
-  { key: "CMO", name: "Chief Marketing Officer", permissions: ["dashboard.view", "dashboard.executive", "crm.view", "crm.view_all", "crm.edit", "catalog.view", "catalog.edit", "clients.view", "projects.view", "projects.view_all", "campaigns.view", "campaigns.manage", "clout.view", "clout.manage", "hr.view", "quotes.view", "contracts.view", "content.view", "content.manage", "content.publish", "leave.approve"] },
+  { key: "CMO", name: "Chief Marketing Officer", permissions: ["search.view", "dashboard.view", "dashboard.executive", "crm.view", "crm.view_all", "crm.edit", "catalog.view", "catalog.edit", "clients.view", "projects.view", "projects.view_all", "campaigns.view", "campaigns.manage", "clout.view", "clout.manage", "hr.view", "quotes.view", "contracts.view", "content.view", "content.manage", "content.publish", "leave.approve"] },
   { key: "COO", name: "Chief Operating Officer", permissions: ["dashboard.view", "dashboard.executive", "crm.view", "crm.view_all", "catalog.view", "clients.view", "projects.view", "projects.view_all", "projects.manage", "tasks.edit", "campaigns.view", "campaigns.manage", "clout.view", "jobs.run", "support.view", "support.manage", "leadsources.manage", "hr.view", "leave.approve", "attendance.view_all", "content.view", "vendors.view", "budget.view"] },
   { key: "HR_COORDINATOR", name: "HR Coordinator", permissions: ["dashboard.view", "hr.view", "hr.manage", "hr.view_sensitive", "circulars.send", "leave.approve", "attendance.view_all", "assets.custody"] },
   { key: "AI_DEVELOPER_INTERN", name: "AI Developer Intern", permissions: ["dashboard.view", "projects.view", "tasks.edit"] },

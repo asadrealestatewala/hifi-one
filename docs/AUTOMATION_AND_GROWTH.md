@@ -39,6 +39,7 @@ would send a message says "not configured" or hands the person a link to copy.
 - Leads show their source; `/leads?source=<id>` filters by it.
 - Where the visitor came from (`src/lib/search-attribution.ts`): the company website remembers the first referrer and page in the visitor's browser and sends them with the form; the lead gets the engine as `utmSource` (google, bing, chatgpt, perplexity, gemini, copilot, claude, social networks, other sites, or `direct`), the channel as `utmMedium` (organic, ai, social, referral, direct), the first page as `landingUrl`, and a country from the browser time zone when it belongs to one country. Real campaign tags win. The lead page shows "Found us via" and "First page".
 - Not checked: a real website form, CORS behaviour in browsers other than by test.
+- **Search growth** (`/sales/search`, `search.view`; `src/lib/search-growth.ts`, `src/lib/search-import.ts`): website leads live from the CRM by country (USA, UK, other) and by engine or channel; Clients won from search or AI answers with what was invoiced to them since they enquired; Google and Bing clicks, impressions, average Google position and top search terms; visits from AI assistants (Analytics source). Filters: all countries, USA, UK; 7, 28 or 90 days. The `search_import` job (07:00) replaces the last 10 days from Search Console (service account, read-only scope), the Analytics Data API (same service account plus the property ID) and Bing Webmaster Tools (API key); each service shows "Not connected" until its key is saved, and a failed import keeps the last good figures, records the reason (`SearchSync`) and tells whoever manages integrations. `search_weekly` emails everyone with `search.view` on Mondays at 09:00 (template `search_weekly_owner`, once per person per week).
 
 ## 4. Campaign performance and client reports (`src/lib/campaign-performance.ts`)
 
@@ -83,6 +84,8 @@ would send a message says "not configured" or hands the person a link to copy.
 | `TASK_CLOCK_AUTORUN` | `0` stops the one-minute task deadline alerts and review escalations (on by default; see `src/lib/task-clock.ts` and `src/lib/task-review.ts`) |
 | `JOBS_AUTORUN` | `1` starts the in-process scheduler (checks every 15 minutes) |
 | `CLAMAV_HOST`, `CLAMAV_PORT` | Turns on virus scanning of uploads |
+| `GOOGLE_SERVICE_ACCOUNT_JSON`, `GA4_PROPERTY_ID`, `BING_WEBMASTER_API_KEY` | Fallbacks for the Search growth keys normally saved in Settings → Integrations |
+| `SEARCH_CONSOLE_SITE`, `BING_SITE_URL` | The Search Console property (default `sc-domain:hifimarketing.co`) and the Bing site (default `https://hifimarketing.co/`) |
 
 ## Verified and not verified
 
