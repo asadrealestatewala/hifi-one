@@ -481,3 +481,9 @@ dashboard and receives the Monday email.
 - CSV export: `/leads/prospector/export` with the filters on screen and the list's scope rules.
 - Sending outreach emails to prospects is not part of this: it needs an unsubscribe link, send limits and a separate sending domain,
   and is proposed separately.
+
+## 2026-12-10: Employee mailboxes on Mailcow, run from HR
+
+**Decision:** every employee gets a real mailbox (firstname@ on MAIL_DOMAIN) on a Mailcow server installed on the existing VPS, created and paused by Hifi One through Mailcow's API. Chosen by the owner over Resend-only on 2026-12-10.
+**Why:** Resend counts every received email (spam included) against its quota and offers no IMAP, so phone and Outlook access is impossible and a spam flood costs money. Mailcow gives IMAP/SMTP, its own spam filter and no per-mailbox or per-email cost. The VPS had 5.8 GB free memory, Docker and outbound port 25; Mailcow runs on 127.0.0.1:8080/8443 behind the existing nginx with ClamAV and Solr off.
+**Rules:** nobody sets an employee's mail password: the mailbox is created with an unusable random password and the owner sets their own under Mailbox › Use on your phone (not stored, not audited beyond the event). Leaving never deletes mail: sign-in stops (Mailcow active 2), mail still arrives, and the line manager is given access. Without the API key the feature says "not configured" and mailboxes live in Hifi One only. System emails (invoices, resets) stay on Resend.

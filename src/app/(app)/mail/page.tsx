@@ -54,7 +54,7 @@ export default async function MailInbox({ searchParams }: { searchParams: Promis
   return (
     <div className="space-y-5">
       <PageHeader title="Mailbox" subtitle="Conversations in the mailboxes you have been given. Replies go out from the mailbox's own address."
-        actions={sendable ? <NewButton href={`/mail/compose${box ? `?box=${box.id}` : ""}`}>Compose</NewButton> : undefined} />
+        actions={<>{boxes.some((b) => b.kind === "PERSONAL" && b.ownerId === user.id && b.serverStatus === "ACTIVE") && <Link className="btn-ghost" href="/mail/phone">Use on your phone</Link>}{sendable && <NewButton href={`/mail/compose${box ? `?box=${box.id}` : ""}`}>Compose</NewButton>}</>} />
       {sp.ok && <Notice kind="ok">{sp.ok}</Notice>}
       {sp.error && <Notice kind="error">{sp.error}</Notice>}
       {!canSend() && <Notice kind="error">Email is not connected yet, so nothing can be sent. An administrator sets it up under Settings › Email.</Notice>}

@@ -5,7 +5,9 @@ import { mailConfig } from "@/lib/mailer";
 import { STANDARD_MAILBOXES, mailDomain, receivingConfig, staffMailDomain } from "@/lib/mailboxes";
 import { baseUrl } from "@/lib/meeting-cookie";
 import { Badge, Empty, Notice, PageHeader, SubmitButton } from "@/components/ui";
-import { createMailboxAction, setupStandardAction } from "./actions";
+import { isConfigured } from "@/lib/integration-keys";
+import { mailAppSettings } from "@/lib/mailcow";
+import { createMailboxAction, provisionAllAction, setupStandardAction } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -29,6 +31,9 @@ export default async function MailboxSettings({ searchParams }: { searchParams: 
   const domain = mailDomain();
   const staffDomain = staffMailDomain();
   const webhook = `${await baseUrl()}/api/mail/inbound`;
+  const serverReady = await isConfigured(db, org, "MAILCOW");
+  const app = mailAppSettings();
+  const noCompanyBox = staff.filter((u) => !boxes.some((b) => b.kind === "PERSONAL" && b.ownerId === u.id && b.address.endsWith(`@${domain}`)));
   return (
     <div className="space-y-5 max-w-5xl">
       <PageHeader back={{ href: "/settings", label: "Settings" }} title="Mailboxes" subtitle={<>Company addresses on {domain}. Each person reads and sends with their own Hifi One sign-in; nobody, administrators included, can open a mailbox they are not a member of.</>} />
@@ -38,6 +43,7 @@ export default async function MailboxSettings({ searchParams }: { searchParams: 
       <section className="card space-y-2 text-sm">
         <h2 className="font-semibold">Connection</h2>
         <p>Sending: <strong className={send.transportReady ? "text-green-700" : "text-amber-600"}>{send.provider === "RESEND_API" ? "Resend API key set" : send.provider === "SMTP" ? `SMTP (${send.host})` : "Not connected"}</strong>{send.transportReady && <span className="text-muted"> · test it under <Link className="underline" href="/settings/email">Settings › Email</Link></span>}</p>
+        <p>Company mail server: <strong className={serverReady ? "text-green-700" : "text-amber-600"}>{serverReady ? `API key set (${app.host}); each mailbox shows whether the server accepted it` : "Not configured"}</strong>{!serverReady && <span className="text-muted"> · add the Mailcow API key in <Link className="underline" href="/settings/integrations">Settings › Integrations</Link> for phone and Outlook access</span>}</p>
         <p>Receiving: <strong className={recv.configured ? "text-green-700" : "text-amber-600"}>{recv.configured ? "Webhook secret and API key set (not proven until an email arrives)" : "Not connected"}</strong></p>
         {!recv.configured && (
           <div className="text-muted space-y-1">
@@ -67,12 +73,19 @@ export default async function MailboxSettings({ searchParams }: { searchParams: 
                 <td className="pr-4">{b.kind === "SYSTEM" ? <Badge tone="primary">{b.purpose?.toLowerCase()}</Badge> : <Badge>{b.kind.toLowerCase()}</Badge>}</td>
                 <td className="pr-4">{b.ownerId ? owners.get(b.ownerId) ?? "Former employee" : <span className="text-muted">Company</span>}</td>
                 <td className="pr-4">{b._count.members}</td>
-                <td className="pr-4">{b.active ? <Badge tone="success">active</Badge> : <Badge>off</Badge>}</td>
+                <td className="pr-4">{b.active ? <Badge tone="success">active</Badge> : <Badge>off</Badge>} {b.serverStatus === "ACTIVE" ? <Badge tone="success">phone</Badge> : b.serverStatus === "RECEIVE_ONLY" ? <Badge>receiving only</Badge> : b.serverStatus === "ERROR" ? <Badge tone="warning">server error</Badge> : null}</td>
               </tr>
             ))}</tbody>
           </table>
         )}
       </section>
+
+      {noCompanyBox.length > 0 && (
+        <section className="card flex flex-wrap items-center justify-between gap-3 text-sm">
+          <div><h2 className="font-semibold">Company address for every employee</h2><p className="text-muted">{noCompanyBox.length} active {noCompanyBox.length === 1 ? "employee has" : "employees have"} no address on {domain}. Creates firstname@{domain} (or firstname.lastname@ when taken) with a signature from their HR record{serverReady ? ", on the mail server too" : ""}. New employees get one automatically when HR adds them.</p></div>
+          <form action={provisionAllAction}><SubmitButton pendingText="Creating…">Create {noCompanyBox.length} {noCompanyBox.length === 1 ? "mailbox" : "mailboxes"}</SubmitButton></form>
+        </section>
+      )}
 
       <section className="card space-y-3 text-sm">
         <h2 className="font-semibold">Shared team mailbox</h2>

@@ -33,7 +33,7 @@ const PUBLIC = new Set(["onboarding/[token]/page.tsx", "unsubscribe/[token]/page
 // Pages that hold no data of their own: they list what the reader may already open, each row behind its own
 // permission, and the screen they link to checks again. `(app)/settings/page.tsx` shows only the setup screens the
 // person may open and sends them to /forbidden when that is none.
-const OWN_DATA_PAGES = new Set(["(app)/account/password/page.tsx", "(app)/account/security/page.tsx", "(app)/notifications/page.tsx", "(app)/approvals/page.tsx", "(app)/settings/page.tsx", "(app)/me/page.tsx", "(app)/me/profile/page.tsx", "(app)/me/help/page.tsx", "(app)/me/circulars/page.tsx", "(app)/me/tasks/page.tsx", "(app)/payslips/[id]/page.tsx", "(app)/expenses/[id]/page.tsx", "(app)/mail/page.tsx", "(app)/mail/[id]/page.tsx", "(app)/mail/compose/page.tsx"]);
+const OWN_DATA_PAGES = new Set(["(app)/account/password/page.tsx", "(app)/account/security/page.tsx", "(app)/notifications/page.tsx", "(app)/approvals/page.tsx", "(app)/settings/page.tsx", "(app)/me/page.tsx", "(app)/me/profile/page.tsx", "(app)/me/help/page.tsx", "(app)/me/circulars/page.tsx", "(app)/me/tasks/page.tsx", "(app)/payslips/[id]/page.tsx", "(app)/expenses/[id]/page.tsx", "(app)/mail/page.tsx", "(app)/mail/[id]/page.tsx", "(app)/mail/compose/page.tsx", "(app)/mail/phone/page.tsx"]);
 
 describe("every protected page checks the caller", () => {
   const pages = files.filter((f) => f.endsWith("/page.tsx"));

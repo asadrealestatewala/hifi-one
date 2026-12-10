@@ -2985,6 +2985,10 @@ model Mailbox {
   ownerId        String? // PERSONAL: the employee it belongs to
   signature      String?
   active         Boolean  @default(true)
+  // Real mailbox on the company mail server (Mailcow), for phone and Outlook access. Empty: Hifi One only.
+  serverStatus   String? // ACTIVE | RECEIVE_ONLY (person left: no sign-in, mail still arrives) | ERROR
+  serverError    String?
+  serverSyncedAt DateTime?
   createdById    String?
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
