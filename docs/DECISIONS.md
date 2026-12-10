@@ -428,3 +428,13 @@ https://claude.ai/artifact/JPfovN7Ymt1qTCTLYS2HKv, approved by the owner. Phase 
   button tags (`utm_source=website`) do not describe arrival, so the first referrer does, and the page is kept as the campaign; country is
   what the visitor typed, otherwise only time zones that belong to one country (no IP lookup). The privacy page says so. Lead pages show
   "Found us via", "Page or campaign" and "First page".
+
+## 2026-12-10: Search growth dashboard (search growth Phase 2)
+
+Search Console and the Analytics Data API are read with one Google service account (JWT signed with Node's crypto, scopes
+`webmasters.readonly` and `analytics.readonly`; no Google client library added). Its JSON key, the GA4 property ID and the Bing Webmaster
+key are integration keys (encrypted like the others; the JSON is reduced to email and private key before sealing). Figures are copied into
+`SearchDaily`, `SearchTerm` and `VisitDaily` once a day, replacing the last 10 days because Google finalises late; terms are kept when they got a
+click or are among the 300 most seen per day, to bound storage. Leads stay the source of truth for lead counts (live), using the fields Phase 1
+fills. A service without a key is shown as not connected, never as zero. Permission `search.view` (Super Admin, CEO, CMO by default) opens the
+dashboard and receives the Monday email.

@@ -81,6 +81,7 @@ export const SCREEN_GROUPS: ScreenGroup[] = [
   { id: "crm-reports", label: "Sales reports", tabs: [
     { href: "/sales/activity", label: "Activity", permission: "crm.view" },
     { href: "/sales/leads-report", label: "Leads report", permission: "crm.view" },
+    { href: "/sales/search", label: "Search growth", permission: "search.view" },
   ] },
   { id: "admin-people", label: "Users & roles", tabs: [
     { href: "/users", label: "Users", permission: "users.view" },

@@ -699,6 +699,20 @@ export const SYSTEM_TEMPLATES: TemplateDef[] = [
     },
   },
   {
+    key: "search_weekly_owner", name: "Search growth: weekly summary", audience: "Staff",
+    description: "Sent every Monday at 9:00 to everyone who can see Search growth: last week's website leads by country and source, Clients won from search, Google and Bing clicks, top search terms and visits from AI answers.",
+    variables: { first_name: "Asad", company_name: "Hifi Marketing and Technologies", week: "2026-12-07 to 2026-12-13", leads: "6 (+50% on the week before)", leads_count: "6", leads_us: "2", leads_uk: "3", leads_sources: "Google 3, ChatGPT 1, Direct 2", won: "1, invoiced USD 599", search_clicks: "84 (+20% on the week before)", top_terms: "web design agency uk; affordable website design", ai_visits: "ChatGPT 12, Perplexity 3", link: "https://hifimarketing.co/sales/search" },
+    blocks: { label: "Search growth last week", details: [["Week", "{{week}}"], ["Website leads", "{{leads}}"], ["From the USA", "{{leads_us}}"], ["From the UK", "{{leads_uk}}"], ["Where they came from", "{{leads_sources}}"], ["Won from search", "{{won}}"], ["Search clicks (Google and Bing)", "{{search_clicks}}"], ["Top search terms", "{{top_terms}}"], ["Visits from AI answers", "{{ai_visits}}"]] },
+    buttonUrlVar: "link",
+    defaults: {
+      subject: "Website leads last week: {{leads_count}} (USA {{leads_us}}, UK {{leads_uk}})",
+      preheader: "Leads, search clicks and AI answer visits for last week.",
+      heading: "Search growth last week",
+      body: "Hi {{first_name}},\n\nHere is how the website did last week: the leads it brought in and where they came from, Clients won from search, and how often people found us on Google, Bing and AI assistants. Search figures arrive two to three days late, so the last days of the week may still grow.",
+      buttonLabel: "Open Search growth",
+    },
+  },
+  {
     key: "project_weekly_owner", name: "Projects: weekly owner summary", audience: "Staff",
     description: "Sent every Monday at 9:00 to the owners (Executive dashboard and View all projects): how every active project stands and what moved last week, so nobody has to ask the team.",
     variables: { first_name: "Asad", company_name: "Hifi Marketing and Technologies", week: "9 to 15 Nov 2026", active: "12", at_risk_count: "1", at_risk: "HB Elan social (3 tasks overdue)", watch: "Food Ventures ads (No update for 15 days)", on_track: "9", finished: "47 tasks", overdue: "6 tasks", requests: "2 waiting", approvals: "3 waiting on clients", link: "https://hifimarketing.co/projects?status=ATTENTION" },

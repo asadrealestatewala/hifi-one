@@ -14,6 +14,9 @@ export const INTEGRATIONS = {
   GEMINI: { label: "Google Gemini (images)", env: "GEMINI_API_KEY", usedFor: "Content calendar: the “Make image with AI” button on a post, using Google's image model. Create the key in Google AI Studio; each image costs about 4 to 5 cents.", stage: "In use" },
   META_APP_ID: { label: "Meta app ID (Facebook and Instagram publishing)", env: "META_APP_ID", usedFor: "Content calendar: posting approved content to clients' Facebook Pages and Instagram accounts. The number shown at the top of your app in developers.facebook.com.", stage: "In use", minLength: 5 },
   META_APP_SECRET: { label: "Meta app secret", env: "META_APP_SECRET", usedFor: "Goes with the Meta app ID: App settings → Basic → App secret in developers.facebook.com.", stage: "In use" },
+  GOOGLE_SERVICE_ACCOUNT: { label: "Google service account (Search Console and Analytics, read-only)", env: "GOOGLE_SERVICE_ACCOUNT_JSON", usedFor: "Search growth dashboard: daily clicks, positions and search terms from Search Console, and visits by country and source from Google Analytics. Paste the whole JSON key file of a service account that was added as a read-only user in Search Console and as a Viewer in Analytics.", stage: "In use", kind: "json" },
+  GA4_PROPERTY_ID: { label: "Google Analytics property ID", env: "GA4_PROPERTY_ID", usedFor: "Search growth dashboard: which Analytics property to read. The number under Admin → Property details (for example 512345678), not the G- or GTM- tag ID.", stage: "In use", minLength: 6, kind: "number" },
+  BING_WEBMASTER: { label: "Bing Webmaster Tools API key", env: "BING_WEBMASTER_API_KEY", usedFor: "Search growth dashboard: daily Bing clicks, impressions and search terms (Bing also feeds ChatGPT search and Copilot). In Bing Webmaster Tools: Settings (gear) → API access → API key.", stage: "In use" },
   SOCIALAPIS: { label: "SocialAPIs", env: "SOCIALAPIS_API_KEY", usedFor: "Prospector: Facebook followers and last post date (stage 3). The free plan allows 200 requests a month; each business uses 2.", stage: "In use" },
 } as const;
 export type IntegrationProvider = keyof typeof INTEGRATIONS;
@@ -47,11 +50,27 @@ export function cleanKey(raw: string, min = 16): string {
   return v;
 }
 
+// A Google service account key file: JSON with the account's email and private key. Only those parts are kept.
+export function cleanServiceAccount(raw: string): string {
+  let j: { type?: unknown; client_email?: unknown; private_key?: unknown; private_key_id?: unknown };
+  try { j = JSON.parse(raw.trim()); } catch { throw new IntegrationKeyError("Paste the whole JSON key file (it starts with { and ends with })."); }
+  if (j.type !== "service_account" || typeof j.client_email !== "string" || !/^[^@\s]+@[^@\s]+\.iam\.gserviceaccount\.com$/.test(j.client_email)) throw new IntegrationKeyError("That is not a service account key file. In Google Cloud: IAM → Service accounts → Keys → Add key → JSON.");
+  if (typeof j.private_key !== "string" || !j.private_key.includes("BEGIN PRIVATE KEY")) throw new IntegrationKeyError("The key file has no private key. Download a new JSON key and paste all of it.");
+  return JSON.stringify({ type: "service_account", client_email: j.client_email, private_key: j.private_key, private_key_id: typeof j.private_key_id === "string" ? j.private_key_id : "" });
+}
+
+function cleanValue(provider: IntegrationProvider, raw: string): { value: string; hint: string } {
+  const cfg = INTEGRATIONS[provider];
+  const kind = "kind" in cfg ? cfg.kind : "key";
+  if (kind === "json") { const value = cleanServiceAccount(raw); return { value, hint: (JSON.parse(value) as { client_email: string }).client_email.split("@")[0].slice(-12) }; }
+  if (kind === "number") { const v = raw.trim(); if (!/^\d{6,15}$/.test(v)) throw new IntegrationKeyError("Enter the property ID: only digits, for example 512345678 (not the G- or GTM- tag)."); return { value: v, hint: v.slice(-4) }; }
+  const value = cleanKey(raw, "minLength" in cfg ? cfg.minLength : 16);
+  return { value, hint: value.slice(-4) };
+}
+
 export async function setKey(db: Db, p: { organizationId: string; provider: IntegrationProvider; value: string; userId: string; secret?: string }) {
-  const cfg = INTEGRATIONS[p.provider];
-  const value = cleanKey(p.value, "minLength" in cfg ? cfg.minLength : 16);
+  const { value, hint } = cleanValue(p.provider, p.value);
   const valueEnc = seal(value, p.secret ?? appSecret());
-  const hint = value.slice(-4);
   await db.integrationKey.upsert({
     where: { organizationId_provider: { organizationId: p.organizationId, provider: p.provider } },
     update: { valueEnc, hint, updatedById: p.userId }, create: { organizationId: p.organizationId, provider: p.provider, valueEnc, hint, updatedById: p.userId },
