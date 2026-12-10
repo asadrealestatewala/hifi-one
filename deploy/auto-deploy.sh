@@ -155,6 +155,8 @@ main() {
   rm -f "$fail_file" "$count_file"
   echo "$(ts) OK ${new_sha:0:7}" > "$result_file"
   log "==== Deployed ${new_sha:0:7} ===="
+  # Tell Bing and the other IndexNow engines about new or changed public pages (never fails the deploy)
+  timeout 180 node scripts/indexnow.mjs 2>&1 | while read -r l; do log "$l"; done || true
   return 0
 }
 

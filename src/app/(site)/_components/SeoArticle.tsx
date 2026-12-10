@@ -1,8 +1,11 @@
 import Link from "next/link";
 import { COMPANY, SITE_URL } from "../_content/site";
 import { guidesFor, SEO_PUBLISHED, seoHref, solutionPage, SOLUTION_NAMES, usPages, type SeoPage } from "../_content/seo";
+import { ORG_REF } from "../_content/schema";
 import { CtaBand, PageHero } from "./Blocks";
 import { Icon } from "./Icon";
+
+const UPDATED = new Date(`${SEO_PUBLISHED}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
 const SECTION = { solution: { label: "Solutions", href: "/site/solutions" }, service: { label: "Services", href: "/site/services" }, guide: { label: "Guides", href: "/site/guides" } } as const;
 
@@ -24,7 +27,7 @@ export function seoMetadata(p: SeoPage) {
 
 function jsonLd(p: SeoPage) {
   const url = `${SITE_URL}${seoHref(p)}`;
-  const org = { "@type": "Organization", name: COMPANY, url: SITE_URL };
+  const org = ORG_REF;
   const main =
     p.kind === "solution"
       ? { "@type": "SoftwareApplication", name: SOLUTION_NAMES[p.solution ?? ""] ?? p.h1, applicationCategory: "BusinessApplication", operatingSystem: "Web", description: p.metaDescription, url, provider: org }
@@ -55,6 +58,7 @@ export function SeoArticle({ page: p }: { page: SeoPage }) {
           <Link href={contact} className="hs-btn">{p.kind === "solution" ? "Book a demo" : "Talk to our team"} <Icon name="arrow" size={16} /></Link>
           {solution && <Link href={seoHref(solution)} className="hs-btn hs-btn-ghost">See {SOLUTION_NAMES[p.solution ?? ""]}</Link>}
         </div>
+        <p className="hs-muted" style={{ marginTop: 16, fontSize: 14 }}>By the {COMPANY} team · Updated <time dateTime={SEO_PUBLISHED}>{UPDATED}</time></p>
       </PageHero>
       <section className="hs-section">
         <article className="hs-container hs-article">

@@ -51,6 +51,13 @@ describe("the website contact form", () => {
     expect(await db.lead.count({ where: { organizationId: { not: org } } })).toBe(0);
   });
 
+  it("records which engine and first page brought the visitor, and their country from the time zone", async () => {
+    await submitContact(db, { name: "Jane Doe", email: "jane@uk.test", message: "Quote for a website please", page_url: "https://hifimarketing.co/site/contact?utm_source=website&utm_medium=service&utm_campaign=seo-services", utm_source: "website", utm_medium: "service", utm_campaign: "seo-services", first_referrer: "https://www.perplexity.ai/search/x", first_landing_url: "https://hifimarketing.co/site/services/seo-services", timezone: "Europe/London" });
+    const lead = await db.lead.findFirstOrThrow({ where: { organizationId: org, email: "jane@uk.test" }, include: { activities: true } });
+    expect(lead).toMatchObject({ utmSource: "perplexity", utmMedium: "ai", utmCampaign: "seo-services", landingUrl: "https://hifimarketing.co/site/services/seo-services", country: "United Kingdom", timezone: "Europe/London" });
+    expect(lead.activities[0].body).toContain("Found us through Perplexity (AI answer). First page: /site/services/seo-services.");
+  });
+
   it("adds a second message from the same person to their open lead", async () => {
     await submitContact(db, { name: "Omar Farooq", email: "OMAR@biz.test", message: "Any update on our quote?" });
     expect(await db.lead.count({ where: { organizationId: org, email: "omar@biz.test" } })).toBe(1);

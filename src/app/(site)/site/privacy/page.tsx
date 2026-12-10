@@ -20,6 +20,7 @@ export default function PrivacyPage() {
 
           <h2>What we collect on this website</h2>
           <p>When you send the contact, quote, partner or job application forms, we receive what you type in them (such as your name, email address, phone number, company and message) and any file you attach. We use it only to answer you or to consider your application. We do not sell it.</p>
+          <p>To know which search engine, AI assistant or website led you to us, your browser remembers the name of the site that sent you (not the page, so not what you searched for) and the first page you opened here, for up to 90 days. It stays in your browser and is sent to us only together with a form you choose to submit, along with your device&rsquo;s time zone so we can reply at a sensible hour. You can clear it at any time by clearing this site&rsquo;s data in your browser.</p>
 
           <h2>The Hifi One app</h2>
           <p>Our staff, clients, partners and vendors can use the Hifi One app for Android (and the website added to an iPhone&rsquo;s Home Screen). Only people we gave an account can sign in. The app works with:</p>

@@ -14,6 +14,7 @@ import { enrollAction, stopEnrollmentAction } from "../follow-ups/actions";
 import StageSelect from "./StageSelect";
 import FieldVisitsPanel from "./FieldVisitsPanel";
 import { STOP_REASONS } from "@/lib/followups";
+import { describeSource } from "@/lib/search-attribution";
 
 export const dynamic = "force-dynamic";
 
@@ -45,6 +46,11 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
   const rows: [string, React.ReactNode][] = [
     ["Company", lead.company], ["Email", lead.email], ["Phone", lead.phone], ["Preferred contact", lead.preferredContact?.toLowerCase()],
     ["Location", [lead.city, lead.country].filter(Boolean).join(", ") || null], ["Time zone", lead.timezone], ["Owner", owner?.name], ["Campaign", campaign?.name], ["Source", lead.source],
+    // Website and form leads: how the visitor found us (search, AI answer, social) and the first page they saw
+    ...(lead.leadSourceId || lead.utmSource || lead.landingUrl ? ([
+      ["Found us via", describeSource(lead.utmSource, lead.utmMedium)], ["Page or campaign", lead.utmCampaign],
+      ["First page", lead.landingUrl ? <a key="lp" className="break-all text-primary hover:underline" href={lead.landingUrl} target="_blank" rel="noopener noreferrer">{lead.landingUrl.replace(/^https?:\/\/[^/]+/, "") || "/"}</a> : null],
+    ] as [string, React.ReactNode][]) : []),
     ["Website", lead.website ? <a key="w" className="break-all text-primary hover:underline" href={lead.website} target="_blank" rel="noopener noreferrer">{lead.website}</a> : null],
     ["Google Maps", lead.mapsUrl ? <a key="m" className="text-primary hover:underline" href={lead.mapsUrl} target="_blank" rel="noopener noreferrer">Open in Google Maps</a> : null],
     ["Remarks", lead.notes ? <span key="r" className="whitespace-pre-line break-words">{lead.notes}</span> : null],
