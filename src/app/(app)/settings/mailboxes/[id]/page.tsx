@@ -3,7 +3,10 @@ import { notFound } from "next/navigation";
 import { requirePermission } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { Badge, ConfirmButton, Notice, PageHeader, SubmitButton } from "@/components/ui";
-import { memberAction, updateMailboxAction } from "../actions";
+import { mailDomain } from "@/lib/mailboxes";
+import { mailAppSettings } from "@/lib/mailcow";
+import { isConfigured } from "@/lib/integration-keys";
+import { memberAction, serverMailboxAction, updateMailboxAction } from "../actions";
 
 export const dynamic = "force-dynamic";
 
@@ -26,6 +29,9 @@ export default async function MailboxAdmin({ params, searchParams }: { params: P
   const names = new Map(staff.map((u) => [u.id, u.name]));
   const memberIds = new Set(mb.members.map((m) => m.userId));
   const candidates = staff.filter((u) => !memberIds.has(u.id));
+  const serverReady = await isConfigured(db, user.organizationId, "MAILCOW");
+  const onCompanyDomain = mb.address.endsWith(`@${mailDomain()}`);
+  const app = mailAppSettings();
   return (
     <div className="space-y-5 max-w-3xl">
       <div className="text-sm"><Link href="/settings/mailboxes" className="text-muted hover:underline">← Mailboxes</Link></div>
@@ -41,6 +47,21 @@ export default async function MailboxAdmin({ params, searchParams }: { params: P
         <div><label className="label" htmlFor="signature">Signature (added to emails sent from the mailbox screen)</label><textarea id="signature" name="signature" rows={3} className="input" defaultValue={mb.signature ?? ""} maxLength={1000} /></div>
         <SubmitButton>Save</SubmitButton>
       </form>
+
+      <section className="card space-y-2 text-sm">
+        <h2 className="font-semibold">Company mail server</h2>
+        {!onCompanyDomain ? <p className="text-muted">Only addresses on {mailDomain()} can be on the mail server. This mailbox works in Hifi One only.</p>
+          : !serverReady ? <p className="text-muted">Not configured. Add the mail server&apos;s API key in <Link className="underline" href="/settings/integrations">Settings › Integrations</Link> to give this mailbox phone and Outlook access.</p>
+          : mb.serverStatus === "ACTIVE" ? <p><Badge tone="success">on the server</Badge> <span className="text-muted">The owner sets their own password under Mailbox › Use on your phone, then signs in at {app.host}.</span></p>
+          : mb.serverStatus === "RECEIVE_ONLY" ? <p><Badge>receiving only</Badge> <span className="text-muted">The person has left or is inactive: nobody can sign in to it on the server; mail still arrives and members read it here.</span></p>
+          : (
+            <form action={serverMailboxAction} className="flex flex-wrap items-center justify-between gap-3">
+              <input type="hidden" name="id" value={mb.id} />
+              <p className="text-muted">{mb.serverStatus === "ERROR" ? <>The mail server refused it: {mb.serverError}</> : "This mailbox is in Hifi One only."}</p>
+              <SubmitButton className="btn-ghost" pendingText="Working…">{mb.serverStatus === "ERROR" ? "Try again" : "Put on the mail server"}</SubmitButton>
+            </form>
+          )}
+      </section>
 
       <section className="card space-y-3">
         <h2 className="font-semibold">Members</h2>

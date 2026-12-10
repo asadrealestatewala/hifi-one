@@ -5,6 +5,7 @@ import { audit, requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { MailError } from "@/lib/mailer";
 import { markThread, sendFromMailbox, threadFor } from "@/lib/mailboxes";
+import { setMailAppPassword } from "@/lib/staff-mail";
 
 const s = (f: FormData, k: string) => String(f.get(k) ?? "");
 const withMsg = (to: string, kind: "ok" | "error", msg: string) => `${to}${to.includes("?") ? "&" : "?"}${kind}=${encodeURIComponent(msg)}`;
@@ -39,4 +40,18 @@ export async function markThreadAction(formData: FormData): Promise<void> {
   if (!t) redirect("/mail");
   await markThread(db, user, id, op as "read" | "unread" | "archive" | "unarchive");
   redirect(op === "archive" || op === "unread" ? `/mail?box=${t.mailboxId}` : `/mail/${id}`);
+}
+
+// The owner of a mailbox chooses the password their phone or Outlook uses. Never stored in Hifi One and never audited.
+export async function mailAppPasswordAction(formData: FormData): Promise<void> {
+  const user = await requireUser();
+  let dest = withMsg("/mail/phone", "ok", "Password set. Use it in your phone or Outlook now.");
+  try {
+    const mb = await setMailAppPassword(db, { user, mailboxId: s(formData, "mailboxId"), password: s(formData, "password"), confirm: s(formData, "confirm") });
+    await audit(user, { action: "mailbox.app_password", entity: "Mailbox", entityId: mb.id });
+  } catch (e) {
+    if (!(e instanceof MailError)) throw e;
+    dest = withMsg("/mail/phone", "error", e.message);
+  }
+  redirect(dest);
 }

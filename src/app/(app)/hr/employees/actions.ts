@@ -3,14 +3,16 @@
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { audit, requirePermission, toActor } from "@/lib/auth";
+import { audit, requirePermission, toActor, type SessionUser } from "@/lib/auth";
 import { AccountError, createResetLink } from "@/lib/accounts";
 import { db } from "@/lib/db";
 import { onboardingNotice, startOnboarding } from "@/lib/onboarding";
 import { handOverWork } from "@/lib/offboarding";
+import { MailError } from "@/lib/mailer";
+import { followStaffStatus, provisionStaffMailbox } from "@/lib/staff-mail";
 import { StaffError, createStaff, ensureStaffProfile, markVerified, setStaffArchived, setStaffStatus, updateStaff, type StaffInput, type StaffStatus } from "@/lib/staff";
 
-export type StaffFormState = { error?: string; sameName?: boolean; values?: Record<string, string>; roleKeys?: string[]; n?: number; created?: { id: string; name: string; employeeNo: string; link?: string; onboarding?: string }; saved?: boolean };
+export type StaffFormState = { error?: string; sameName?: boolean; values?: Record<string, string>; roleKeys?: string[]; n?: number; created?: { id: string; name: string; employeeNo: string; link?: string; onboarding?: string; mailbox?: string }; saved?: boolean };
 export type LinkState = { link?: string; error?: string };
 
 async function origin() {
@@ -50,8 +52,9 @@ export async function createStaffAction(prev: StaffFormState, formData: FormData
     // The account cannot sign in until the person verifies their email with the emailed code and an approver accepts it
     const ob = await startOnboarding(db, { organizationId: user.organizationId, userId: created.id, requestedById: user.id });
     await audit(user, { action: "onboarding.start", entity: "User", entityId: created.id, after: { status: ob.request.status, codeEmail: ob.codeEmail } });
+    const mailbox = await staffMailboxFor(user, created.id);
     revalidatePath("/hr/employees");
-    return { created: { id: profile.id, name: created.name, employeeNo: profile.employeeNo, link, onboarding: onboardingNotice(ob) } };
+    return { created: { id: profile.id, name: created.name, employeeNo: profile.employeeNo, link, onboarding: onboardingNotice(ob), mailbox } };
   } catch (e) {
     if (e instanceof StaffError) return { error: e.message, sameName: e.message.includes("same name"), ...kept(formData, prev.n) };
     throw e;
@@ -72,6 +75,19 @@ export async function updateStaffAction(prev: StaffFormState, formData: FormData
   }
 }
 
+// Every new employee gets name@company domain. A mailbox problem never stops HR from adding the person; it is reported instead.
+async function staffMailboxFor(user: SessionUser, userId: string): Promise<string> {
+  try {
+    const r = await provisionStaffMailbox(db, { organizationId: user.organizationId, userId, actorId: user.id });
+    await audit(user, { action: "mailbox.create", entity: "Mailbox", entityId: r.mailbox.id, after: { address: r.mailbox.address, kind: "PERSONAL", ownerId: userId, auto: true, serverStatus: r.serverStatus } });
+    if (r.serverStatus === "ERROR") return `Mailbox ${r.mailbox.address} was made in Hifi One, but the mail server refused it: ${r.serverError} Retry from Settings › Mailboxes.`;
+    return r.serverStatus === "ACTIVE" ? `Mailbox ${r.mailbox.address} is ready, in Hifi One and on phones.` : `Mailbox ${r.mailbox.address} is ready in Hifi One.`;
+  } catch (e) {
+    if (e instanceof MailError) return `No mailbox was made: ${e.message}`;
+    throw e;
+  }
+}
+
 const back = (id: string, k: "error" | "msg", m: string) => redirect(`/hr/employees/${id}?${k}=${encodeURIComponent(m)}`);
 
 export async function staffStatusAction(formData: FormData): Promise<void> {
@@ -87,8 +103,11 @@ export async function staffStatusAction(formData: FormData): Promise<void> {
       await audit(user, { action: `staff.${op}`, entity: "EmployeeProfile", entityId: id });
     } else {
       const status = op as StaffStatus;
-      await setStaffStatus(db, { organizationId: user.organizationId, profileId: id, status, actor: toActor(user) });
+      const prof = await setStaffStatus(db, { organizationId: user.organizationId, profileId: id, status, actor: toActor(user) });
       await audit(user, { action: "staff.status", entity: "EmployeeProfile", entityId: id, after: { status } });
+      const mail = await followStaffStatus(db, { organizationId: user.organizationId, userId: prof.userId, status });
+      if (mail.changed) await audit(user, { action: "mailbox.follow_status", entity: "User", entityId: prof.userId, after: { status, handedTo: mail.handedTo, errors: mail.errors.length } });
+      if (mail.errors.length) back(id, "error", `Status saved, but the mail server did not follow: ${mail.errors.join("; ")}`);
     }
   } catch (e) {
     if (e instanceof StaffError) back(id, "error", e.message);
