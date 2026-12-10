@@ -4,6 +4,7 @@ import { INTEGRATIONS, keyStatuses } from "@/lib/integration-keys";
 import { Badge, Notice, PageHeader, SubmitButton } from "@/components/ui";
 import ConfirmButton from "@/components/ui/ConfirmButton";
 import { clearIntegrationKey, saveIntegrationKey } from "./actions";
+import TokenField from "./TokenField";
 
 export const dynamic = "force-dynamic";
 
@@ -30,9 +31,10 @@ export default async function Integrations({ searchParams }: { searchParams: Pro
             {s.unreadable && <Notice kind="error">The saved key can no longer be read (the server&apos;s secret changed). Enter it again.</Notice>}
             <form action={saveIntegrationKey} className="flex flex-wrap items-end gap-3">
               <input type="hidden" name="provider" value={s.provider} />
-              <div className="min-w-64 flex-1"><label className="label" htmlFor={`k-${s.provider}`}>{s.source === "app" ? "Replace key" : "API key"}</label>
+              <div className="min-w-64 flex-1"><label className="label" htmlFor={`k-${s.provider}`}>{"kind" in info && info.kind === "token" ? (s.source === "app" ? "Replace token" : "Token") : s.source === "app" ? "Replace key" : "API key"}</label>
                 {"kind" in info && info.kind === "json"
                   ? <textarea id={`k-${s.provider}`} name="value" autoComplete="off" spellCheck={false} required rows={4} maxLength={6000} placeholder='{"type": "service_account", ...}' className="input font-mono text-xs" />
+                  : "kind" in info && info.kind === "token" ? <TokenField id={`k-${s.provider}`} />
                   : <input id={`k-${s.provider}`} name="value" type={"kind" in info && info.kind === "number" ? "text" : "password"} inputMode={"kind" in info && info.kind === "number" ? "numeric" : undefined} autoComplete="off" spellCheck={false} required minLength={"minLength" in info ? info.minLength : 16} maxLength={400} placeholder="Paste the key" className="input font-mono" />}</div>
               <SubmitButton pendingText="Saving…">{s.source === "app" ? "Replace" : "Save key"}</SubmitButton>
             </form>

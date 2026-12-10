@@ -1,6 +1,7 @@
 // Solution, service and guide pages written for search (generated 2026-12-03, reviewed before merge). The text lives in seo-data.ts.
 import { SEO_DATA } from "./seo-data";
 import { SEO_DATA_UK, UK_ALTERNATES } from "./seo-data-uk";
+import { SEO_DATA_WEEKLY } from "./seo-data-weekly";
 
 export type SeoSection = { heading: string; paragraphs: string[]; bullets: string[] };
 export type SeoPage = {
@@ -18,12 +19,16 @@ export type SeoPage = {
   ctaTitle: string;
   ctaText: string;
   keywords: string[];
+  // Pages added or refreshed by the weekly content run carry their own dates (YYYY-MM-DD)
+  published?: string;
+  updated?: string;
 };
 
 export const SEO_PUBLISHED = "2026-12-03";
-export const SEO_PAGES: SeoPage[] = [...SEO_DATA, ...SEO_DATA_UK];
-// UK pages were added on 2026-12-10
-export const publishedOn = (p: SeoPage) => (p.market === "uk" ? "2026-12-10" : SEO_PUBLISHED);
+export const SEO_PAGES: SeoPage[] = [...SEO_DATA, ...SEO_DATA_UK, ...SEO_DATA_WEEKLY];
+// UK pages were added on 2026-12-10; weekly pages carry their own date
+export const publishedOn = (p: SeoPage) => p.published ?? (p.market === "uk" ? "2026-12-10" : SEO_PUBLISHED);
+export const modifiedOn = (p: SeoPage) => p.updated ?? publishedOn(p);
 
 // The four Solutions, in the order the website shows them, with the name used in the contact form.
 export const SOLUTION_NAMES: Record<string, string> = { agentify: "Agentify ERP", velocity: "Velocity ERP", pharmivo: "Pharmivo", campusly: "Campusly" };
