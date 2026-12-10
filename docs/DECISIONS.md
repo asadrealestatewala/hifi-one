@@ -461,3 +461,23 @@ dashboard and receives the Monday email.
   committed in the month's PR (`ai-check-results.ts`) rather than stored in the database, so the figure on the dashboard is a reviewed
   record. The question list is fixed so months compare; changing it needs a note here.
 
+
+## 2026-12-10: Prospector lead insights on Google, not Apify
+
+- Asked for a LeadPilot-style flow (Maps leads with reviews, AI summary, Sheets, CSV). Prospector already searched Google Maps, so this
+  extends it instead of adding a second lead tool. Google was kept over Apify: it charges per request of up to 20 businesses ($40 per
+  1,000 requests with reviews, 1,000 free a month, so about 20,000 businesses free), against roughly $2 to $4 per 1,000 businesses on
+  Apify. Apify stays an option for more than 60 results a search or emails of businesses without a website.
+- Reviews: the field mask now asks for `places.reviews` (Text Search Enterprise + Atmosphere, `PLACES_TEXT_SEARCH_ENTERPRISE_ATMOSPHERE`,
+  $0.04 a request in the budget ledger). Up to 5 reviews with words are kept on the prospect, always shown with the author's name.
+- Emails: the website check also reads mailto links and written addresses on the home page, else on the contact page it links to (same
+  safe-fetch rules). The best one becomes `Prospect.email` with `emailSource = WEBSITE`; an email a person typed is never replaced.
+- AI insights: 3 to 5 points per business by Claude (existing Anthropic key, `askClaude`, effort low, 10 businesses a request), from the
+  facts we hold and our Solutions list; never sent to the business. Not rewritten within 30 days unless forced. About 1 US cent each.
+- After a search that adds businesses, `enrichSearch` runs in the background: website checks, insights, then the Google Sheet copy;
+  `ProspectSearch.enrichStatus/enrichNote` tell the page what happened.
+- Google Sheet: a copy for people who work in Sheets, never read back. Uses the existing service account (scope `spreadsheets`); the
+  manager shares the Sheet with it as Editor. Each search is appended once (`sheetSyncedAt`); values starting with = + - @ are defused.
+- CSV export: `/leads/prospector/export` with the filters on screen and the list's scope rules.
+- Sending outreach emails to prospects is not part of this: it needs an unsubscribe link, send limits and a separate sending domain,
+  and is proposed separately.

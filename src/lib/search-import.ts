@@ -35,10 +35,10 @@ export function explain(status: number, body: string, service: "Search Console" 
   return `${service} answered ${status}${msg ? `: ${msg}` : ""}`;
 }
 
-export async function googleToken(serviceAccountJson: string, f: Fetch = fetch, now = Date.now()): Promise<string> {
+export async function googleToken(serviceAccountJson: string, f: Fetch = fetch, now = Date.now(), scope = SCOPES): Promise<string> {
   const sa = JSON.parse(serviceAccountJson) as { client_email: string; private_key: string };
   const iat = Math.floor(now / 1000);
-  const unsigned = `${b64url(JSON.stringify({ alg: "RS256", typ: "JWT" }))}.${b64url(JSON.stringify({ iss: sa.client_email, scope: SCOPES, aud: "https://oauth2.googleapis.com/token", iat, exp: iat + 3600 }))}`;
+  const unsigned = `${b64url(JSON.stringify({ alg: "RS256", typ: "JWT" }))}.${b64url(JSON.stringify({ iss: sa.client_email, scope, aud: "https://oauth2.googleapis.com/token", iat, exp: iat + 3600 }))}`;
   const sig = crypto.sign("RSA-SHA256", Buffer.from(unsigned), sa.private_key);
   const r = await f("https://oauth2.googleapis.com/token", {
     method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" },

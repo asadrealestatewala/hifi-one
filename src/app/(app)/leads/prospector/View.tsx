@@ -17,11 +17,14 @@ import { MANUAL_SOURCE_LABEL } from "@/lib/prospect-manual";
 import { getPolicy } from "@/lib/lead-duplicates";
 import { Badge, Chips, DateFilterBar, Empty, Notice, PageHeader, Pager, SearchBox, SubmitButton, ListToolbar } from "@/components/ui";
 import ScreenTabs from "@/components/shell/ScreenTabs";
-import { checkWebsites, claimProspectAction, getFacebookData, reviewProspects, saveFacebookLink, saveSearchLimits, logProspectContact, removeOwnProspectAction, searchProspects, updateScores } from "./actions";
+import { checkWebsites, writeProspectInsights, saveProspectSheet, claimProspectAction, getFacebookData, reviewProspects, saveFacebookLink, saveSearchLimits, logProspectContact, removeOwnProspectAction, searchProspects, updateScores } from "./actions";
 import AutoRefresh from "./AutoRefresh";
 import AddProspect from "./AddProspect";
 import ImportProspects from "./ImportProspects";
 import ConfirmButton from "@/components/ui/ConfirmButton";
+import { getKey } from "@/lib/integration-keys";
+import { serviceAccountEmail } from "@/lib/prospect-sheet";
+import type { PlaceReview } from "@/lib/places";
 
 const LABEL: Record<string, string> = { NEW: "New", REVIEWED: "Reviewed", ASSIGNED: "Assigned", CONTACTED: "Contacted", NOT_INTERESTED: "Not interested", SENT_TO_CRM: "Converted", DISMISSED: "Dismissed" };
 const TONE: Record<string, "primary" | "warning" | "success" | "neutral"> = { NEW: "primary", REVIEWED: "warning", ASSIGNED: "primary", CONTACTED: "primary", NOT_INTERESTED: "warning", SENT_TO_CRM: "success", DISMISSED: "neutral" };
@@ -248,12 +251,19 @@ export default async function ProspectorView({ searchParams, base: BASE, mine: m
   const names = new Map((await db.user.findMany({ where: { id: { in: rows.map((r) => r.assignedToId).filter(Boolean) as string[] } }, select: { id: true, name: true } })).map((u) => [u.id, u.name]));
 
   const manageLimits = !mineView && user.permissions.has("prospector.manage");
+  // The search being shown (or the person's latest one, while its emails and insights are still being added)
+  const recent = new Date(Date.now() - 15 * 60_000);
+  const enriching = !mineView ? await db.prospectSearch.findFirst({ where: lp.ids.search ? { id: lp.ids.search, organizationId: org } : { organizationId: org, userId: user.id, enrichStatus: "RUNNING", createdAt: { gte: recent } }, orderBy: { createdAt: "desc" }, select: { query: true, enrichStatus: true, enrichNote: true, createdAt: true } }) : null;
+  const enrichRunning = enriching?.enrichStatus === "RUNNING" && enriching.createdAt >= recent;
+  const sheet = manageLimits ? await db.prospectorSettings.findUnique({ where: { organizationId: org }, select: { sheetId: true, sheetTab: true, sheetError: true } }) : null;
+  const saEmail = manageLimits ? serviceAccountEmail(await getKey(db, org, "GOOGLE_SERVICE_ACCOUNT")) : null;
   const searchers = manageLimits ? await db.user.findMany({ where: { id: { in: await usersWithPermission(db, org, "prospector.use") } }, select: { id: true, name: true }, orderBy: { name: "asc" } }) : [];
   const overrides = manageLimits ? await db.prospectorUserLimit.findMany({ where: { organizationId: org } }) : [];
   const defaultLimit = manageLimits ? await dailyLimitFor(db, org, "none") : 0;
 
   const cur = { q: lp.q, status: lp.status, search: lp.ids.search, added: lp.ids.added, sort: lp.sortChosen ? lp.sort.key : undefined, dir: lp.sortChosen ? lp.sort.dir : undefined, from: lp.range.from, to: lp.range.to, by: dateBy === "contact" ? "contact" : undefined };
   const href = (over: Record<string, string | undefined>) => listHref(BASE, cur, over);
+  const exportHref = `${BASE}/export?${new URLSearchParams(Object.entries({ q: lp.q, status: lp.status, search: lp.ids.search, added: lp.ids.added, sort: cur.sort, dir: cur.dir, from: lp.range.from, to: lp.range.to, by: cur.by, mine: mineView ? "1" : undefined }).filter(([, v]) => v) as [string, string][]).toString()}`;
   const countries = countryOptions();
   const e20 = estimate(20).costUsd;
 
@@ -262,6 +272,9 @@ export default async function ProspectorView({ searchParams, base: BASE, mine: m
       <PageHeader tabs={<ScreenTabs group="crm-prospector" current={BASE} />} title="Prospector" subtitle={mineView ? "Prospects assigned to you or added by you. Press Add prospect for someone you found yourself, and Log contact on a row after you speak to them." : "Find businesses by type and city, assign them to the sales team, and record each contact. A business found here is a prospect, not a lead: it becomes a lead only when it says it is interested."} />
       {sp.error && <Notice kind="error">{sp.error}</Notice>}
       {sp.ok && <Notice kind="ok">{sp.ok}</Notice>}
+      {enriching?.enrichStatus && (enrichRunning
+        ? <Notice kind="ok">Finding emails on websites and writing AI insights for “{enriching.query}”. This page updates by itself.<AutoRefresh /></Notice>
+        : enriching.enrichNote && lp.ids.search ? <Notice kind={enriching.enrichStatus === "FAILED" ? "error" : "ok"}>{enriching.enrichNote}</Notice> : null)}
 
       {(meter || searcher) && (
         <section className="card space-y-3" aria-label="Usage">
@@ -305,7 +318,8 @@ export default async function ProspectorView({ searchParams, base: BASE, mine: m
       <ListToolbar>
         <Chips current={lp.status ?? "ALL"} items={[{ key: "ALL", label: "All", count: total, href: href({ status: undefined, page: undefined }) }, ...PROSPECT_STATUSES.filter((st) => !(mineView && !manager && st === "DISMISSED")).map((st) => ({ key: st, label: LABEL[st], count: byStatus.get(st) ?? 0, href: href({ status: st, page: undefined }) }))]} />
         <Link className={manualOnly ? "btn" : "btn-ghost"} href={href({ added: manualOnly ? undefined : "1", page: undefined })} aria-pressed={manualOnly}>Added or imported{manualCount > 0 ? ` (${manualCount})` : ""}</Link>
-        <SearchBox q={lp.q} placeholder="Search name, address, phone, website" hidden={{ status: lp.status, search: lp.ids.search, added: lp.ids.added, from: lp.range.from, to: lp.range.to, by: cur.by }} />
+        <a className="btn-ghost" href={exportHref} title="Download every prospect matching these filters, with emails and AI insights">Export CSV</a>
+        <SearchBox q={lp.q} placeholder="Search name, address, phone, website, email" hidden={{ status: lp.status, search: lp.ids.search, added: lp.ids.added, from: lp.range.from, to: lp.range.to, by: cur.by }} />
       </ListToolbar>
 
       <DateFilterBar base={BASE} current={{ q: lp.q, status: lp.status, search: lp.ids.search, added: lp.ids.added, sort: cur.sort, dir: cur.dir }} range={lp.range} by={dateBy === "contact" ? "contact" : undefined} byOptions={[{ value: "added", label: "Date added" }, { value: "contact", label: "Last contacted" }]} />
@@ -319,8 +333,10 @@ export default async function ProspectorView({ searchParams, base: BASE, mine: m
           <button className="btn-ghost" name="op" value="dismiss">Dismiss</button>
           <button className="btn-ghost" name="op" value="restore">Restore</button>
         </>}
-        <button className="btn-ghost" formAction={checkWebsites} title="Reads each ticked business's website and asks Google PageSpeed for its scores">Check websites</button>
+        <button className="btn-ghost" formAction={checkWebsites} title="Reads each ticked business's website (and its contact page) for emails and signals, and asks Google PageSpeed for its scores">Check websites</button>
         <button className="btn-ghost" formAction={checkWebsites} name="force" value="1" title="Repeat the check even if it was done in the last week">Check again</button>
+        <button className="btn-ghost" formAction={writeProspectInsights} title="Claude writes 3 to 5 points on each ticked business: what it does, what reviews say, its biggest gap and what to pitch. About 1 US cent per business; up to 60 at a time.">Write AI insights</button>
+        <button className="btn-ghost" formAction={writeProspectInsights} name="force" value="1" title="Write them again even if they were written in the last month">Write again</button>
         <button className="btn-ghost" formAction={getFacebookData} title="Reads followers, likes and the last post date from each ticked business's Facebook page. Each business uses 2 of the monthly SocialAPIs requests; up to 5 at a time.">Get Facebook data</button>
         <button className="btn-ghost" formAction={getFacebookData} name="force" value="1" title="Repeat even if it was fetched in the last week">Fetch again</button>
         {manager && <button className="btn-ghost" formAction={updateScores} title="Scores every prospect again from what is known now">Update scores</button>}
@@ -386,8 +402,8 @@ export default async function ProspectorView({ searchParams, base: BASE, mine: m
               {rows.map((r) => (
                 <tr key={r.id} className="border-t border-border align-top transition hover:bg-hover/50">
                   {canTick && <td className="py-2 pl-4">{r.status !== "SENT_TO_CRM" && <input type="checkbox" form="bulk" name="ids" value={r.id} aria-label={`Select ${r.name}`} />}</td>}
-                  <td className="py-2 pl-4 pr-4"><p className="font-medium">{r.name}</p>{r.origin === "MANUAL" && <p className="text-xs text-muted">{r.contactName ? `${r.contactName} · ` : ""}<Badge tone="neutral">{(MANUAL_SOURCE_LABEL[r.sourceLabel ?? ""] ?? r.sourceLabel ?? "Added by hand")}</Badge>{r.sourceDetail ? ` ${r.sourceDetail}` : ""}</p>}{r.notes && <p className="max-w-xs text-xs text-muted">{r.notes.slice(0, 160)}</p>}<p className="max-w-xs text-xs text-muted">{r.address}</p>{r.mapsUrl && <a className="text-xs text-primary hover:underline" href={r.mapsUrl} target="_blank" rel="noopener noreferrer">Open in Google Maps</a>}</td>
-                  <td className="pr-4 whitespace-nowrap">{r.phone ? <a className="hover:underline" href={`tel:${r.phone}`}>{r.phone}</a> : <span className="text-muted">None listed</span>}{r.email && <p className="text-xs"><a className="hover:underline" href={`mailto:${r.email}`}>{r.email}</a></p>}</td>
+                  <td className="py-2 pl-4 pr-4"><p className="font-medium">{r.name}</p>{r.origin === "MANUAL" && <p className="text-xs text-muted">{r.contactName ? `${r.contactName} · ` : ""}<Badge tone="neutral">{(MANUAL_SOURCE_LABEL[r.sourceLabel ?? ""] ?? r.sourceLabel ?? "Added by hand")}</Badge>{r.sourceDetail ? ` ${r.sourceDetail}` : ""}</p>}{r.notes && <p className="max-w-xs text-xs text-muted">{r.notes.slice(0, 160)}</p>}<p className="max-w-xs text-xs text-muted">{r.address}</p>{r.mapsUrl && <a className="text-xs text-primary hover:underline" href={r.mapsUrl} target="_blank" rel="noopener noreferrer">Open in Google Maps</a>}<Insights points={r.insights} reviews={r.reviews} /></td>
+                  <td className="pr-4 whitespace-nowrap">{r.phone ? <a className="hover:underline" href={`tel:${r.phone}`}>{r.phone}</a> : <span className="text-muted">None listed</span>}{r.email ? <p className="text-xs"><a className="hover:underline" href={`mailto:${r.email}`}>{r.email}</a>{r.emailSource === "WEBSITE" && <span className="text-muted"> (from website)</span>}</p> : r.website ? <p className="text-xs text-muted">No email found yet</p> : null}</td>
                   <td className="pr-4">{r.website ? <a className="break-all text-primary hover:underline" href={r.website} target="_blank" rel="noopener noreferrer">{r.website.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "").slice(0, 32)}</a> : <span className="text-muted">No website</span>}</td>
                   <td className="pr-4"><ScoreCell s={scores.get(r.id)!} /></td>
                   <td className="pr-4">{r.origin === "MANUAL" && !r.website ? <span className="text-xs text-muted">Not known</span> : <CheckCell c={checks.get(r.id) ?? null} hasWebsite={Boolean(r.website)} />}</td>
@@ -417,6 +433,36 @@ export default async function ProspectorView({ searchParams, base: BASE, mine: m
           <SubmitButton>Save limits</SubmitButton>
         </form>
       )}
+
+      {manageLimits && (
+        <form action={saveProspectSheet} className="card space-y-3" aria-label="Google Sheet">
+          <div><h2 className="font-semibold">Copy new searches to a Google Sheet</h2>
+            <p className="text-xs text-muted">Every new search&apos;s prospects are added as rows, with phone, email, website, rating, score and AI insights. Hifi One stays the record; nothing is read back from the Sheet.</p></div>
+          {!saEmail ? <Notice kind="error">No Google service account is saved. A Super Admin adds its JSON key in Settings → Integrations first.</Notice>
+            : <p className="text-sm">Share the Sheet with <code className="break-all rounded bg-hover px-1">{saEmail}</code> as <strong>Editor</strong>, and make sure the Google Sheets API is enabled in its Google Cloud project.</p>}
+          {sheet?.sheetError && <Notice kind="error">The last copy did not work: {sheet.sheetError}</Notice>}
+          {sheet?.sheetId
+            ? <div className="flex flex-wrap items-center gap-3"><p className="text-sm">Connected: <a className="text-primary hover:underline" href={`https://docs.google.com/spreadsheets/d/${sheet.sheetId}`} target="_blank" rel="noopener noreferrer">open the Sheet</a> (tab “{sheet.sheetTab}”).</p><button className="btn-ghost" name="op" value="remove">Remove the Sheet</button></div>
+            : <div className="flex flex-wrap items-end gap-3"><div className="min-w-0 flex-1"><label className="label" htmlFor="sheetLink">Google Sheet link</label><input id="sheetLink" name="sheetLink" type="url" required placeholder="https://docs.google.com/spreadsheets/d/…" className="input" disabled={!saEmail} /></div><SubmitButton pendingText="Checking…">Connect the Sheet</SubmitButton></div>}
+        </form>
+      )}
     </div>
+  );
+}
+
+// The AI points and the latest Google reviews, folded under the business name so the table stays narrow
+function Insights({ points, reviews }: { points: unknown; reviews: unknown }) {
+  const pts = Array.isArray(points) ? (points as string[]) : [];
+  const revs = Array.isArray(reviews) ? (reviews as PlaceReview[]) : [];
+  if (!pts.length && !revs.length) return null;
+  return (
+    <details className="mt-1 max-w-sm text-xs">
+      <summary className="cursor-pointer text-primary hover:underline">{pts.length ? "AI insights" : "Reviews"}{pts.length && revs.length ? " and reviews" : ""}</summary>
+      {pts.length > 0 && <ul className="mt-1 list-disc space-y-0.5 pl-4">{pts.map((p, i) => <li key={i}>{p}</li>)}</ul>}
+      {revs.length > 0 && <div className="mt-2 space-y-1.5 border-t border-border pt-1.5">
+        <p className="font-medium text-muted">Latest Google reviews</p>
+        {revs.slice(0, 3).map((v, i) => <p key={i}><span className="font-medium">{v.rating != null ? `${v.rating}★ ` : ""}{v.author}</span>{v.when ? <span className="text-muted"> · {v.when}</span> : null}<br />{v.text.length > 220 ? `${v.text.slice(0, 220)}…` : v.text}</p>)}
+      </div>}
+    </details>
   );
 }

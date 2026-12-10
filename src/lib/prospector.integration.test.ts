@@ -39,11 +39,11 @@ describe("searching", () => {
     const f = vi.fn().mockResolvedValue(page([1, 2, 3]));
     const r = await run(mgr, f);
     expect(r).toMatchObject({ found: 3, added: 3, duplicates: 0, requests: 1 });
-    expect(r.costUsd).toBeCloseTo(0.035, 5);
+    expect(r.costUsd).toBeCloseTo(0.04, 5);
     const p = await db.prospect.findFirstOrThrow({ where: { placeId: "pl1" } });
     expect(p).toMatchObject({ phone: "+923001112201", status: "NEW", country: "PK", city: "Lahore", organizationId: org });
     const u = await usage(db, org, "GOOGLE_PLACES", CAPS, NOW);
-    expect(u.monthSpentUsd).toBeCloseTo(0.035, 5);
+    expect(u.monthSpentUsd).toBeCloseTo(0.04, 5);
     expect(u.dayCalls).toBe(1);
   });
   it("does not add a business twice, and counts it as a duplicate", async () => {
@@ -105,7 +105,7 @@ describe("searching", () => {
 describe("budget guard", () => {
   it("refuses a call past the monthly cap, records nothing, and never overruns when callers race", async () => {
     await db.apiCall.deleteMany({});
-    const caps = { monthlyUsd: 0.1, dailyCalls: 100 }; // room for two calls at $0.035
+    const caps = { monthlyUsd: 0.1, dailyCalls: 100 }; // room for two calls at $0.04
     const results = await Promise.allSettled(Array.from({ length: 6 }, () => reserveCall(db, { organizationId: org, provider: "GOOGLE_PLACES", sku: PLACES_SKU, caps, now: NOW })));
     expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(2);
     expect(results.filter((r) => r.status === "rejected").every((r) => (r as PromiseRejectedResult).reason instanceof BudgetError)).toBe(true);

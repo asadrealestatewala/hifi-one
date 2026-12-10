@@ -9,6 +9,7 @@ import { PSI_SKU, PageSpeedError, runPageSpeed, type PageSpeedResult } from "./p
 import { SafeFetchError, fetchPublicPage, type FetchedPage } from "./safe-fetch";
 import { analyzeHtml } from "./website-analysis";
 import { findFacebookUrl } from "./facebook-link";
+import { findContactUrl, findEmails } from "./website-emails";
 import { recordDiscoveredLink } from "./prospect-social";
 import { rescoreProspects } from "./prospect-scoring";
 import { canSearch, isManager, prospectScope, type Actor } from "./prospector";
@@ -128,6 +129,7 @@ async function processOne(db: Db, c: { prospectId: string; organizationId: strin
       const a = analyzeHtml(page.html, page.finalUrl);
       // The business's own Facebook page, if the home page links to it (stage 3 reads its numbers when someone asks)
       await recordDiscoveredLink(db, { prospectId: c.prospectId, organizationId: c.organizationId, url: findFacebookUrl(page.html) });
+      data.emails = (await emailsFor(page, deps)).join(", ") || null;
       Object.assign(data, { reachable: true, https: a.https, hasTitle: a.hasTitle, hasMetaDescription: a.hasMetaDescription, hasAnalytics: a.hasAnalytics, hasGtm: a.hasGtm, hasMetaPixel: a.hasMetaPixel, hasContactForm: a.hasContactForm, hasWhatsapp: a.hasWhatsapp, lowConfidence: a.lowConfidence });
     } else {
       // 401, 403 and 429 usually mean the site refuses automatic visitors, not that it is down
@@ -156,8 +158,23 @@ async function processOne(db: Db, c: { prospectId: string; organizationId: strin
     }
   }
   await db.prospectWebsiteCheck.update({ where: { prospectId: c.prospectId }, data: { ...data, status: "DONE", checkedAt: now ?? new Date() } });
+  // The best email becomes the prospect's email, unless a person typed one (a typed email is never replaced)
+  const best = typeof data.emails === "string" ? data.emails.split(", ")[0] : null;
+  if (best) await db.prospect.updateMany({ where: { id: c.prospectId, OR: [{ email: null }, { emailSource: "WEBSITE" }] }, data: { email: best, emailSource: "WEBSITE" } });
   await rescoreProspects(db, c.organizationId, [c.prospectId], now);
   return "done";
+}
+
+// Emails on the home page; when it shows none, the contact page it links to (one more read of the same site, same safety rules)
+async function emailsFor(page: FetchedPage, deps: Deps): Promise<string[]> {
+  const found = findEmails(page.html, page.finalUrl);
+  if (found.length) return found;
+  const contact = findContactUrl(page.html, page.finalUrl);
+  if (!contact) return [];
+  try {
+    const c = await deps.fetchPage(contact);
+    return c.status >= 200 && c.status < 400 ? findEmails(c.html, c.finalUrl) : [];
+  } catch (e) { if (e instanceof SafeFetchError) return []; throw e; }
 }
 
 export const pageSpeedUsage = (db: Db, organizationId: string) => usage(db, organizationId, "GOOGLE_PAGESPEED", pageSpeedCaps());

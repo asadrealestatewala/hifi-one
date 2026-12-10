@@ -142,6 +142,7 @@ export async function saveProspects(db: Db, p: { organizationId: string; searchI
     rows.push({
       organizationId: org, searchId: p.searchId, placeId: pl.placeId, name: pl.name, address: pl.address, city: p.city, country: p.country, phone, website: pl.website, mapsUrl: pl.mapsUrl,
       rating: pl.rating, ratingCount: pl.ratingCount, primaryType: pl.primaryType, businessStatus: pl.businessStatus, placeFetchedAt: p.now ?? new Date(),
+      reviews: pl.reviews?.length ? pl.reviews : undefined,
     });
   }
   // The unique (organization, place) key makes this safe even if two people find the same business at the same moment

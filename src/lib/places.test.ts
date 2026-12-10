@@ -4,8 +4,9 @@ import { FIELD_MASK, PlacesError, httpUrl, parsePlaces, searchText } from "./pla
 const ok = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
 
 describe("Places client", () => {
-  it("asks only for the fields it stores, and nothing that costs more", () => {
-    expect(FIELD_MASK).not.toMatch(/reviews|photos|regularOpeningHours|location|\*/);
+  it("asks only for the fields it stores: reviews (the Atmosphere price, for lead insights) but no photos, hours or location", () => {
+    expect(FIELD_MASK).not.toMatch(/photos|regularOpeningHours|location|\*/);
+    expect(FIELD_MASK).toContain("places.reviews");
     expect(FIELD_MASK).toContain("nextPageToken");
   });
   it("sends the key in a header, never in the address, and the region and query in the body", async () => {
