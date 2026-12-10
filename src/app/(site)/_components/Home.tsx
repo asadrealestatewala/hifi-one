@@ -2,30 +2,20 @@ import Image from "next/image";
 import Link from "next/link";
 import { POSTS } from "../_content/blog";
 import { JOBS } from "../_content/jobs";
-import { COMPANY, EMAIL, PHONE, PLAN_GROUPS, PLATFORMS, SITE_URL, SOCIALS, SOLUTIONS } from "../_content/site";
+import { COMPANY, PLAN_GROUPS, PLATFORMS, SOLUTIONS } from "../_content/site";
 import { CtaBand, PlanCard, PostCard, SectionHead, ServiceCards, Stats } from "./Blocks";
 import { HeroVideo } from "./HeroVideo";
 import { Icon } from "./Icon";
+import { organizationJsonLd } from "../_content/schema";
 
 export const HOME_TITLE = `${COMPANY} | Websites, social media, ads and CRM/ERP`;
-
-const ORG_JSON_LD = {
-  "@context": "https://schema.org",
-  "@type": "Organization",
-  name: COMPANY,
-  url: SITE_URL,
-  logo: `${SITE_URL}/site/icons/icon-512.png`,
-  email: EMAIL,
-  telephone: PHONE,
-  sameAs: SOCIALS.map((s) => s.href),
-};
 
 // The home page, served at "/" to visitors and at /site for everyone.
 export function Home() {
   const websitePlans = PLAN_GROUPS[0];
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ORG_JSON_LD) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd()) }} />
       <section className="hs-hero">
         <div className="hs-container hs-hero-grid">
           <div>

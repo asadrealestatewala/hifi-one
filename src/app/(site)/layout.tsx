@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import Link from "next/link";
 import { COMPANY, EMAIL, PHONE, PHONE_HREF, SITE_URL, SOCIALS } from "./_content/site";
+import { FirstTouchRecorder } from "./_components/FirstTouch";
 import { GoogleTag } from "./_components/GoogleTag";
 import { Icon } from "./_components/Icon";
 import { SiteNav } from "./_components/SiteNav";
@@ -33,6 +34,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
   return (
     <div className={`hs ${inter.variable}`}>
       <GoogleTag />
+      <FirstTouchRecorder />
       <a href="#main" className="hs-skip">Skip to content</a>
       <header className="hs-header">
         <div className="hs-container hs-header-inner">

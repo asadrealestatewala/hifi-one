@@ -409,3 +409,22 @@ Client portal and the partner and vendor areas never load it, so no private data
 `/portal` are plain links (full page load), so the tag does not carry over by client-side navigation. Only the website's CSP allows
 `*.googletagmanager.com`, `*.google-analytics.com` and `*.analytics.google.com`; the ERP keeps the strict policy. `GOOGLE_TAG_ID` changes the ID
 or switches it off ("off"); development and test builds never load it.
+
+## 2026-12-10: Search and AI answer engines, and where website leads came from (search growth Phase 1)
+
+Goal: Clients from the US and UK through Google, Bing and AI answer engines (ChatGPT, Perplexity, Gemini, Copilot, Claude). Plan
+https://claude.ai/artifact/JPfovN7Ymt1qTCTLYS2HKv, approved by the owner. Phase 1:
+- `robots.txt` names the AI crawlers (GPTBot, OAI-SearchBot, PerplexityBot, ClaudeBot, Google-Extended and others) with the same rules as
+  everyone: the public website (`/`, `/site`, `/partners`, which was wrongly disallowed before), `/llms.txt`, `/llms-full.txt` and the
+  IndexNow key file; everything else (the ERP) stays disallowed.
+- `/llms.txt` and `/llms-full.txt` (`(site)/_content/llms.ts`) are built only from the website's content files, so they never claim more than the site.
+- One Organization record (`(site)/_content/schema.ts`, `@id` https://hifimarketing.co/#organization) with every office as an address; the
+  Solution, service and guide pages refer to it. Those pages show "By the HIFI team · Updated <date>".
+- IndexNow: `scripts/indexnow.mjs` runs at the end of each server deploy and sends new or changed sitemap URLs (state in `.data/indexnow-sent.json`).
+  It never fails a deploy. Bing matters because ChatGPT search and Copilot draw on its index.
+- First-touch attribution: the website remembers in the visitor's own browser (localStorage, 90 days) the referring site and first page,
+  and sends them with the contact form with the browser time zone. `src/lib/search-attribution.ts` turns that into the lead's existing
+  `utmSource`/`utmMedium`/`utmCampaign`/`landingUrl`/`country`/`timezone` fields (no migration). Rules: real campaign tags win; the site's own
+  button tags (`utm_source=website`) do not describe arrival, so the first referrer does, and the page is kept as the campaign; country is
+  what the visitor typed, otherwise only time zones that belong to one country (no IP lookup). The privacy page says so. Lead pages show
+  "Found us via", "Page or campaign" and "First page".

@@ -9,6 +9,7 @@ import { ensureContactForLead } from "./crm-contacts";
 import { DuplicateLeadError, canonicalPhone, createLeadGuarded, findLeadDuplicates, getPolicy } from "./lead-duplicates";
 import { leadAssigned } from "./events";
 import { notifyMany, usersWithPermission } from "./notifications";
+import { attributeLead } from "./search-attribution";
 
 export class CaptureError extends Error { constructor(message: string, readonly status = 400, readonly field?: string) { super(message); } }
 type Db = PrismaClient;
@@ -88,10 +89,10 @@ export async function captureForSource(db: Db, p: { source: Source; input: Captu
   if (leadName.length < 2) throw new CaptureError("Enter your name.", 400, "name");
   const company = cut(i.company, 160) || null;
   const message = cut(i.message ?? i.notes, 2000) || null;
-  const landing = cut(i.landing_url ?? i.page_url, 500);
-  let landingUrl: string | null = null;
-  try { const u = new URL(landing); if (u.protocol === "https:" || u.protocol === "http:") landingUrl = u.toString().slice(0, 500); } catch { /* not a link: ignored */ }
-  const utm = { utmSource: cut(i.utm_source, 80) || null, utmMedium: cut(i.utm_medium, 80) || null, utmCampaign: cut(i.utm_campaign, 120) || null };
+  // Engine (search, AI answer, social), first page and country: see search-attribution.ts
+  const found = attributeLead(i);
+  const { landingUrl } = found;
+  const utm = { utmSource: found.utmSource, utmMedium: found.utmMedium, utmCampaign: found.utmCampaign };
   const org = source.organizationId;
   // stored the same way as every other lead phone (+international), so the duplicate check and the CRM always agree
   const phone = phoneClean ? await canonicalPhone(db, org, phoneClean) : null;
@@ -135,7 +136,8 @@ export async function captureForSource(db: Db, p: { source: Source; input: Captu
     lead = await createLeadGuarded(db, { organizationId: org, email, phone }, (tx) => tx.lead.create({
       data: {
         organizationId: org, name: leadName, company, email, phone, source: `Website: ${source.name}`, stageId: stage.id, assignedToId: assignee, campaignId: source.campaignId,
-        leadSourceId: source.id, notes: message, landingUrl, ...utm, tags: ["website"], activities: { create: { kind: "CREATED", body: `Captured from the ${source.name} form${message ? `: ${message}` : ""}` } },
+        leadSourceId: source.id, notes: message, landingUrl, ...utm, country: found.country, timezone: found.timezone, tags: ["website"],
+        activities: { create: { kind: "CREATED", body: `Captured from the ${source.name} form${message ? `: ${message}` : ""}${found.summary ? `\n\n${found.summary}` : ""}` } },
       },
     }));
   } catch (e) {

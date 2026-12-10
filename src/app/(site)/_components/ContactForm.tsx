@@ -3,6 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { SERVICES } from "../_content/site";
+import { readFirstTouch } from "./FirstTouch";
 import { Icon } from "./Icon";
 
 type Status = { kind: "idle" } | { kind: "sending" } | { kind: "sent" } | { kind: "error"; message: string; field?: string };
@@ -23,7 +24,14 @@ export function ContactForm() {
     const form = e.currentTarget;
     const data = Object.fromEntries(new FormData(form)) as Record<string, string>;
     const url = new URL(window.location.href);
-    const body = { ...data, page_url: url.toString(), utm_source: url.searchParams.get("utm_source") ?? "", utm_medium: url.searchParams.get("utm_medium") ?? "", utm_campaign: url.searchParams.get("utm_campaign") ?? "" };
+    const first = readFirstTouch();
+    let timezone = "";
+    try { timezone = Intl.DateTimeFormat().resolvedOptions().timeZone ?? ""; } catch { /* unknown */ }
+    const body = {
+      ...data, page_url: url.toString(), utm_source: url.searchParams.get("utm_source") ?? "", utm_medium: url.searchParams.get("utm_medium") ?? "", utm_campaign: url.searchParams.get("utm_campaign") ?? "",
+      // How the visitor first reached the site (search engine, AI answer, social) and their time zone, for the lead's source and country
+      first_referrer: first?.r ?? "", first_landing_url: first?.l ?? "", first_utm_source: first?.s ?? "", first_utm_medium: first?.m ?? "", first_utm_campaign: first?.c ?? "", timezone,
+    };
     setStatus({ kind: "sending" });
     try {
       const res = await fetch("/api/site/contact", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
