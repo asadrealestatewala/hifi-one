@@ -4,6 +4,7 @@
 import type { PrismaClient } from "@prisma/client";
 import { Prisma } from "@prisma/client";
 import { isConfigured } from "./integration-keys";
+import { googleAuth } from "./search-import";
 import { engineFor } from "./search-attribution";
 
 type Db = PrismaClient;
@@ -127,7 +128,7 @@ export async function searchGrowth(db: Db, p: { organizationId: string; today: s
 
   // How fresh each figure is, or why it is missing
   const syncRows = await db.searchSync.findMany({ where: { organizationId: org } });
-  const [hasSa, hasGa, hasBing] = await Promise.all([isConfigured(db, org, "GOOGLE_SERVICE_ACCOUNT"), isConfigured(db, org, "GA4_PROPERTY_ID"), isConfigured(db, org, "BING_WEBMASTER")]);
+  const [hasSa, hasGa, hasBing] = await Promise.all([googleAuth(db, org).then(Boolean), isConfigured(db, org, "GA4_PROPERTY_ID"), isConfigured(db, org, "BING_WEBMASTER")]);
   const sync: Sync[] = ([["GOOGLE_SEARCH", "Google Search Console", hasSa], ["GOOGLE_ANALYTICS", "Google Analytics", hasSa && hasGa], ["BING", "Bing Webmaster Tools", hasBing]] as const).map(([provider, label, configured]) => {
     const r = syncRows.find((x) => x.provider === provider);
     return { provider, label, configured, lastOkAt: r?.lastOkAt ?? null, lastRunAt: r?.lastRunAt ?? null, lastError: r?.lastError ?? null };

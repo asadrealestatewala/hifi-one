@@ -481,3 +481,15 @@ dashboard and receives the Monday email.
 - CSV export: `/leads/prospector/export` with the filters on screen and the list's scope rules.
 - Sending outreach emails to prospects is not part of this: it needs an unsubscribe link, send limits and a separate sending domain,
   and is proposed separately.
+
+## 2026-12-11: Connect with Google beside the service account for the search import
+
+Google Search Console and Google Analytics both refused to add the new service account as a user ("email not found" / "doesn't
+match a Google Account"), still a day after it was created. Asad chose a read-only Google sign-in instead. A Super Admin saves an
+OAuth client (Web application, redirect `/api/integrations/google/callback`) and presses Connect with Google; Hifi One asks only
+for `webmasters.readonly`, `analytics.readonly`, `openid` and `email`, with offline access, and keeps the refresh token encrypted
+like any other key (`GOOGLE_SIGNIN`, hint = the account's email; it cannot be pasted). The import uses the connected account
+first and the service account otherwise; a dropped sign-in fails the import with "Connect with Google again". The Prospector's
+Google Sheet copy still uses the service account. The state is HMAC-signed, 15 minutes, bound to the person and company.
+While the Google Cloud consent screen is in Testing, Google expires the sign-in after 7 days, so the app must be published
+(unverified is fine for the owner's own account).

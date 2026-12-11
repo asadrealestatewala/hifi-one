@@ -2,11 +2,13 @@
 // - Google Search Console (clicks, impressions, position; by day and country; top search terms and pages),
 // - Google Analytics 4 (sessions by day, country and source / medium, so ChatGPT, Perplexity and other referrers show),
 // - Bing Webmaster Tools (clicks and impressions by day; search terms and pages).
-// Google is read with a service account (read-only scopes) whose JSON key is saved in Settings > Integrations; Bing with its API key.
+// Google is read with a Google account connected by "Connect with Google" (read-only scopes, refresh token kept encrypted) or,
+// when none is connected, with a service account whose JSON key is saved in Settings > Integrations; Bing with its API key.
 // Nothing is shown as connected unless its key exists and the last import worked (SearchSync). The last 10 days are replaced each run,
 // because Google finalises its figures two to three days late. Free of Next.js imports; `fetch` is injectable for tests.
 import crypto from "node:crypto";
 import type { PrismaClient } from "@prisma/client";
+import { googleClient, signInAccessToken } from "./google-signin";
 import { getKey } from "./integration-keys";
 
 type Db = PrismaClient;
@@ -26,11 +28,15 @@ const b64url = (b: Buffer | string) => Buffer.from(b).toString("base64url");
 export class ImportError extends Error {}
 
 // A short, safe reason for the settings and dashboard screens: never the key, never a whole response
-export function explain(status: number, body: string, service: "Search Console" | "Analytics" | "Bing"): string {
+export type GoogleVia = "signin" | "service_account";
+export function explain(status: number, body: string, service: "Search Console" | "Analytics" | "Bing", via: GoogleVia = "service_account"): string {
+  const who = via === "signin" ? "the connected Google account" : "the service account";
   const msg = (() => { try { const j = JSON.parse(body) as { error?: { message?: string } | string; error_description?: string; Message?: string }; return typeof j.error === "string" ? `${j.error}${j.error_description ? `: ${j.error_description}` : ""}` : j.error?.message ?? j.Message ?? ""; } catch { return ""; } })().slice(0, 200);
+  if (service !== "Bing" && via === "signin" && (status === 401 || /invalid_grant/.test(msg))) return "Google no longer accepts the connected sign-in (it was removed, expired or the password changed). Press Connect with Google again in Settings → Integrations.";
+  if (service !== "Bing" && via === "signin" && /invalid_client|unauthorized_client/.test(msg)) return "Google refused the sign-in client. Check the Google sign-in client in Settings → Integrations.";
   if (status === 401 || /invalid_grant|invalid_client/.test(msg)) return `${service} refused the sign-in. The service account key may have been deleted in Google Cloud: create a new JSON key and save it again.`;
-  if (status === 403 && service === "Search Console") return `Search Console says the service account has no access to ${SEARCH_CONSOLE_SITE()}. Add its email as a user (Restricted is enough) under Settings → Users and permissions, and check the API is enabled.${msg ? ` (${msg})` : ""}`;
-  if (status === 403 && service === "Analytics") return `Analytics says the service account has no access to this property. Add its email as a Viewer under Admin → Property access management, and enable the Google Analytics Data API.${msg ? ` (${msg})` : ""}`;
+  if (status === 403 && service === "Search Console") return via === "signin" ? `Search Console says the connected Google account has no access to ${SEARCH_CONSOLE_SITE()}. Connect an account that is a user of that property, and check the API is enabled.${msg ? ` (${msg})` : ""}` : `Search Console says ${who} has no access to ${SEARCH_CONSOLE_SITE()}. Add its email as a user (Restricted is enough) under Settings → Users and permissions, and check the API is enabled.${msg ? ` (${msg})` : ""}`;
+  if (status === 403 && service === "Analytics") return via === "signin" ? `Analytics says the connected Google account has no access to this property. Connect an account with at least Viewer access, and enable the Google Analytics Data API.${msg ? ` (${msg})` : ""}` : `Analytics says ${who} has no access to this property. Add its email as a Viewer under Admin → Property access management, and enable the Google Analytics Data API.${msg ? ` (${msg})` : ""}`;
   if (service === "Bing" && (status === 401 || status === 403 || /Invalid.*key|NotAuthorized/i.test(msg))) return "Bing refused the API key. Create a new one in Bing Webmaster Tools (Settings → API access) and save it again.";
   return `${service} answered ${status}${msg ? `: ${msg}` : ""}`;
 }
@@ -49,12 +55,27 @@ export async function googleToken(serviceAccountJson: string, f: Fetch = fetch, 
   return (JSON.parse(text) as { access_token: string }).access_token;
 }
 
-async function call(f: Fetch, url: string, init: RequestInit, service: "Search Console" | "Analytics" | "Bing") {
+async function call(f: Fetch, url: string, init: RequestInit, service: "Search Console" | "Analytics" | "Bing", via?: GoogleVia) {
   const r = await f(url, { ...init, signal: AbortSignal.timeout(60_000) });
   const text = await r.text();
-  if (!r.ok) throw new ImportError(explain(r.status, text, service));
+  if (!r.ok) throw new ImportError(explain(r.status, text, service, via));
   return JSON.parse(text) as unknown;
 }
+
+// How Google is read: the connected Google account when there is one (and its client), else the service account. Null = neither.
+export async function googleAuth(db: Db, organizationId: string): Promise<{ via: GoogleVia; secret: string; client?: { clientId: string; clientSecret: string } } | null> {
+  const [signin, client] = await Promise.all([getKey(db, organizationId, "GOOGLE_SIGNIN"), googleClient(db, organizationId)]);
+  if (signin && client) return { via: "signin", secret: signin, client };
+  const sa = await getKey(db, organizationId, "GOOGLE_SERVICE_ACCOUNT");
+  return sa ? { via: "service_account", secret: sa } : null;
+}
+async function accessToken(a: NonNullable<Awaited<ReturnType<typeof googleAuth>>>, f: Fetch, now: number, service: "Search Console" | "Analytics"): Promise<string> {
+  if (a.via === "service_account") return googleToken(a.secret, f, now);
+  const r = await signInAccessToken(a.secret, a.client!, f);
+  if (!r.ok) throw new ImportError(explain(r.status, r.body, service, "signin"));
+  return r.token;
+}
+const NO_GOOGLE = "No Google account connected and no service account saved in Settings → Integrations.";
 
 async function record(db: Db, organizationId: string, r: ImportResult, now: Date) {
   if (r.status === "not_configured") return r;
@@ -82,13 +103,13 @@ export function keepTerms(rows: Row[], perDay = TERMS_PER_DAY): Row[] {
 
 export async function importGoogleSearch(db: Db, p: { organizationId: string; today: string; now?: Date; fetch?: Fetch }): Promise<ImportResult> {
   const now = p.now ?? new Date(), f = p.fetch ?? fetch;
-  const sa = await getKey(db, p.organizationId, "GOOGLE_SERVICE_ACCOUNT");
-  if (!sa) return { provider: "GOOGLE_SEARCH", status: "not_configured", rows: 0, message: "No Google service account saved in Settings → Integrations." };
+  const auth = await googleAuth(db, p.organizationId);
+  if (!auth) return { provider: "GOOGLE_SEARCH", status: "not_configured", rows: 0, message: NO_GOOGLE };
   const { start, end } = windowDates(p.today);
   try {
-    const token = await googleToken(sa, f, now.getTime());
+    const token = await accessToken(auth, f, now.getTime(), "Search Console");
     const url = `https://searchconsole.googleapis.com/webmasters/v3/sites/${encodeURIComponent(SEARCH_CONSOLE_SITE())}/searchAnalytics/query`;
-    const q = async (dimensions: string[]) => ((await call(f, url, { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify({ startDate: start, endDate: end, dimensions, rowLimit: 25000, dataState: "all" }) }, "Search Console")) as { rows?: Row[] }).rows ?? [];
+    const q = async (dimensions: string[]) => ((await call(f, url, { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify({ startDate: start, endDate: end, dimensions, rowLimit: 25000, dataState: "all" }) }, "Search Console", auth.via)) as { rows?: Row[] }).rows ?? [];
     const [daily, queries, pages] = [await q(["date", "country"]), keepTerms(await q(["date", "query", "country"])), keepTerms(await q(["date", "page", "country"]))];
     const org = p.organizationId, E = "GOOGLE";
     const pos = (x: number) => Math.round(x * 10) / 10;
@@ -106,13 +127,13 @@ export async function importGoogleSearch(db: Db, p: { organizationId: string; to
 
 export async function importAnalytics(db: Db, p: { organizationId: string; today: string; now?: Date; fetch?: Fetch }): Promise<ImportResult> {
   const now = p.now ?? new Date(), f = p.fetch ?? fetch;
-  const [sa, property] = await Promise.all([getKey(db, p.organizationId, "GOOGLE_SERVICE_ACCOUNT"), getKey(db, p.organizationId, "GA4_PROPERTY_ID")]);
-  if (!sa || !property) return { provider: "GOOGLE_ANALYTICS", status: "not_configured", rows: 0, message: !sa ? "No Google service account saved in Settings → Integrations." : "No Analytics property ID saved in Settings → Integrations." };
+  const [auth, property] = await Promise.all([googleAuth(db, p.organizationId), getKey(db, p.organizationId, "GA4_PROPERTY_ID")]);
+  if (!auth || !property) return { provider: "GOOGLE_ANALYTICS", status: "not_configured", rows: 0, message: !auth ? NO_GOOGLE : "No Analytics property ID saved in Settings → Integrations." };
   const { start, end } = windowDates(p.today);
   try {
-    const token = await googleToken(sa, f, now.getTime());
+    const token = await accessToken(auth, f, now.getTime(), "Analytics");
     const body = { dateRanges: [{ startDate: start, endDate: end }], dimensions: ["date", "country", "sessionSource", "sessionMedium"].map((name) => ({ name })), metrics: ["sessions", "totalUsers", "engagedSessions"].map((name) => ({ name })), limit: 100000 };
-    const res = (await call(f, `https://analyticsdata.googleapis.com/v1beta/properties/${encodeURIComponent(property)}:runReport`, { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify(body) }, "Analytics")) as { rows?: { dimensionValues: { value: string }[]; metricValues: { value: string }[] }[] };
+    const res = (await call(f, `https://analyticsdata.googleapis.com/v1beta/properties/${encodeURIComponent(property)}:runReport`, { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify(body) }, "Analytics", auth.via)) as { rows?: { dimensionValues: { value: string }[]; metricValues: { value: string }[] }[] };
     const rows = (res.rows ?? []).map((r) => {
       const [d, country, source, medium] = r.dimensionValues.map((v) => v.value);
       const [sessions, users, engaged] = r.metricValues.map((v) => Number(v.value) || 0);

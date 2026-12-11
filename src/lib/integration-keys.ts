@@ -14,7 +14,9 @@ export const INTEGRATIONS = {
   GEMINI: { label: "Google Gemini (images)", env: "GEMINI_API_KEY", usedFor: "Content calendar: the “Make image with AI” button on a post, using Google's image model. Create the key in Google AI Studio; each image costs about 4 to 5 cents.", stage: "In use" },
   META_APP_ID: { label: "Meta app ID (Facebook and Instagram publishing)", env: "META_APP_ID", usedFor: "Content calendar: posting approved content to clients' Facebook Pages and Instagram accounts. The number shown at the top of your app in developers.facebook.com.", stage: "In use", minLength: 5 },
   META_APP_SECRET: { label: "Meta app secret", env: "META_APP_SECRET", usedFor: "Goes with the Meta app ID: App settings → Basic → App secret in developers.facebook.com.", stage: "In use" },
-  GOOGLE_SERVICE_ACCOUNT: { label: "Google service account (Search Console and Analytics, read-only)", env: "GOOGLE_SERVICE_ACCOUNT_JSON", usedFor: "Search growth dashboard: daily clicks, positions and search terms from Search Console, and visits by country and source from Google Analytics. Paste the whole JSON key file of a service account that was added as a read-only user in Search Console and as a Viewer in Analytics. Prospector also uses it to copy new searches to a Google Sheet shared with it as Editor (enable the Google Sheets API).", stage: "In use", kind: "json" },
+  GOOGLE_SERVICE_ACCOUNT: { label: "Google service account (Search Console and Analytics, read-only)", env: "GOOGLE_SERVICE_ACCOUNT_JSON", usedFor: "Search growth dashboard: daily clicks, positions and search terms from Search Console, and visits by country and source from Google Analytics. Paste the whole JSON key file of a service account that was added as a read-only user in Search Console and as a Viewer in Analytics (or use Connect with Google below if Google will not accept the service account). Prospector also uses it to copy new searches to a Google Sheet shared with it as Editor (enable the Google Sheets API).", stage: "In use", kind: "json" },
+  GOOGLE_OAUTH_CLIENT: { label: "Google sign-in client (for Connect with Google)", env: "GOOGLE_OAUTH_CLIENT_JSON", usedFor: "Search growth dashboard: lets a Super Admin connect a Google account that already sees Search Console and Analytics, instead of a service account. In Google Cloud: APIs & Services → Credentials → Create OAuth client ID → Web application, with the redirect URI shown below; then paste the downloaded JSON file (or the client ID and secret as JSON).", stage: "In use", kind: "oauth_client" },
+  GOOGLE_SIGNIN: { label: "Google account (Search Console and Analytics, read-only)", env: "GOOGLE_SIGNIN_JSON", usedFor: "Search growth dashboard: the Google account whose read-only access the daily import uses. Used before the service account when both are saved. Press Connect with Google and sign in with an account that sees Search Console and Analytics.", stage: "In use", kind: "signin" },
   GA4_PROPERTY_ID: { label: "Google Analytics property ID", env: "GA4_PROPERTY_ID", usedFor: "Search growth dashboard: which Analytics property to read. The number under Admin → Property details (for example 512345678), not the G- or GTM- tag ID.", stage: "In use", minLength: 6, kind: "number" },
   BING_WEBMASTER: { label: "Bing Webmaster Tools API key", env: "BING_WEBMASTER_API_KEY", usedFor: "Search growth dashboard: daily Bing clicks, impressions and search terms (Bing also feeds ChatGPT search and Copilot). In Bing Webmaster Tools: Settings (gear) → API access → API key.", stage: "In use" },
   SEARCH_FEED_TOKEN: { label: "Search feed token (weekly content run)", env: "SEARCH_FEED_TOKEN", usedFor: "Search growth: lets the weekly content run read the search terms and content ideas from /api/search/feed. Use “Make a token”, save it here, and put the same token in the Claude cloud environment as HIFI_SEARCH_FEED_TOKEN. Remove it here to switch the feed off.", stage: "In use", minLength: 32, kind: "token" },
@@ -60,9 +62,29 @@ export function cleanServiceAccount(raw: string): string {
   return JSON.stringify({ type: "service_account", client_email: j.client_email, private_key: j.private_key, private_key_id: typeof j.private_key_id === "string" ? j.private_key_id : "" });
 }
 
+// A Google OAuth client: the JSON file Google Cloud offers to download ({"web": {...}}), or {"client_id", "client_secret"}
+export function cleanOAuthClient(raw: string): string {
+  let j: Record<string, unknown>;
+  try { j = JSON.parse(raw.trim()) as Record<string, unknown>; } catch { throw new IntegrationKeyError("Paste the downloaded client JSON file (it starts with { and ends with })."); }
+  const inner = (j.web ?? j.installed ?? j) as { client_id?: unknown; client_secret?: unknown };
+  if (typeof inner.client_id !== "string" || !/^[\w-]+\.apps\.googleusercontent\.com$/.test(inner.client_id)) throw new IntegrationKeyError("That is not a Google OAuth client. The client ID ends in .apps.googleusercontent.com.");
+  if (typeof inner.client_secret !== "string" || !/^[\x21-\x7e]{10,200}$/.test(inner.client_secret)) throw new IntegrationKeyError("The client secret is missing. Download the JSON file again, or include client_secret.");
+  return JSON.stringify({ client_id: inner.client_id, client_secret: inner.client_secret });
+}
+
+// A kept Google sign-in: the refresh token and the account's email. Written by the Connect with Google callback, not typed.
+export function cleanSignIn(raw: string): string {
+  let j: { refresh_token?: unknown; email?: unknown };
+  try { j = JSON.parse(raw) as typeof j; } catch { throw new IntegrationKeyError("Use Connect with Google to sign in; this cannot be pasted."); }
+  if (typeof j.refresh_token !== "string" || j.refresh_token.length < 20 || j.refresh_token.length > 2000) throw new IntegrationKeyError("Use Connect with Google to sign in; this cannot be pasted.");
+  return JSON.stringify({ refresh_token: j.refresh_token, email: typeof j.email === "string" ? j.email.slice(0, 200) : "" });
+}
+
 function cleanValue(provider: IntegrationProvider, raw: string): { value: string; hint: string } {
   const cfg = INTEGRATIONS[provider];
   const kind = "kind" in cfg ? cfg.kind : "key";
+  if (kind === "oauth_client") { const value = cleanOAuthClient(raw); return { value, hint: (JSON.parse(value) as { client_id: string }).client_id.split(".")[0].slice(0, 24) }; }
+  if (kind === "signin") { const value = cleanSignIn(raw); return { value, hint: (JSON.parse(value) as { email: string }).email || "Google account" }; }
   if (kind === "json") { const value = cleanServiceAccount(raw); return { value, hint: (JSON.parse(value) as { client_email: string }).client_email.split("@")[0].slice(-12) }; }
   if (kind === "number") { const v = raw.trim(); if (!/^\d{6,15}$/.test(v)) throw new IntegrationKeyError("Enter the property ID: only digits, for example 512345678 (not the G- or GTM- tag)."); return { value: v, hint: v.slice(-4) }; }
   const value = cleanKey(raw, "minLength" in cfg ? cfg.minLength : 16);
