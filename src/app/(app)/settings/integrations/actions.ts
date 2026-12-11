@@ -14,6 +14,8 @@ export async function saveIntegrationKey(formData: FormData): Promise<void> {
   if (!user.roleKeys.includes("SUPER_ADMIN")) redirect("/forbidden");
   const provider = String(formData.get("provider") ?? "");
   if (!isProvider(provider)) return flash("error", "Unknown service.");
+  const cfg = INTEGRATIONS[provider];
+  if ("kind" in cfg && cfg.kind === "signin") return flash("error", "Use Connect with Google to sign in; this cannot be pasted.");
   try {
     const r = await setKey(db, { organizationId: user.organizationId, provider, value: String(formData.get("value") ?? ""), userId: user.id });
     // The audit entry names the service and the last 4 characters only, never the key
