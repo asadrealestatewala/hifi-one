@@ -112,7 +112,7 @@ describe("every route handler checks the caller", () => {
   // The website's contact and apply forms are public by design: same-site, rate limited and validated (see the website tests below)
   // llms.txt and llms-full.txt are the public summary of the public website for AI answer engines: static text, no data behind sign-in
   // The Solution feed is called by the Solutions' servers, which cannot sign in: every report must carry a fresh HMAC signature (checked below)
-  const PUBLIC_ROUTES = new Set(["api/solution-feed/[code]/route.ts", "api/site/contact/route.ts", "api/site/apply/route.ts", "api/partners/inquiry/route.ts", "api/partners/apply/route.ts", "api/health/route.ts", "api/calendar/[token]/route.ts", "api/agent/enroll/route.ts", "api/agent/policy/route.ts", "api/agent/ingest/route.ts", "api/agent/screenshot/route.ts", "api/jobs/run/route.ts", "api/leads/capture/route.ts", "api/meetings/[id]/events/route.ts", "api/meetings/[id]/signal/route.ts", "api/meetings/[id]/chat/route.ts", "api/meetings/[id]/admin/route.ts", "api/mail/inbound/route.ts", "api/unsubscribe/route.ts", "api/mobile/v1/login/route.ts", "api/mobile/v1/mfa/route.ts", "api/app/android/route.ts", "api/app/web-login/route.ts", "api/app-updates/route.ts", "api/app-updates/assets/[id]/[key]/route.ts", "api/app-updates/certificate/route.ts", "a/[token]/f/[fileId]/route.ts", "api/social/media/[token]/route.ts", "llms.txt/route.ts", "llms-full.txt/route.ts", "api/search/feed/route.ts"]);
+  const PUBLIC_ROUTES = new Set(["api/solution-feed/[code]/route.ts", "api/site/contact/route.ts", "api/site/apply/route.ts", "api/site/discovery/o/[token]/route.ts", "api/site/discovery/c/[token]/route.ts", "api/site/discovery/u/[token]/route.ts", "api/site/discovery/book/[token]/route.ts", "api/partners/inquiry/route.ts", "api/partners/apply/route.ts", "api/health/route.ts", "api/calendar/[token]/route.ts", "api/agent/enroll/route.ts", "api/agent/policy/route.ts", "api/agent/ingest/route.ts", "api/agent/screenshot/route.ts", "api/jobs/run/route.ts", "api/leads/capture/route.ts", "api/meetings/[id]/events/route.ts", "api/meetings/[id]/signal/route.ts", "api/meetings/[id]/chat/route.ts", "api/meetings/[id]/admin/route.ts", "api/mail/inbound/route.ts", "api/unsubscribe/route.ts", "api/mobile/v1/login/route.ts", "api/mobile/v1/mfa/route.ts", "api/app/android/route.ts", "api/app/web-login/route.ts", "api/app-updates/route.ts", "api/app-updates/assets/[id]/[key]/route.ts", "api/app-updates/certificate/route.ts", "a/[token]/f/[fileId]/route.ts", "api/social/media/[token]/route.ts", "llms.txt/route.ts", "llms-full.txt/route.ts", "api/search/feed/route.ts"]);
   for (const f of files.filter((x) => x.endsWith("/route.ts"))) {
     const r = rel(f);
     if (PUBLIC_ROUTES.has(r)) continue;
@@ -160,7 +160,9 @@ describe("the public website", () => {
     // image) reads one certificate by its secret id, so these two may read the database. They never touch a session, never write, and keep the same
     // ban on cookies, headers and server actions (the forms post to /api/partners/*, which is rate limited and same-site only).
     // The app download page (/site/app) reads which app version is offered (Settings -> Mobile app) the same read-only way.
-    const readsProgramme = /^\(site\)\/(partners\/(page|verify\/\[id\]\/(page|opengraph-image))|site\/app\/page)\.tsx$/.test(rel(f));
+    // The private discovery call booking page (/site/book/<token>) reads one invite by its secret token, read-only; booking, cancelling and
+    // unsubscribing go through /api/site/discovery/*, which is rate limited and same-site only.
+    const readsProgramme = /^\(site\)\/(partners\/(page|verify\/\[id\]\/(page|opengraph-image))|site\/app\/page|site\/book\/\[token\]\/page)\.tsx$/.test(rel(f));
     it(`${rel(f)} is ${readsProgramme ? "read-only public content, without a session" : "static content, without the database or a session"}`, () => {
       const src = read(f);
       if (readsProgramme) {
@@ -183,6 +185,11 @@ describe("the public website", () => {
       expect(src, r).toMatch(/limiter\(/);
       expect(src, r).not.toMatch(/export (async )?function (GET|PUT|PATCH|DELETE)/);
     }
+  });
+  it("the discovery booking endpoint only accepts same-site, rate-limited requests", () => {
+    const src = read(path.join(root, "api/site/discovery/book/[token]/route.ts"));
+    expect(src).toContain("sameSite(req)");
+    expect(src).toMatch(/limiter\(/);
   });
 });
 

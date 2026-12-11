@@ -10,6 +10,7 @@ import { SYSTEM_PURPOSES, type SystemPurpose, fromHeader, lower, newMessageId, p
 import { MAIL_MAX_ATTACHMENTS, MAIL_MAX_ATTACHMENT_BYTES } from "./mail-limits";
 import { notifyMany } from "./notifications";
 import { stopForReply } from "./followups";
+import { stopInvitesForReply } from "./discovery";
 
 type Db = PrismaClient;
 
@@ -278,6 +279,7 @@ export async function receiveInbound(db: Db, event: { type?: string; data?: { em
     stored++;
     // A reply from a lead ends any follow-up sequence still emailing them
     await stopForReply(db, { organizationId: mb.organizationId, from: from.address, threadId: msg.threadId });
+    await stopInvitesForReply(db, { organizationId: mb.organizationId, from: from.address });
     await notifyMany(db, mb.members.map((m) => m.userId), { kind: "mail", title: `New email in ${mb.address}`, body: `${from.name ?? from.address}: ${subject}`, link: `/mail/${msg.threadId}`, dedupeKey: `mail:${providerId}` });
   }
   return { stored, ...(reply ? { reply } : {}) };

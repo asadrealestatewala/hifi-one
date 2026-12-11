@@ -518,6 +518,19 @@ The public website (`(site)`) showed a text-only wordmark. Asad asked for the or
 "MARKETING & TECHNOLOGIES" line. That line uses a new site token, `--hs-brand-red` (#d90b10 light, #ff4a4a dark for contrast),
 which matches the logo; the indigo primary stays for buttons and links.
 
+## 2026-12-11: Discovery call invites for website leads
+
+Asad wants website leads invited to a discovery call they book themselves, and to see who opened the email. Built inside Hifi One
+(no Calendly): the booking page uses the working calendar, holidays and the host's meetings, and a booking becomes the existing
+Meeting with its guest link. Choices: 15 or 30 minutes (US and UK Clients have little time); only times inside the Client's own
+day (8 AM to 8 PM by default), which leaves few slots for US time zones while the office keeps PKT hours; the host shown is a
+Settings field (Sarah Khan, Co-Founder), separate from the account that takes the call; the page names only international work
+(YADEA Global, BizTrack UK, Falex Fire Safety UAE), never Pakistani projects, because foreign Clients discount Asian portfolios;
+open leads of the last 90 days are invited once. Off by default and capped at 30 emails a day, since Resend's free plan allows
+100 a day for all mail. Our own tracking pixel and click links; opens are a hint only. The working calendar has no lunch start,
+so Discovery settings hold one (13:00).
+
+
 ## 2026-12-11: Website accents in the logo red, with brand lines
 
 Asad asked for the public website to use the brand colours of the red H logo. In `(site)/site.css` the accent tokens

@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { db } from "@/lib/db";
 import { runJobs, jobKeys } from "@/lib/jobs";
 import { runFollowUps } from "@/lib/followups";
+import { runDiscovery } from "@/lib/discovery";
 import { drainWebsiteChecks } from "@/lib/website-checks";
 import { limiter } from "@/lib/rate-limit";
 import { runDuePublications } from "@/lib/social-meta";
@@ -26,6 +27,8 @@ export async function POST(req: Request) {
   const params = new URL(req.url).searchParams;
   // ?only=followups sends due follow-up emails without touching the daily jobs (for a scheduler that calls every few minutes)
   if (params.get("only") === "followups") return reply({ ok: true, followUps: await runFollowUps(db) });
+  // ?only=discovery sends due discovery call invites, nudges and reminders
+  if (params.get("only") === "discovery") return reply({ ok: true, discovery: await runDiscovery(db) });
   // ?only=checks works through queued Prospector website checks
   if (params.get("only") === "checks") return reply({ ok: true, websiteChecks: await drainWebsiteChecks(db) });
   // ?only=publish sends Facebook and Instagram posts that are due (the server also does this every minute by itself)

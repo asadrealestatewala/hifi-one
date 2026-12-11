@@ -69,6 +69,7 @@ export const SCREEN_GROUPS: ScreenGroup[] = [
     { href: "/leads/lists", label: "Smart lists", permission: "crm.view" },
     { href: "/leads/worklists", label: "Worklists", permission: "crm.view" },
     { href: "/leads/follow-ups", label: "Follow-up automation", permission: "followups.manage" },
+    { href: "/leads/discovery", label: "Discovery calls", permission: "crm.view" },
     { href: "/settings/lead-sources", label: "Website forms", permission: "leadsources.manage" },
   ] },
   { id: "crm-prospector", label: "Prospector", tabs: [

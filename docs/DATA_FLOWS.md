@@ -92,6 +92,7 @@ A clocked-in person starts a browser screen share themselves; the dock saves a s
 | Daily job outcome | `JobRun` via `runJobs` | Scheduled Jobs page; each job calls the owning service (billing, commissions, expiry, reminders, retention) and notifies |
 | Support request and thread | `src/lib/support.ts` | client portal (own client only), staff queue, notifications both ways |
 | Deliverable and its decisions | `src/lib/deliverables.ts` | project page, client Approvals, project team notifications |
+| Discovery call | `book` (`discovery.ts`) | Meeting (guest link), lead activity and stage, host notification, calendar invites |
 | Website lead | `captureLead` (`lead-capture.ts`) | Leads (source, UTM, campaign), round robin assignee notification, campaign performance |
 | Campaign spend | `campaign-performance.ts` | campaign page, internal and client reports; leads and wins come from the CRM, never copied |
 | Agreement and signature | `src/lib/agreements.ts` | agreement pages, PDF, creator notification; vendor files in `StoredFile` (`VENDOR_DOC`) feed the `document_expiry` job |

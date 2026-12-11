@@ -22,7 +22,9 @@ export async function POST(req: Request) {
   try { input = JSON.parse(raw); } catch { return reply({ ok: false, error: "Could not read the form." }, 400); }
   if (typeof input !== "object" || input === null || Array.isArray(input)) return reply({ ok: false, error: "Could not read the form." }, 400);
   try {
-    await submitContact(db, input as Record<string, unknown>);
+    const r = await submitContact(db, input as Record<string, unknown>);
+    // Send the discovery call invite now rather than at the next 5-minute run (never delays the visitor's answer)
+    if (r.leadId && !r.duplicate) void import("@/lib/discovery").then(({ runDiscovery }) => runDiscovery(db)).catch((e) => console.error("Discovery invite not sent", e));
     return reply({ ok: true }, 200);
   } catch (e) {
     if (e instanceof CaptureError) return reply({ ok: false, error: e.message, field: e.field }, e.status);

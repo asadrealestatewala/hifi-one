@@ -121,6 +121,7 @@ export async function sendEmail(db: Db, p: {
   html?: string; // branded HTML version; `text` stays the plain-text part
   headers?: Record<string, string>;
   replyTo?: string; // where replies go instead of the sending mailbox (task emails: the person's private reply address)
+  fromName?: string; // the name shown as sender instead of the mailbox's (discovery invites sign as the host)
 }) {
   const to = cleanAddress(p.to);
   const subject = oneLine(p.subject).slice(0, 200);
@@ -141,7 +142,9 @@ export async function sendEmail(db: Db, p: {
     ? await db.mailbox.findFirst({ where: { id: p.mailboxId, organizationId: p.organizationId, active: true } })
     : purpose ? await db.mailbox.findFirst({ where: { organizationId: p.organizationId, purpose, active: true } }) : null;
   const t = transport();
-  const from = mailbox ? fromHeader(mailbox) : override ? "test@example.invalid" : mailConfig().from;
+  const fromName = p.fromName ? oneLine(p.fromName).slice(0, 80) : null;
+  const defaultFrom = mailConfig().from;
+  const from = mailbox ? fromHeader(fromName ? { ...mailbox, displayName: fromName } : mailbox) : override ? (fromName ? fromHeader({ displayName: fromName, address: "test@example.invalid" }) : "test@example.invalid") : fromName && defaultFrom ? fromHeader({ displayName: fromName, address: defaultFrom.replace(/^.*<([^>]+)>.*$/, "$1").trim() }) : defaultFrom;
   // Keep a copy in the mailbox's Sent folder so replies thread back into the same conversation.
   const keep = async (status: string, extra: { providerId?: string | null; error?: string | null; messageId?: string }) => {
     if (!mailbox) return;

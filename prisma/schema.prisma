@@ -4686,3 +4686,83 @@ model SearchSync {
 
   @@id([organizationId, provider])
 }
+
+// ---------- Discovery calls: website leads invited to book a call ----------
+
+// One per organization. Off until an administrator turns it on, so nothing is emailed on deploy. The host shown to Clients (name, title,
+// photo) can differ from the staff account that takes the call and is notified (hostUserId); the lead's salesperson is used when set.
+model DiscoverySettings {
+  organizationId String   @id
+  enabled        Boolean  @default(false)
+  hostName       String   @default("Sarah Khan")
+  hostTitle      String   @default("Co-Founder")
+  hostPhotoUrl   String?  @default("/site/discovery/host.jpg")
+  hostUserId     String? // staff account invited to calls when the lead has no salesperson; null = the first Super Admin
+  mailboxId      String? // shared mailbox that sends the invites (replies land there); null = the default sender
+  dailyCap       Int      @default(30) // invites and nudges sent per company day, so the mail plan is never exhausted
+  backfillDays   Int      @default(90) // open website leads this recent get an invite when the feature is turned on
+  backfillFrom   DateTime? // when backfill was set up; leads created before (backfillFrom - backfillDays) are never invited
+  daysAhead      Int      @default(10) // working days offered on the booking page
+  lunchStart     String   @default("13:00") // HH:MM company time; lunch length comes from the working calendar
+  clientEarliest String   @default("08:00") // slots outside these hours in the Client's own time zone are not offered
+  clientLatest   String   @default("20:00")
+  nudgeDays      String   @default("2,5") // days after the invite when a short reminder goes out if nothing was booked
+  bookedStageId  String? // pipeline stage a lead moves to when they book (only forward); null = stage unchanged
+  updatedById    String?
+  updatedAt      DateTime @updatedAt
+}
+
+// The invite a lead receives. The token is the secret in the booking link, the open pixel and the click link.
+model DiscoveryInvite {
+  id             String    @id @default(cuid())
+  organizationId String
+  leadId         String    @unique
+  token          String    @unique
+  email          String
+  status         String    @default("QUEUED") // QUEUED | SENT | BOOKED | STOPPED | FAILED
+  backfill       Boolean   @default(false) // a past lead invited when the feature was turned on
+  stopReason     String? // REPLIED | WON | LOST | UNSUBSCRIBED | NO_EMAIL | SEND_FAILED | CANCELLED_BY_STAFF
+  sentAt         DateTime?
+  emailMessageId String?
+  firstOpenedAt  DateTime?
+  lastOpenedAt   DateTime?
+  openCount      Int       @default(0)
+  firstClickedAt DateTime?
+  clickCount     Int       @default(0)
+  nudgesSent     Int       @default(0)
+  lastNudgeAt    DateTime?
+  failures       Int       @default(0)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  bookings DiscoveryBooking[]
+
+  @@index([organizationId, status, createdAt])
+}
+
+// A call the lead booked from their invite. Rescheduling cancels the old row and creates a new one, so the history stays.
+model DiscoveryBooking {
+  id             String    @id @default(cuid())
+  organizationId String
+  inviteId       String
+  leadId         String
+  hostId         String // the staff account that takes the call
+  meetingId      String?   @unique
+  startsAt       DateTime
+  durationMin    Int // 15 | 30
+  clientTimezone String
+  note           String?
+  whatsapp       String?
+  status         String    @default("BOOKED") // BOOKED | CANCELLED | ATTENDED | NO_SHOW
+  cancelledBy    String? // CLIENT | STAFF | RESCHEDULED
+  reminded24At   DateTime?
+  reminded1At    DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  invite DiscoveryInvite @relation(fields: [inviteId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, status, startsAt])
+  @@index([hostId, startsAt])
+  @@index([leadId])
+}
