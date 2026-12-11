@@ -54,6 +54,7 @@
   --hs-shadow-lg: 0 12px 40px rgb(0 0 0 / 0.45);
 }
 .hs main { flex: 1; outline: none; }
+.hs { overflow-x: clip; }
 .hs a { color: inherit; text-decoration: none; }
 .hs img { max-width: 100%; height: auto; display: block; }
 .hs h1, .hs h2, .hs h3, .hs h4 { line-height: 1.15; letter-spacing: -0.02em; font-weight: 800; }
@@ -97,7 +98,9 @@
 .hs-nav a[aria-current="page"] { color: var(--hs-primary); background: var(--hs-primary-soft); }
 .hs-header-actions { display: flex; align-items: center; gap: 10px; }
 .hs-menu-btn { display: none; width: 44px; height: 44px; place-items: center; border-radius: 12px; border: 1px solid var(--hs-border); background: var(--hs-surface); color: var(--hs-text); cursor: pointer; }
-.hs-mobile-menu { border-top: 1px solid var(--hs-border); background: var(--hs-bg); padding: 12px 20px 20px; }
+/* The phone menu drops down under the header as an overlay (the header is sticky, so it is the containing block); it must not
+   sit in the header row, where it widened the page sideways on phones. */
+.hs-mobile-menu { position: absolute; top: 100%; left: 0; right: 0; max-height: calc(100dvh - 72px); overflow-y: auto; overscroll-behavior: contain; border-top: 1px solid var(--hs-border); border-bottom: 1px solid var(--hs-border); background: var(--hs-bg); padding: 12px 20px 20px; box-shadow: var(--hs-shadow-lg); }
 .hs-mobile-menu[hidden] { display: none; }
 .hs-mobile-menu ul { list-style: none; margin: 0; padding: 0; }
 .hs-mobile-menu li a { display: block; padding: 12px 4px; font-weight: 600; font-size: 17px; border-bottom: 1px solid var(--hs-border); }
