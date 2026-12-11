@@ -509,3 +509,11 @@ first and the service account otherwise; a dropped sign-in fails the import with
 Google Sheet copy still uses the service account. The state is HMAC-signed, 15 minutes, bound to the person and company.
 While the Google Cloud consent screen is in Testing, Google expires the sign-in after 7 days, so the app must be published
 (unverified is fine for the owner's own account).
+
+## 2026-12-11: Website header and footer use the red H brand mark
+
+The public website (`(site)`) showed a text-only wordmark. Asad asked for the original brand logo, the red 3D "H" in
+`public/logo.png` (chosen over the round "hifi" badge on 2026-12-07). `BrandLogo` shows `public/site/images/hifi-mark.png`
+(the same artwork with its white background cut out, so it works on the dark theme) beside "HIFI" and a small
+"MARKETING & TECHNOLOGIES" line. That line uses a new site token, `--hs-brand-red` (#d90b10 light, #ff4a4a dark for contrast),
+which matches the logo; the indigo primary stays for buttons and links.

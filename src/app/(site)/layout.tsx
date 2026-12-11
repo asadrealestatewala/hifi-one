@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import Link from "next/link";
 import { COMPANY, EMAIL, PHONE, PHONE_HREF, SITE_URL, SOCIALS } from "./_content/site";
+import { BrandLogo } from "./_components/BrandLogo";
 import { CookieSettingsLink } from "./_components/CookieConsent";
 import { FirstTouchRecorder } from "./_components/FirstTouch";
 import { GoogleTag } from "./_components/GoogleTag";
@@ -39,9 +40,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
       <a href="#main" className="hs-skip">Skip to content</a>
       <header className="hs-header">
         <div className="hs-container hs-header-inner">
-          <Link href="/site" className="hs-logo" aria-label={`${COMPANY} home`}>
-            HIFI <span>Marketing &amp; Technologies</span>
-          </Link>
+          <BrandLogo priority />
           <SiteNav />
         </div>
       </header>
@@ -49,7 +48,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
       <footer className="hs-footer">
         <div className="hs-container hs-footer-grid">
           <div>
-            <Link href="/site" className="hs-logo">HIFI <span>Marketing &amp; Technologies</span></Link>
+            <BrandLogo />
             <p className="hs-muted">Websites, social media, ads management, CRM/ERP and design for growing businesses in Pakistan, the UAE, the UK and the US.</p>
             <ul className="hs-socials" aria-label="Social media">
               {SOCIALS.map((s) => (
