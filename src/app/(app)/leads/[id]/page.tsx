@@ -13,6 +13,7 @@ import { logActivityAction, updateLeadDetails } from "../crm-actions";
 import { enrollAction, stopEnrollmentAction } from "../follow-ups/actions";
 import StageSelect from "./StageSelect";
 import FieldVisitsPanel from "./FieldVisitsPanel";
+import DiscoveryPanel from "./DiscoveryPanel";
 import { STOP_REASONS } from "@/lib/followups";
 import { describeSource } from "@/lib/search-attribution";
 
@@ -168,6 +169,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
               ) : <p className="text-xs text-muted">Add an email address to this lead to send follow-ups.</p>)}
             </section>
           )}
+          <DiscoveryPanel lead={lead} canEdit={canEdit} />
           <FieldVisitsPanel user={user} leadId={lead.id} />
           <section className="card space-y-3">
             <h2 className="font-semibold">Timeline</h2>

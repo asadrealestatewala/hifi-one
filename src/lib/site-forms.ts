@@ -41,5 +41,11 @@ export async function submitContact(db: PrismaClient, input: ContactInput, now =
   if (!org) throw new CaptureError("Not available right now.", 503);
   const source = await websiteLeadSource(db, org);
   const prefix = [topic && `Topic: ${topic}`, plan && `Plan: ${plan}`].filter(Boolean).join(" · ");
-  return captureForSource(db, { source, now, input: { ...input, message: prefix ? `${prefix}\n\n${message}` : message, landing_url: input.page_url } });
+  const result = await captureForSource(db, { source, now, input: { ...input, message: prefix ? `${prefix}\n\n${message}` : message, landing_url: input.page_url } });
+  // A new website lead is invited to book a discovery call (only when invites are turned on; see discovery.ts)
+  if (result.leadId && !result.duplicate) {
+    const { queueInvite } = await import("./discovery");
+    await queueInvite(db, { organizationId: org, leadId: result.leadId }).catch((e) => console.error("Discovery invite not queued", e));
+  }
+  return result;
 }

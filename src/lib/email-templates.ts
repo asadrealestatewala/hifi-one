@@ -53,6 +53,8 @@ export type RenderInput = {
   buttonUrl?: string | null;
   unsubscribeUrl?: string | null;
   footerNote?: string | null;
+  signature?: { name: string; title?: string | null; photoUrl?: string | null } | null; // a personal sign-off (discovery call invites)
+  pixelUrl?: string | null; // a 1x1 image whose loading records that the email was opened (discovery call invites only)
 };
 
 export type Rendered = { subject: string; html: string; text: string };
@@ -156,6 +158,14 @@ function detailsCard(rows: [string, string][]) {
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 22px;border:1px solid ${C.line};border-radius:14px;background:${C.softer};border-collapse:separate;">${body}</table>`;
 }
 
+function signatureBlock(sig: { name: string; title?: string | null; photoUrl?: string | null }, brand: Brand) {
+  const photo = sig.photoUrl ? safeUrl(/^https?:/i.test(sig.photoUrl) ? sig.photoUrl : `${brand.appUrl.replace(/\/$/, "")}${sig.photoUrl.startsWith("/") ? "" : "/"}${sig.photoUrl}`) : null;
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 20px;"><tr>
+${photo ? `<td valign="middle" style="padding:0 14px 0 0;"><img src="${esc(photo)}" width="56" height="56" alt="${esc(sig.name)}" style="display:block;width:56px;height:56px;border-radius:28px;object-fit:cover;"></td>` : ""}
+<td valign="middle" style="font-family:${FONT};font-size:15px;line-height:22px;color:${C.text};">Best regards,<br><strong style="color:${C.ink};">${esc(sig.name)}</strong>${sig.title ? `<br><span style="font-size:13px;color:${C.muted};">${esc(sig.title)}, ${esc(brand.company)}</span>` : ""}</td>
+</tr></table>`;
+}
+
 function highlightCards(items: { title: string; text: string }[]) {
   if (!items.length) return "";
   const icons = ["&#10022;", "&#9670;", "&#10148;"];
@@ -243,6 +253,7 @@ ${detailsCard(details)}
 ${btnUrl && btnLabel ? button(btnLabel, btnUrl) : ""}
 ${secondary?.url ? button(secondary.label, secondary.url, "ghost") : ""}
 ${highlightCards(highlights)}
+${i.signature ? signatureBlock(i.signature, i.brand) : ""}
 </td></tr>
 ${b.steps?.length ? stepsSection(b.steps) : ""}
 <tr><td class="px" style="padding:22px 40px 28px;border-top:1px solid ${C.line};" align="center">
@@ -253,6 +264,7 @@ ${i.footerNote ? `<p style="margin:10px 0 0;font-family:${FONT};font-size:12px;l
 ${unsub ? `<p style="margin:10px 0 0;font-family:${FONT};font-size:12px;color:${C.muted};">Not interested? <a href="${esc(unsub)}" style="color:${C.muted};text-decoration:underline;">Unsubscribe</a></p>` : ""}
 </td></tr>
 </table></td></tr></table>
+${safeUrl(i.pixelUrl) ? `<img src="${esc(safeUrl(i.pixelUrl)!)}" width="1" height="1" alt="" style="display:block;width:1px;height:1px;border:0;opacity:0;">` : ""}
 </body></html>`;
 
   const text = [
@@ -264,6 +276,7 @@ ${unsub ? `<p style="margin:10px 0 0;font-family:${FONT};font-size:12px;color:${
     secondary?.url ? `${secondary.label}: ${secondary.url}\n` : "",
     highlights.length ? highlights.map((h) => `- ${h.title}${h.text ? `: ${h.text}` : ""}`).join("\n") + "\n" : "",
     b.steps?.length ? b.steps.map((s, n) => `${s.done ? "[x]" : "[ ]"} ${n + 1}. ${s.title}`).join("\n") + "\n" : "",
+    i.signature ? `${i.signature.name}${i.signature.title ? `, ${i.signature.title}` : ""}\n` : "",
     "--", i.brand.company, contact.replace(/&middot;/g, "·").replace(/&amp;/g, "&").replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">"),
     i.footerNote ?? "",
     unsub ? `Unsubscribe: ${unsub}` : "",
@@ -281,6 +294,74 @@ const ONBOARDING_STEPS = (current: number): StepItem[] => [
 ].map((s, i) => ({ ...s, done: i < current, current: i === current }));
 
 export const SYSTEM_TEMPLATES: TemplateDef[] = [
+  {
+    key: "discovery_invite", name: "Discovery call: invite", audience: "Leads",
+    description: "Sent automatically to a website lead, inviting them to book a free 15 or 30 minute discovery call. Signed by the host set in Settings > Discovery calls.",
+    variables: { first_name: "Emma", lead_company: "Bloom Skincare", topic: "social media growth", host_name: "Sarah Khan", host_first_name: "Sarah", company_name: "Hifi Marketing and Technologies", link: "https://hifimarketing.co/site/book/sample" },
+    buttonUrlVar: "link",
+    defaults: {
+      subject: "{{first_name}}, let's find a few minutes to talk about growing {{lead_company}}",
+      preheader: "Pick a quick 15 minute intro or a full 30 minute call, at a time that suits you.",
+      heading: "Let's talk about growing {{lead_company}}",
+      body: "Hi {{first_name}},\n\nThank you for reaching out about **{{topic}}**. We'd like to understand where {{lead_company}} is today and where you want it to go.\n\nOn a short discovery call we will:\n- Show you how we have built and scaled brands like yours, with real results\n- Look at your brand together and point out the quickest wins\n- Suggest a clear plan, with no obligation\n\nShort on time? Choose a quick 15 minute intro or a full 30 minute call. Times are shown in your own time zone.",
+      buttonLabel: "Book my free call",
+    },
+  },
+  {
+    key: "discovery_nudge", name: "Discovery call: reminder to book", audience: "Leads",
+    description: "Sent a few days after the invite (Settings > Discovery calls) when the lead has not booked or replied. Stops once they book, reply, unsubscribe or are won or lost.",
+    variables: { first_name: "Emma", lead_company: "Bloom Skincare", host_name: "Sarah Khan", host_first_name: "Sarah", company_name: "Hifi Marketing and Technologies", link: "https://hifimarketing.co/site/book/sample" },
+    buttonUrlVar: "link",
+    defaults: {
+      subject: "Still keen to grow {{lead_company}}, {{first_name}}?",
+      preheader: "15 minutes is enough to see if we can help.",
+      heading: "15 minutes is all it takes",
+      body: "Hi {{first_name}},\n\nI know your diary is full, so we've kept it simple: pick a 15 minute intro and we'll show you what we would do first for {{lead_company}}.\n\nIf now is not the right time, just reply and let me know.",
+      buttonLabel: "Pick a time",
+    },
+  },
+  {
+    key: "discovery_booked", name: "Discovery call: booking confirmed", audience: "Leads",
+    description: "Sent when a lead books, reschedules a discovery call. The calendar invite is attached.",
+    variables: { first_name: "Emma", host_name: "Sarah Khan", when: "Mon 14 Dec 2026, 9:00 AM (London)", duration: "30 minutes", company_name: "Hifi Marketing and Technologies", link: "https://hifimarketing.co/join/sample", manage_link: "https://hifimarketing.co/site/book/sample" },
+    blocks: { label: "Discovery call", details: [["When", "{{when}}"], ["Length", "{{duration}}"], ["With", "{{host_name}}"], ["Where", "Online video call (button below)"]], secondary: { label: "Change or cancel", url: "{{manage_link}}" } },
+    buttonUrlVar: "link",
+    defaults: {
+      subject: "Confirmed: your discovery call on {{when}}",
+      preheader: "The calendar invite is attached. Join from the button at the time of the call.",
+      heading: "You're booked, {{first_name}}",
+      body: "Thank you for booking a call with us. The calendar invite is attached, and we'll remind you a day before and an hour before.\n\nAt the time of the call, open the link below in your browser. There is nothing to install.",
+      buttonLabel: "Join the call",
+    },
+  },
+  {
+    key: "discovery_reminder", name: "Discovery call: reminder", audience: "Leads",
+    description: "Sent 24 hours and 1 hour before a booked discovery call.",
+    variables: { first_name: "Emma", host_name: "Sarah Khan", when: "Mon 14 Dec 2026, 9:00 AM (London)", starts_in: "in 1 hour", duration: "30 minutes", company_name: "Hifi Marketing and Technologies", link: "https://hifimarketing.co/join/sample", manage_link: "https://hifimarketing.co/site/book/sample" },
+    blocks: { label: "Discovery call", details: [["When", "{{when}}"], ["Length", "{{duration}}"], ["With", "{{host_name}}"]], secondary: { label: "Change or cancel", url: "{{manage_link}}" } },
+    buttonUrlVar: "link",
+    defaults: {
+      subject: "Reminder: your call with {{host_name}} {{starts_in}}",
+      preheader: "Join from your browser, nothing to install.",
+      heading: "See you {{starts_in}}, {{first_name}}",
+      body: "This is a quick reminder of your discovery call. Open the link below at the time of the call.",
+      buttonLabel: "Join the call",
+    },
+  },
+  {
+    key: "discovery_booked_staff", name: "Discovery call: booked (to staff)", audience: "Staff",
+    description: "Sent to the staff member who takes the call when a lead books, reschedules or cancels. The calendar invite is attached for bookings.",
+    variables: { first_name: "Shagufta", lead_name: "Emma Clarke", lead_company: "Bloom Skincare", event: "booked a discovery call", when: "Mon 14 Dec 2026, 2:00 PM (PKT)", duration: "30 minutes", note: "We launched in March and want more Instagram sales.", company_name: "Hifi Marketing and Technologies", link: "https://hifimarketing.co/leads/sample" },
+    blocks: { label: "Discovery call", details: [["Lead", "{{lead_name}}, {{lead_company}}"], ["When", "{{when}}"], ["Length", "{{duration}}"], ["Their note", "{{note}}"]] },
+    buttonUrlVar: "link",
+    defaults: {
+      subject: "{{lead_name}} {{event}}: {{when}}",
+      preheader: "Open the lead to prepare for the call.",
+      heading: "{{lead_name}} {{event}}",
+      body: "Hi {{first_name}},\n\nThe call is on your Hifi One calendar and in Meetings. Open the lead to see what they asked about before you join.",
+      buttonLabel: "Open the lead",
+    },
+  },
   {
     key: "partner_inquiry_reply", name: "Partner Stack: question received", audience: "Partners",
     description: "Sent automatically when someone asks a question on the Hifi Partner Stack page.",

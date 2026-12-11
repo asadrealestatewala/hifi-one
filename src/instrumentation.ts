@@ -28,6 +28,18 @@ export async function register() {
         pullDue(db).catch((e) => console.error("Reading Solution summaries failed", e)).finally(() => { busy = false; });
       }, 60_000);
     }
+    // Discovery calls: invites to website leads, nudges and call reminders, checked every 5 minutes (DISCOVERY_AUTORUN=0 turns it off).
+    // Nothing is emailed until an administrator turns invites on in Settings > Discovery calls; reminders need a booked call.
+    if (process.env.DISCOVERY_AUTORUN !== "0") {
+      const { db } = await import("./lib/db");
+      const { runDiscovery } = await import("./lib/discovery");
+      let busy = false;
+      setInterval(() => {
+        if (busy) return;
+        busy = true;
+        runDiscovery(db).catch((e) => console.error("Discovery call emails failed", e)).finally(() => { busy = false; });
+      }, 5 * 60_000);
+    }
     // Task deadline alerts (2 hours before, and late at the deadline) and work waiting too long for review: checked every minute, on by default
     // (TASK_CLOCK_AUTORUN=0 turns it off). Each alert has a dedupe key, so two servers never send it twice.
     if (process.env.TASK_CLOCK_AUTORUN !== "0") {

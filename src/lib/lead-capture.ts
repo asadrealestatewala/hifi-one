@@ -57,7 +57,7 @@ export async function rotateKey(db: Db, p: { organizationId: string; id: string 
 const cut = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").trim().slice(0, max) : "");
 
 export type CaptureInput = Record<string, unknown>;
-export type CaptureResult = { ok: true; duplicate: boolean };
+export type CaptureResult = { ok: true; duplicate: boolean; leadId?: string }; // leadId: the lead created or matched (absent for ignored bot submissions)
 
 export async function captureLead(db: Db, p: { key: string; input: CaptureInput; origin: string | null; now?: Date }): Promise<CaptureResult> {
   if (!/^hlk_[A-Za-z0-9_-]{20,64}$/.test(p.key)) throw new CaptureError("Unknown form.", 401);
@@ -102,7 +102,7 @@ export async function captureForSource(db: Db, p: { source: Source; input: Captu
     await db.leadActivity.create({ data: { leadId: existing.id, kind: "NOTE", body: `Submitted the ${source.name} form again${message ? `: ${message}` : ""}` } });
     await db.lead.update({ where: { id: existing.id }, data: { updatedAt: now } });
     if (existing.assignedToId) await notifyMany(db, [existing.assignedToId], { kind: "lead.resubmitted", title: `${existing.name} contacted you again`, body: source.name, link: `/leads/${existing.id}`, dedupeKey: `lead-again:${existing.id}:${now.toISOString().slice(0, 13)}` });
-    return { ok: true as const, duplicate: true };
+    return { ok: true as const, duplicate: true, leadId: existing.id };
   };
   // The same person submitting again is added as a note to their existing lead, not a second lead. Any status counts (a lead that went cold
   // is still that person's lead), and the visitor is never told anything about it. With the check switched off, only open leads are matched, as before.
@@ -149,5 +149,5 @@ export async function captureForSource(db: Db, p: { source: Source; input: Captu
   await db.leadSource.update({ where: { id: source.id }, data: { leadCount: { increment: 1 }, lastLeadAt: now } });
   if (assignee) await leadAssigned(db, { organizationId: org, leadId: lead.id, toUserId: assignee, byUserId: "website" });
   else await notifyMany(db, await usersWithPermission(db, org, "crm.view_all"), { kind: "lead.unassigned", title: `New unassigned lead: ${lead.name}`, body: source.name, link: `/leads/${lead.id}`, dedupeKey: `lead-new:${lead.id}` });
-  return { ok: true, duplicate: false };
+  return { ok: true, duplicate: false, leadId: lead.id };
 }
