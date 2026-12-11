@@ -517,3 +517,13 @@ The public website (`(site)`) showed a text-only wordmark. Asad asked for the or
 (the same artwork with its white background cut out, so it works on the dark theme) beside "HIFI" and a small
 "MARKETING & TECHNOLOGIES" line. That line uses a new site token, `--hs-brand-red` (#d90b10 light, #ff4a4a dark for contrast),
 which matches the logo; the indigo primary stays for buttons and links.
+
+## 2026-12-11: Website accents in the logo red, with brand lines
+
+Asad asked for the public website to use the brand colours of the red H logo. In `(site)/site.css` the accent tokens
+`--hs-primary`, `--hs-primary-2` and `--hs-primary-soft` are now red (#d4141b / #a80d12 / #fdecec; dark theme #ff5c61 with
+dark text on buttons), and the CTA band is a red gradient. Cream neutrals, icon tints and photos are unchanged. The ERP,
+portals and app keep their own palette. A quiet motif taken from the curve across the H (`_components/BrandLines.tsx`,
+inline SVG, drawn in once, static under reduced motion) sits behind the home hero, page heroes and the CTA band, with a
+3px red rule at the top of the header (as on the Partner certificate) and short dashes beside section eyebrows. Rings and
+a dot grid were previewed and not chosen. Heavy 3D and scroll effects were left out on purpose (phone speed, focus on the CTA).

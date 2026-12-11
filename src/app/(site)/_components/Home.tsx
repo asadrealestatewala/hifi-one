@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { BrandLines } from "./BrandLines";
 import Link from "next/link";
 import { POSTS } from "../_content/blog";
 import { JOBS } from "../_content/jobs";
@@ -17,6 +18,7 @@ export function Home() {
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd()) }} />
       <section className="hs-hero">
+        <BrandLines className="hs-lines-hero" />
         <div className="hs-container hs-hero-grid">
           <div>
             <span className="hs-eyebrow">Digital agency</span>
