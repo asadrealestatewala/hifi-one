@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { postExcerpt, type Post } from "../_content/blog";
 import { type Plan, SERVICES, STATS } from "../_content/site";
+import { BrandLines } from "./BrandLines";
 import { Icon, type IconName } from "./Icon";
 
 // Building blocks shared by several website pages.
@@ -9,6 +10,7 @@ import { Icon, type IconName } from "./Icon";
 export function PageHero({ eyebrow, title, intro, crumbs, children }: { eyebrow?: string; title: string; intro?: string; crumbs?: { href: string; label: string }[]; children?: React.ReactNode }) {
   return (
     <section className="hs-page-hero">
+      <BrandLines className="hs-lines-page" />
       <div className="hs-container">
         {crumbs && (
           <nav aria-label="Breadcrumb">
@@ -95,6 +97,7 @@ export function CtaBand({ title = "Ready to transform your business?", text = "T
     <section className="hs-section-tight">
       <div className="hs-container">
         <div className="hs-cta">
+          <BrandLines className="hs-lines-cta" />
           <div>
             <h2>{title}</h2>
             <p>{text}</p>
