@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { needsConsent, readConsent } from "@/lib/site-consent";
 
 // Remembers, in this visitor's own browser only, how they first reached the website: the referring site (Google, Bing, ChatGPT,
 // Perplexity...) and the first page. The contact form sends it along, so the lead says which engine and page brought them even when
@@ -22,6 +23,9 @@ export function readFirstTouch(): FirstTouch | null {
 export function FirstTouchRecorder() {
   useEffect(() => {
     try {
+      // Same rule as the Google tag: where consent is needed, nothing is remembered until the visitor accepts.
+      const choice = readConsent(localStorage);
+      if (choice === "denied" || (!choice && needsConsent(Intl.DateTimeFormat().resolvedOptions().timeZone, window.location.pathname))) return;
       if (readFirstTouch()) return;
       const url = new URL(window.location.href);
       let ref = "";

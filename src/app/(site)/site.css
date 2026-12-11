@@ -433,3 +433,16 @@ a.hs-card:hover .hs-ico, .hs-card:hover > .hs-ico { transform: scale(1.06); }
 /* Android download and iPhone steps; on an iPhone (IosFirst marks the page) the iPhone steps come first */
 .hs-app-platforms { display: flex; flex-direction: column; gap: 24px; }
 .hs-ios .hs-app-iphone { order: -1; }
+
+/* Cookie banner (CookieConsent.tsx): bottom of the screen, never covers the whole page; Accept and Reject look the same on purpose. */
+.hs .hs-consent { position: fixed; z-index: 60; left: 16px; right: 16px; bottom: 16px; max-width: 760px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px; padding: 18px 20px; background: var(--hs-surface); color: var(--hs-text); border: 1px solid var(--hs-border); border-radius: var(--hs-radius); box-shadow: var(--hs-shadow-lg); }
+.hs .hs-consent-text { flex: 1 1 320px; min-width: 0; }
+.hs .hs-consent h2 { margin: 0 0 4px; font-size: 16px; font-weight: 700; }
+.hs .hs-consent p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--hs-text-2); }
+.hs .hs-consent p a { color: var(--hs-primary); text-decoration: underline; }
+.hs .hs-consent-actions { display: flex; gap: 10px; flex: 0 0 auto; }
+.hs .hs-consent-actions .hs-btn { min-width: 104px; }
+.hs .hs-linkbtn { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.hs .hs-linkbtn:hover { color: var(--hs-text); }
+@media (max-width: 520px) { .hs .hs-consent { left: 8px; right: 8px; bottom: 8px; } .hs .hs-consent-actions { width: 100%; } .hs .hs-consent-actions .hs-btn { flex: 1; } }
+@media print { .hs .hs-consent { display: none; } }

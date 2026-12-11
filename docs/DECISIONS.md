@@ -412,6 +412,20 @@ or switches it off ("off"); development and test builds never load it.
 A sent contact form counts as a lead in Analytics (`generate_lead`, `src/lib/google-tag-events.ts`) with the form and topic only, never what was
 typed; "Careers" messages are not leads. The CRM stays the source of truth for lead counts.
 
+## 2026-12-11: Cookie consent for UK and European visitors
+
+UK PECR and EU ePrivacy rules need consent before analytics and advertising cookies are set, and our own UK GDPR guide says so. The website
+now asks those visitors first (`src/lib/site-consent.ts`, `(site)/_components/CookieConsent.tsx`):
+- Who is asked: a browser time zone under `Europe/` (plus the Canary Islands, Madeira, Azores, Iceland, Faroe Islands, Svalbard), an unknown
+  time zone, or any `/site/uk` page. No IP lookup. Everyone else gets the tag as before, with no banner.
+- Until they choose, the Google tag (and the first-touch record, `FirstTouch.tsx`) is not loaded at all. "Accept" loads it with consent granted;
+  "Reject" loads nothing. The buttons look the same on purpose. The choice is kept in the browser (`hs-cookie-consent`) and asked again after
+  6 months. "Cookie settings" in the footer reopens the banner for anyone; a choice made there wins everywhere, also outside Europe.
+- Backstop: whenever the tag loads, Google's consent default is "denied" for the UK, EEA and Switzerland (`CONSENT_REGIONS`), so a visitor whose
+  time zone guess was wrong still gets no cookies there until they accept.
+- Cost: UK and European visitors who reject, or ignore the banner, do not appear in Analytics and their leads carry no "Found us via". The CRM
+  still records every lead.
+
 ## 2026-12-10: Search and AI answer engines, and where website leads came from (search growth Phase 1)
 
 Goal: Clients from the US and UK through Google, Bing and AI answer engines (ChatGPT, Perplexity, Gemini, Copilot, Claude). Plan
