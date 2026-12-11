@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 export default function PrivacyPage() {
   return (
     <>
-      <PageHero eyebrow="Legal" title="Privacy policy" intro="Last updated 9 December 2026" />
+      <PageHero eyebrow="Legal" title="Privacy policy" intro="Last updated 11 December 2026" />
       <section className="hs-section">
         <div className="hs-container hs-prose" style={{ maxWidth: 760 }}>
           <h2>Who we are</h2>
@@ -21,6 +21,10 @@ export default function PrivacyPage() {
           <h2>What we collect on this website</h2>
           <p>When you send the contact, quote, partner or job application forms, we receive what you type in them (such as your name, email address, phone number, company and message) and any file you attach. We use it only to answer you or to consider your application. We do not sell it.</p>
           <p>To know which search engine, AI assistant or website led you to us, your browser remembers the name of the site that sent you (not the page, so not what you searched for) and the first page you opened here, for up to 90 days. It stays in your browser and is sent to us only together with a form you choose to submit, along with your device&rsquo;s time zone so we can reply at a sensible hour. You can clear it at any time by clearing this site&rsquo;s data in your browser.</p>
+
+          <h2 id="cookies">Cookies and Google Analytics</h2>
+          <p>We use Google Analytics, through Google Tag Manager, to count visits and to see which pages and searches lead people to contact us. It sets cookies in your browser and gives it a random identifier. When you send a form, it also records that a form was sent, never what you typed in it.</p>
+          <p>If you visit from the UK or Europe, we ask first: Google Analytics and the remembered first visit described above are only used after you choose &ldquo;Accept&rdquo;. If you choose &ldquo;Reject&rdquo;, neither is used. Elsewhere they are on by default. Wherever you are, you can change your choice at any time with &ldquo;Cookie settings&rdquo; at the bottom of every page; we ask again after six months. Your choice is kept in your browser.</p>
 
           <h2>The Hifi One app</h2>
           <p>Our staff, clients, partners and vendors can use the Hifi One app for Android (and the website added to an iPhone&rsquo;s Home Screen). Only people we gave an account can sign in. The app works with:</p>

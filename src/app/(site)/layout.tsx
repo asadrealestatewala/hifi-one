@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import Link from "next/link";
 import { COMPANY, EMAIL, PHONE, PHONE_HREF, SITE_URL, SOCIALS } from "./_content/site";
+import { CookieSettingsLink } from "./_components/CookieConsent";
 import { FirstTouchRecorder } from "./_components/FirstTouch";
 import { GoogleTag } from "./_components/GoogleTag";
 import { Icon } from "./_components/Icon";
@@ -94,7 +95,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
         </div>
         <div className="hs-container hs-footer-bottom">
           <p>&copy; 2026 {COMPANY}. All rights reserved.</p>
-          <p><Link href="/site/privacy">Privacy policy</Link> · <Link href="/site/data-deletion">Data deletion</Link></p>
+          <p><Link href="/site/privacy">Privacy policy</Link> · <Link href="/site/data-deletion">Data deletion</Link> · <CookieSettingsLink /></p>
         </div>
       </footer>
     </div>
