@@ -106,6 +106,20 @@ export const STATS = [
   { value: "98%", label: "Satisfied clients" },
 ];
 
+// Client testimonials. Quotes are copied word for word from the Client's own message;
+// add one only with the source message on file.
+export type Testimonial = { quote: string; name: string; role: string; company: string; photo: { src: string; width: number; height: number }; original?: { src: string; width: number; height: number; alt: string } };
+export const TESTIMONIALS: Testimonial[] = [
+  {
+    quote: "I have to say you guys are absolutely amazing \u{1F31F}",
+    name: "Mr. Sam Yuan",
+    role: "Overseas Marketing Manager",
+    company: "YADEA Global",
+    photo: { src: "/site/images/sam-yuan.jpg", width: 400, height: 400 },
+    original: { src: "/site/images/sam-yuan-message.png", width: 1050, height: 310, alt: "Sam Yuan's original chat message to the HIFI team" },
+  },
+];
+
 export type PlanLine = { label: string; value: string };
 export type Plan = { name: string; sub: string; price: string; note: string; popular?: string; lines: PlanLine[]; delivery?: string };
 export type PlanGroup = { id: string; title: string; blurb: string; plans: Plan[] };

@@ -535,3 +535,18 @@ a.hs-card:hover .hs-ico, .hs-card:hover > .hs-ico { transform: scale(1.06); }
 .hs .hs-bk-check { width: 52px; height: 52px; border-radius: 50%; background: color-mix(in srgb, var(--hs-success) 14%, transparent); color: var(--hs-success); display: flex; align-items: center; justify-content: center; }
 .hs .hs-bk-danger { color: var(--hs-danger) !important; }
 @media (max-width: 720px) { .hs .hs-bk-side { max-width: none; padding: 28px 22px; } .hs .hs-bk-main { padding: 26px 20px; } }
+
+/* Client testimonials (home page) */
+.hs .hs-testimonials { display: grid; gap: 24px; margin-top: 32px; }
+.hs .hs-testimonial { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: center; padding: 36px; }
+.hs .hs-testimonial-mark { display: block; font-family: Georgia, "Times New Roman", serif; font-size: 88px; line-height: .8; font-weight: 700; color: var(--hs-brand-red); }
+.hs .hs-testimonial blockquote { margin: 8px 0 24px; font-size: clamp(24px, 3vw, 34px); font-weight: 800; line-height: 1.2; letter-spacing: -.015em; color: var(--hs-text); }
+.hs .hs-testimonial figcaption { display: flex; align-items: center; gap: 16px; border-left: 4px solid var(--hs-brand-red); padding-left: 16px; }
+.hs .hs-testimonial figcaption img { width: 72px; height: 72px; border-radius: 999px; object-fit: cover; box-shadow: 0 0 0 3px var(--hs-surface), 0 0 0 5px var(--hs-brand-red); flex: none; }
+.hs .hs-testimonial figcaption > span { display: flex; flex-direction: column; gap: 2px; }
+.hs .hs-testimonial figcaption strong { font-size: 18px; color: var(--hs-text); }
+.hs .hs-testimonial figcaption span span { color: var(--hs-muted); font-size: 15px; }
+.hs .hs-testimonial figcaption em { font-style: normal; font-weight: 800; font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: var(--hs-brand-red); }
+.hs .hs-testimonial-original { display: flex; flex-direction: column; gap: 10px; }
+.hs .hs-testimonial-original img { width: 100%; height: auto; border-radius: 16px; border: 1px solid var(--hs-border); background: #fff; padding: 14px; }
+@media (max-width: 900px) { .hs .hs-testimonial { grid-template-columns: 1fr; padding: 24px; } }
