@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import Link from "next/link";
 import { CtaBand, PageHero } from "../../_components/Blocks";
 import { TEAM } from "../../_content/site";
 
@@ -30,6 +31,7 @@ export default function TeamPage() {
                 <div className="hs-body">
                   <h2 style={{ fontSize: 18, margin: "0 0 4px" }}>{p.name}</h2>
                   <p className="hs-muted" style={{ margin: 0 }}>{p.role}</p>
+                  {p.href && <Link href={p.href} className="hs-link" style={{ marginTop: 8, display: "inline-flex", fontSize: 14 }}>View profile and book a call</Link>}
                 </div>
               </li>
             ))}
