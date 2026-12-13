@@ -4,7 +4,7 @@ import Link from "next/link";
 import { POSTS } from "../_content/blog";
 import { JOBS } from "../_content/jobs";
 import { COMPANY, PLAN_GROUPS, PLATFORMS, SOLUTIONS } from "../_content/site";
-import { CtaBand, PlanCard, PostCard, SectionHead, ServiceCards, Stats } from "./Blocks";
+import { CtaBand, PlanCard, PostCard, SectionHead, ServiceCards, Stats, Testimonials } from "./Blocks";
 import { HeroVideo } from "./HeroVideo";
 import { Icon } from "./Icon";
 import { organizationJsonLd } from "../_content/schema";
@@ -101,6 +101,13 @@ export function Home() {
         <div className="hs-container">
           <h2 className="hs-sr">Our achievements</h2>
           <Stats />
+        </div>
+      </section>
+
+      <section className="hs-section">
+        <div className="hs-container">
+          <SectionHead eyebrow="Client appreciation" title="What our Clients say" intro="In their own words, from the teams we work with." />
+          <Testimonials />
         </div>
       </section>
 

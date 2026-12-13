@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { postExcerpt, type Post } from "../_content/blog";
-import { type Plan, SERVICES, STATS } from "../_content/site";
+import { type Plan, SERVICES, STATS, TESTIMONIALS } from "../_content/site";
 import { BrandLines } from "./BrandLines";
 import { Icon, type IconName } from "./Icon";
 
@@ -58,6 +58,31 @@ export function ServiceCards() {
             <span className="hs-link">Learn more <Icon name="arrow" size={16} /></span>
           </div>
         </Link>
+      ))}
+    </div>
+  );
+}
+
+export function Testimonials() {
+  return (
+    <div className="hs-testimonials">
+      {TESTIMONIALS.map((t) => (
+        <figure key={t.name} className="hs-card hs-testimonial">
+          <div className="hs-testimonial-body">
+            <span className="hs-testimonial-mark" aria-hidden="true">&ldquo;</span>
+            <blockquote>{t.quote}</blockquote>
+            <figcaption>
+              <Image src={t.photo.src} alt={`${t.name}, ${t.role}, ${t.company}`} width={t.photo.width} height={t.photo.height} sizes="72px" />
+              <span><strong>{t.name}</strong><span>{t.role}</span><em>{t.company}</em></span>
+            </figcaption>
+          </div>
+          {t.original && (
+            <div className="hs-testimonial-original">
+              <span className="hs-hint">The original message</span>
+              <Image src={t.original.src} alt={t.original.alt} width={t.original.width} height={t.original.height} sizes="(max-width: 900px) 100vw, 520px" />
+            </div>
+          )}
+        </figure>
       ))}
     </div>
   );

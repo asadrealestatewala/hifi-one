@@ -95,3 +95,14 @@ describe("website plans", () => {
     }
   });
 });
+
+describe("client testimonials", () => {
+  it("Sam Yuan's quote is word for word from his message, with his title and photo", async () => {
+    const { TESTIMONIALS } = await import("./site");
+    const sam = TESTIMONIALS.find((t) => t.name === "Mr. Sam Yuan");
+    expect(sam?.quote).toBe("I have to say you guys are absolutely amazing \u{1F31F}");
+    expect(sam?.role).toBe("Overseas Marketing Manager");
+    expect(sam?.company).toBe("YADEA Global");
+    expect(sam?.photo.src).toMatch(/^\/site\/images\//);
+  });
+});
