@@ -209,8 +209,6 @@ export type Person = { name: string; role: string; href?: string; photo?: { src:
 export const TEAM: Person[] = [
   { name: "Engr Asad B Zaman", role: "CMO - Asia", href: "/site/asad", photo: { src: "/site/images/sir asad.png", width: 496, height: 497 } },
   { name: "Umair Qayyum", role: "COO - Asia", photo: { src: "/site/images/sir umair.jpg", width: 955, height: 960 } },
-  { name: "Naghma Riaz", role: "Project Manager", photo: { src: "/site/images/naghma riaz.png", width: 644, height: 647 } },
-  { name: "Muhammad Faizan", role: "AI Developer", photo: { src: "/site/images/faizan.png", width: 637, height: 644 } },
   { name: "Shgufta Munir", role: "Digital Marketer", photo: { src: "/site/images/shgufta.jpg", width: 2040, height: 2048 } },
   { name: "Hassnain", role: "eBay Expert" },
   { name: "Ali", role: "Video Editor" },
