@@ -562,10 +562,10 @@ export const SEO_DATA_UK: SeoPage[] = [
     "slug": "ppc-management-uk",
     "solution": null,
     "market": "uk",
-    "metaTitle": "PPC Management for UK Businesses: Google Ads and Meta Ads | HIFI",
-    "metaDescription": "Google Ads and Meta Ads management for UK businesses, with landing pages and conversion tracking set up so you can see the cost of every enquiry.",
+    "metaTitle": "PPC Management UK: Google Ads and Meta Ads for Businesses | HIFI",
+    "metaDescription": "PPC management for UK businesses: what it involves, how it is priced, questions to ask an agency, and how we run Google Ads and Meta Ads with full tracking.",
     "h1": "PPC Management for UK Businesses: Google Ads and Meta Ads",
-    "intro": "HIFI Marketing & Technologies sets up and manages Google Ads and Meta Ads for UK businesses. We start with tracking, so every call, form and message is counted, then build campaigns and landing pages around the searches and audiences most likely to buy.",
+    "intro": "PPC management is the ongoing work of setting up, running and improving pay-per-click advertising, such as Google Ads and Meta Ads, so that your ad spend brings enquiries at a cost that makes sense for your business. HIFI Marketing & Technologies provides PPC management for UK businesses: we start with tracking, so every call, form and message is counted, then build campaigns and landing pages around the searches and audiences most likely to buy, and keep improving them week by week.",
     "sections": [
       {
         "heading": "What is included",
@@ -580,6 +580,21 @@ export const SEO_DATA_UK: SeoPage[] = [
         ]
       },
       {
+        "heading": "What PPC management involves week to week",
+        "paragraphs": [
+          "Launching a campaign is the easy part. Most of the value in PPC management comes from the routine work afterwards: cutting the searches that waste money, moving budget towards what brings enquiries, and testing new ads and landing pages against the current ones.",
+          "We do this in your accounts, and every change is visible in the account history, so you can see what was done and when."
+        ],
+        "bullets": [
+          "Reviewing search terms and adding negative keywords so you stop paying for irrelevant clicks",
+          "Adjusting bids, budgets and schedules towards the campaigns, locations and times that bring enquiries",
+          "Testing ad copy, creative and landing pages, one change at a time",
+          "Checking that conversion tracking still records calls, forms and messages correctly",
+          "Watching for policy warnings, disapproved ads and billing issues",
+          "Reporting cost per enquiry and what we plan to change next"
+        ]
+      },
+      {
         "heading": "Your budget, your accounts",
         "paragraphs": [
           "Ad spend is paid directly to Google and Meta from your own accounts, so you always see exactly what was spent. Our management fee is separate and agreed in advance.",
@@ -588,10 +603,44 @@ export const SEO_DATA_UK: SeoPage[] = [
         "bullets": []
       },
       {
+        "heading": "How PPC management is usually priced in the UK",
+        "paragraphs": [
+          "UK agencies and freelancers typically charge in one of three ways: a percentage of your monthly ad spend, a fixed monthly fee, or a fixed fee with a percentage above a certain spend. Some add a one-off setup fee. Whichever model you are offered, the management fee should be separate from the ad spend, which goes directly to Google or Meta.",
+          "Our PPC management is quoted to your scope, based on the number of platforms and campaigns, whether landing pages are needed, and how often you want reports. Tell us what you sell and your rough budget, and we will send a fixed quote before any work starts."
+        ],
+        "bullets": [
+          "Percentage of ad spend: simple, but the fee rises as spend rises",
+          "Fixed monthly fee: predictable, and agreed against a defined scope",
+          "Hybrid: a base fee plus a percentage above an agreed spend level",
+          "Always ask what is included, what costs extra, and the notice period"
+        ]
+      },
+      {
         "heading": "Google Ads or Meta Ads?",
         "paragraphs": [
           "Google Ads reaches people who are already searching for what you sell, which usually makes it the best start for urgent and local services. Meta Ads reaches people before they search, which suits products, offers and visual services.",
           "Many businesses end up using both, with Google bringing ready buyers and Meta building demand."
+        ],
+        "bullets": []
+      },
+      {
+        "heading": "Questions to ask any PPC agency",
+        "paragraphs": [
+          "Whether you choose us or someone else, these questions quickly show how an agency works and whether you keep control of your advertising."
+        ],
+        "bullets": [
+          "Will the ad accounts be in my business's name, with me as the owner?",
+          "How will you track calls, forms and messages, and can I see that data myself?",
+          "What will you report each month, and will it include cost per enquiry?",
+          "Who will actually manage my account day to day?",
+          "What is the notice period, and what happens to my campaigns and data if I leave?"
+        ]
+      },
+      {
+        "heading": "Advertising rules to know in the UK",
+        "paragraphs": [
+          "Ads in the UK must follow the CAP Code, which the Advertising Standards Authority (ASA) enforces, on top of each platform's own policies. Claims in your ads need to be accurate and backed up. Google and Meta also ask most advertisers to verify their identity, and some sectors, such as financial services, have extra requirements before ads can run.",
+          "This is general information, not legal advice. For rules that apply to your sector, check the ASA and CAP guidance and the relevant regulator, such as the FCA for financial services."
         ],
         "bullets": []
       },
@@ -605,6 +654,14 @@ export const SEO_DATA_UK: SeoPage[] = [
       }
     ],
     "faqs": [
+      {
+        "question": "What is PPC management?",
+        "answer": "PPC management is the ongoing work of running pay-per-click ads, such as Google Ads and Meta Ads: research, campaign setup, conversion tracking, ad copy, landing pages, and weekly changes to bids, budgets and keywords so the cost of each enquiry comes down."
+      },
+      {
+        "question": "How much does PPC management cost in the UK?",
+        "answer": "It depends on the platforms, the number of campaigns and the work involved. Agencies commonly charge a percentage of ad spend, a fixed monthly fee, or a mix of the two. Our PPC management is quoted to your scope, and your ad spend is paid directly to Google or Meta."
+      },
       {
         "question": "How much should I spend on ads?",
         "answer": "It depends on your market and what a customer is worth to you. We suggest a test budget after looking at search volumes and competition in your area."
@@ -625,12 +682,14 @@ export const SEO_DATA_UK: SeoPage[] = [
     "ctaTitle": "Get an ads plan",
     "ctaText": "Tell us what you sell, where you sell it and your rough monthly budget. We will reply with a campaign plan.",
     "keywords": [
+      "ppc management",
       "ppc management uk",
       "google ads agency uk",
       "google ads management uk",
       "facebook ads agency uk",
       "ppc agency for small business uk"
-    ]
+    ],
+    "updated": "2026-12-14"
   },
   {
     "kind": "guide",
