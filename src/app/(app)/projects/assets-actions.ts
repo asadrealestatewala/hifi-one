@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { audit, requirePermission, toFileActor } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { AssetError, createShare, deleteAsset, revokeShare, updateAsset } from "@/lib/project-assets";
+import { LinkError, addLink, removeLink, setLinkSharing } from "@/lib/project-links";
 
 const s = (f: FormData, k: string) => String(f.get(k) ?? "");
 // Same-site paths only; a form cannot send the person to another site.
@@ -78,4 +79,53 @@ export async function revokeShareAction(formData: FormData): Promise<void> {
   revalidatePath(`/projects/${projectId}`);
   revalidatePath(path.split("?")[0]);
   back(path, "assetOk", "Link switched off. Anyone who opens it now sees that it is not available.");
+}
+
+// Links on the project (for example the Client's Google Drive folder). The service checks that the caller manages the project.
+export async function addLinkAction(formData: FormData): Promise<void> {
+  const user = await requirePermission("projects.view");
+  const projectId = s(formData, "projectId");
+  const path = where(formData, projectId);
+  let shared = false;
+  try {
+    const l = await addLink(db, toFileActor(user), { projectId, label: s(formData, "label"), url: s(formData, "url"), sharedWithClient: s(formData, "sharedWithClient") === "1" });
+    shared = l.sharedWithClient;
+    await audit(user, { action: "project.link_added", entity: "ProjectLink", entityId: l.id, after: { project: projectId, label: l.label, url: l.url, client: l.sharedWithClient } });
+  } catch (e) {
+    if (e instanceof LinkError) return back(path, "assetError", e.message);
+    throw e;
+  }
+  revalidatePath(`/projects/${projectId}`);
+  back(path, "assetOk", shared ? "Link added. The team and the Client portal both show it now." : "Link added for the team.");
+}
+
+export async function setLinkSharingAction(formData: FormData): Promise<void> {
+  const user = await requirePermission("projects.view");
+  const projectId = s(formData, "projectId");
+  const path = where(formData, projectId);
+  const shared = s(formData, "shared") === "1";
+  try {
+    await setLinkSharing(db, toFileActor(user), { projectId, linkId: s(formData, "linkId"), shared });
+    await audit(user, { action: shared ? "project.link_client_shown" : "project.link_client_hidden", entity: "ProjectLink", entityId: s(formData, "linkId"), after: { project: projectId } });
+  } catch (e) {
+    if (e instanceof LinkError) return back(path, "assetError", e.message);
+    throw e;
+  }
+  revalidatePath(`/projects/${projectId}`);
+  back(path, "assetOk", shared ? "The Client portal shows this link now." : "Hidden from the Client portal. The team still sees it.");
+}
+
+export async function removeLinkAction(formData: FormData): Promise<void> {
+  const user = await requirePermission("projects.view");
+  const projectId = s(formData, "projectId");
+  const path = where(formData, projectId);
+  try {
+    await removeLink(db, toFileActor(user), { projectId, linkId: s(formData, "linkId") });
+    await audit(user, { action: "project.link_removed", entity: "ProjectLink", entityId: s(formData, "linkId"), after: { project: projectId } });
+  } catch (e) {
+    if (e instanceof LinkError) return back(path, "assetError", e.message);
+    throw e;
+  }
+  revalidatePath(`/projects/${projectId}`);
+  back(path, "assetOk", "Link removed.");
 }

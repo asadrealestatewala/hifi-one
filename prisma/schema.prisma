@@ -626,6 +626,7 @@ model Project {
   cloutPosts     CloutPost[]
   assets         ProjectAsset[]
   assetShares    ProjectAssetShare[]
+  links          ProjectLink[]
 
   @@unique([organizationId, number])
   @@index([organizationId, status])
@@ -3916,6 +3917,24 @@ model ProjectAsset {
 
   @@index([projectId, folder])
   @@index([organizationId])
+}
+
+// A link kept on a project, such as the Client's own Google Drive folder of brand files. The project team always sees it;
+// it shows in the Client portal on the project page when sharedWithClient is on.
+model ProjectLink {
+  id               String    @id @default(cuid())
+  organizationId   String
+  projectId        String
+  label            String
+  url              String
+  sharedWithClient Boolean   @default(true)
+  createdById      String
+  createdAt        DateTime  @default(now())
+  deletedAt        DateTime?
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
 }
 
 // A public preview link to a project's library (all of it, or one folder). The secret in the address is the key; it can expire,

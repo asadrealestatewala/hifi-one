@@ -78,3 +78,5 @@ SaaS clients see their support contact (`portalSupport`: the dedicated support m
 ## Project assets and preview links (decision 80)
 
 `/projects/[id]#assets` (`ProjectAssets.tsx`, library in `src/lib/project-assets.ts`). Upload is a plain form post to `POST /api/projects/[id]/assets` (up to 100 MB). Public view at `/a/[token]` and files at `/a/[token]/f/[fileId]` (range requests for video). Rights: `projectAssetRights` in `src/lib/file-access.ts`. Tables `ProjectAsset` and `ProjectAssetShare`; versions are `StoredFile` rows.
+
+Links (2026-12-16): the Assets section also keeps links to files held elsewhere, such as the Client's own Google Drive folder (`ProjectLink`, `src/lib/project-links.ts`). Everyone who can read the library sees them; the project manager (`projectAssetRights.manage`) adds, hides or removes them. A link marked "Show in the Client's portal" appears in a Files and links card on `/portal/projects/[id]#files` and the Client's active portal users get one notice. Only http(s) addresses without a user name or password are accepted. Files are not copied: the link opens the folder where the Client keeps it.

@@ -187,7 +187,7 @@ Found by comparing with the reference ERP; evidence in `docs/REFERENCE_ERP_AUDIT
 
 ## Project assets and preview links (added 2026-11-09, decision 80)
 
-Done: per-project library with folders, tags, versions, image/video/PDF previews, public preview links (expiry, password, switch off, view count), audit entries, tests (`project-assets.integration.test.ts`, guards). Checked in a browser locally (upload, new version, password link, range video). Not built: zip download, asset comments, client-portal access. Needs the nginx file copied to the server for uploads above 16 MB.
+Done: per-project library with folders, tags, versions, image/video/PDF previews, public preview links (expiry, password, switch off, view count), audit entries, tests (`project-assets.integration.test.ts`, guards). Checked in a browser locally (upload, new version, password link, range video). Not built: zip download, asset comments, Client portal access to library files. Links (2026-12-16): links on the project (for example the Client's Google Drive folder) for the team and, when shown, the Client portal project page (`project-links.integration.test.ts`; not checked in a browser). Needs the nginx file copied to the server for uploads above 16 MB.
 
 ## Project updates feed and phase (added 2026-11-01, decision 52)
 - **Done (service tested, guards pass; tsc and eslint clean):** updates feed with kinds, per-entry client visibility, project phase with tracker on the staff project page and the client portal project page, audit.
