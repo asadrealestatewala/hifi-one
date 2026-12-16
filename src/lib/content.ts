@@ -29,7 +29,7 @@ function checkFields(p: PostFields) {
 
 export async function createContent(
   db: PrismaClient,
-  p: PostFields & { organizationId: string; clientId?: string | null; projectId?: string | null; title: string; copy: string; hashtags?: string; assignedToId?: string | null; createdById: string; brief?: string; sampleUrl?: string },
+  p: PostFields & { organizationId: string; clientId?: string | null; projectId?: string | null; title: string; copy: string; hashtags?: string; assignedToId?: string | null; createdById: string; brief?: string; sampleUrl?: string; dueDate?: string | null; silent?: boolean },
 ) {
   const platforms = checkFields(p);
   if (p.title.trim().length < 2) throw new ContentError("Enter a title.");
@@ -39,11 +39,12 @@ export async function createContent(
   const sample = p.sampleUrl?.trim() ?? "";
   if (sample) { let ok = false; try { ok = ["https:", "http:"].includes(new URL(sample).protocol); } catch { ok = false; } if (!ok || sample.length > 500) throw new ContentError("Enter the sample as a web link."); }
   if ((p.brief ?? "").length > 3000) throw new ContentError("The brief is too long.");
+  if (p.dueDate && !isDate(p.dueDate)) throw new ContentError("Enter a valid due date.");
   const item = await db.contentItem.create({
     data: {
       brief: p.brief?.trim() || null, sampleUrl: sample || null,
       organizationId: p.organizationId, clientId: p.clientId || null, projectId: p.projectId || null, platform: platforms[0], platforms, postType: p.postType ?? "STATIC", title: p.title.trim(), copy: p.copy,
-      hashtags: p.hashtags || null, plannedDate: p.plannedDate || null, plannedTime: p.plannedTime || null, assignedToId: p.assignedToId || null, createdById: p.createdById,
+      hashtags: p.hashtags || null, dueDate: p.dueDate || null, plannedDate: p.plannedDate || null, plannedTime: p.plannedTime || null, assignedToId: p.assignedToId || null, createdById: p.createdById,
       versions: { create: { version: 1, copy: p.copy, hashtags: p.hashtags || null } },
       events: { create: { actorId: p.createdById, actorType: "STAFF", toStatus: "DRAFT" } },
     },
@@ -54,12 +55,13 @@ export async function createContent(
     if (project) {
       const task = await db.task.create({
         data: {
-          projectId: project.id, title: `Create: ${item.title}`, status: "TODO", assigneeId: item.assignedToId, createdById: p.createdById, dueDate: item.plannedDate ? new Date(item.plannedDate + "T00:00:00Z") : null,
+          projectId: project.id, title: `Create: ${item.title}`, status: "TODO", assigneeId: item.assignedToId, createdById: p.createdById, dueDate: (item.dueDate ?? item.plannedDate) ? new Date((item.dueDate ?? item.plannedDate) + "T00:00:00Z") : null,
           description: [item.brief, item.sampleUrl ? `Sample: ${item.sampleUrl}` : null, `Content calendar entry: /content/${item.id}`].filter(Boolean).join("\n\n"),
         },
       });
       await db.contentItem.update({ where: { id: item.id }, data: { taskId: task.id } });
-      await taskAssigned(db, { organizationId: p.organizationId, taskId: task.id, toUserId: item.assignedToId, byUserId: p.createdById }).catch(() => undefined);
+      // silent: a plan import sends the maker one summary instead of a message per post
+      if (!p.silent) await taskAssigned(db, { organizationId: p.organizationId, taskId: task.id, toUserId: item.assignedToId, byUserId: p.createdById }).catch(() => undefined);
     }
   }
   return item;

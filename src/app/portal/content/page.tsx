@@ -6,6 +6,13 @@ import { PLATFORM_META, cleanPlatformCopy } from "@/lib/content-rules";
 import ConfirmButton from "@/components/ui/ConfirmButton";
 import FilesPanel from "@/components/FilesPanel";
 import { Notice, PageHeader } from "@/components/ui";
+import { CLIENT_STAGE_LABEL, clientProgress, type Stage } from "@/lib/content-plan";
+
+const STAGE_CHIP: Record<Stage, string> = {
+  PLANNED: "border-border text-muted", CREATED: "border-border text-muted", WITH_CLIENT: "border-primary/30 bg-primary/10 text-primary", CHANGES: "border-warning/30 bg-warning/10 text-warning",
+  APPROVED: "border-success/30 text-success", SCHEDULED: "border-success/30 text-success", POSTED: "border-success bg-success text-white",
+};
+const TYPE_LABEL: Record<string, string> = { REEL: "Reel", VIDEO: "Video", STATIC: "Static", CAROUSEL: "Carousel", STORY: "Story", LIVE: "Live" };
 
 export const dynamic = "force-dynamic";
 
@@ -47,9 +54,13 @@ const weekLabel = (monday: string) => monday === "none" ? "No date yet" : `Week 
 export default async function PortalContent({ searchParams }: { searchParams: Promise<{ error?: string; ok?: string; done?: string }> }) {
   const user = await requireClientUser();
   const { error, ok, done } = await searchParams;
-  const items = await clientContent(db, user.clientId);
+  const [items, progress] = await Promise.all([clientContent(db, user.clientId), clientProgress(db, user.clientId)]);
   const waiting = items.filter((i) => i.status === "CLIENT_REVIEW");
-  const rest = items.filter((i) => i.status !== "CLIENT_REVIEW");
+  // The whole plan, week by week, with where each post is. Posts still being made show only their title, date and type.
+  const plan = new Map<string, typeof progress>();
+  for (const i of progress) { const k = i.plannedDate ? mondayOf(i.plannedDate) : "none"; plan.set(k, [...(plan.get(k) ?? []), i]); }
+  const count = (st: Stage[]) => progress.filter((i) => st.includes(i.stage)).length;
+  const thisWeek = mondayOf(new Date().toISOString().slice(0, 10));
   const weeks = new Map<string, typeof waiting>();
   for (const i of waiting) { const k = i.plannedDate ? mondayOf(i.plannedDate) : "none"; weeks.set(k, [...(weeks.get(k) ?? []), i]); }
   return (
@@ -90,10 +101,27 @@ export default async function PortalContent({ searchParams }: { searchParams: Pr
       ))}
         </section>
       ))}
-      {rest.length > 0 && (
-        <section className="card">
-          <h2 className="font-semibold mb-2">Earlier content</h2>
-          <ul className="text-sm">{rest.map((i) => <li key={i.id} className="flex flex-wrap justify-between gap-2 border-t border-border py-1.5 first:border-0"><span>{i.title}</span><span className="flex gap-2 text-muted">{i.publications.filter((x) => x.permalink).map((x) => <a key={x.platform} href={x.permalink!} target="_blank" rel="noopener noreferrer" className="underline">View on {PLATFORM_META[x.platform]?.label ?? x.platform}</a>)}{LABEL(i.status)}</span></li>)}</ul>
+      {progress.length > 0 && (
+        <section className="space-y-3" aria-label="Plan and progress">
+          <div className="flex flex-wrap items-end justify-between gap-2">
+            <h2 className="text-lg font-semibold">Plan and progress</h2>
+            <p className="text-sm text-muted">{count(["POSTED"])} posted · {count(["APPROVED", "SCHEDULED"])} approved · {count(["WITH_CLIENT"])} waiting for you · {count(["PLANNED", "CREATED", "CHANGES"])} in production</p>
+          </div>
+          {[...plan].map(([wk, list]) => (
+            <details key={wk} className="card !p-0" open={wk === "none" || (wk >= thisWeek && wk <= mondayOf(new Date(Date.parse(thisWeek + "T00:00:00Z") + 7 * 86_400_000).toISOString().slice(0, 10)))}>
+              <summary className="cursor-pointer px-4 py-3 text-sm font-semibold">{weekLabel(wk)} <span className="font-normal text-muted">· {list.length} post{list.length === 1 ? "" : "s"}, {list.filter((i) => i.stage === "POSTED").length} posted</span></summary>
+              <ul className="divide-y divide-border border-t border-border text-sm">
+                {list.map((i) => (
+                  <li key={i.id} className="flex flex-wrap items-center gap-2 px-4 py-2">
+                    <span className="w-28 shrink-0 text-xs text-muted">{i.plannedDate ? new Date(i.plannedDate + "T00:00:00Z").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }) : "No date"}{i.plannedTime ? ` · ${i.plannedTime}` : ""}</span>
+                    <span className="min-w-0 flex-1">{i.title} <span className="text-xs text-muted">({TYPE_LABEL[i.postType] ?? i.postType})</span></span>
+                    {i.links.map((l) => <a key={l.url} href={l.url} target="_blank" rel="noopener noreferrer" className="text-xs underline">{l.label}</a>)}
+                    <span className={`rounded-full border px-2 py-0.5 text-[11px] font-medium ${STAGE_CHIP[i.stage]}`}>{CLIENT_STAGE_LABEL[i.stage]}</span>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          ))}
         </section>
       )}
     </div>

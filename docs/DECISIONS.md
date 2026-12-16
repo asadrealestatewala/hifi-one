@@ -540,3 +540,12 @@ portals and app keep their own palette. A quiet motif taken from the curve acros
 inline SVG, drawn in once, static under reduced motion) sits behind the home hero, page heroes and the CTA band, with a
 3px red rule at the top of the header (as on the Partner certificate) and short dashes beside section eyebrows. Rings and
 a dot grid were previewed and not chosen. Heavy 3D and scroll effects were left out on purpose (phone speed, focus on the CTA).
+
+## 2026-12-17: Content plans imported from a sheet, with production stages for the maker and the client
+
+Plans are written in a spreadsheet first (client-safe Sheet), so the calendar imports that file rather than asking for the same posts twice.
+Stages are a reading of the existing statuses plus "is a file on the post", not new statuses: the approval workflow, permissions and
+quota counting stay as they were. The client's project manager gets one click to send a made post to the client; the internal review
+step is still recorded so the history matches the long way. The client sees every planned post's title, date and stage (so progress is
+visible) but not captions until a post is sent for approval. A post's live link is pasted when it is marked published by hand
+(https only). Re-import is keyed on day + time + product so renumbered or reworded rows are not duplicated.
