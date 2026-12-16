@@ -11,6 +11,7 @@ import { Badge, Notice, PageHeader, StatusBadge, SubmitButton } from "@/componen
 import ConfirmButton from "@/components/ui/ConfirmButton";
 import { REQUEST_STATUS_LABEL, portalRequests, raiseRequest, withdrawRequest } from "@/lib/client-requests";
 import { dateInZone } from "@/lib/hr-rules";
+import { clientLinks } from "@/lib/project-links";
 
 export const dynamic = "force-dynamic";
 
@@ -58,7 +59,7 @@ export default async function PortalProjectPage({ params, searchParams }: { para
   const sp = await searchParams;
   const p = await portalProject(db, user.clientId, id);
   if (!p) notFound();
-  const [feed, requests] = await Promise.all([clientFeed(db, { clientId: user.clientId, projectId: p.id, take: 50 }), portalRequests(db, { clientId: user.clientId, projectId: p.id })]);
+  const [feed, requests, links] = await Promise.all([clientFeed(db, { clientId: user.clientId, projectId: p.id, take: 50 }), portalRequests(db, { clientId: user.clientId, projectId: p.id }), clientLinks(db, { organizationId: user.organizationId, clientId: user.clientId, projectId: p.id })]);
   const open = p.status === "ACTIVE" || p.status === "ON_HOLD";
   return (
     <div className="space-y-5">
@@ -75,6 +76,15 @@ export default async function PortalProjectPage({ params, searchParams }: { para
       </section>
       {p.scope && <section className="card whitespace-pre-line text-sm">{p.scope}</section>}
       <div className="h-2 overflow-hidden rounded-full bg-hover" role="progressbar" aria-valuenow={p.progress} aria-valuemin={0} aria-valuemax={100} aria-label="Project progress"><div className="h-full rounded-full bg-primary" style={{ width: `${p.progress}%` }} /></div>
+      {links.length > 0 && (
+        <section id="files" className="card space-y-2" aria-labelledby="files-h">
+          <h2 id="files-h" className="font-semibold">Files and links</h2>
+          <p className="text-sm text-muted">The folders and files your team works from for this project.</p>
+          <ul className="space-y-1 text-sm">
+            {links.map((l) => <li key={l.id}><a href={l.url} target="_blank" rel="noopener noreferrer" className="font-medium text-primary hover:underline">{l.label}</a></li>)}
+          </ul>
+        </section>
+      )}
       {feed && (feed.phase || feed.updates.length > 0) && (
         <section className="card space-y-4" aria-labelledby="upd-h">
           <h2 id="upd-h" className="font-semibold">Where this project is{feed.phase ? `: ${PHASE_LABEL[feed.phase as ProjectPhase] ?? feed.phase}` : ""}</h2>

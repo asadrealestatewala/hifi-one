@@ -8,7 +8,8 @@ import { ASSET_EXTENSIONS, ASSET_MAX_BYTES } from "@/lib/file-validation";
 import { DEFAULT_FOLDERS, kindOf, listAssets } from "@/lib/project-assets";
 import { Notice } from "@/components/ui";
 import ConfirmButton from "@/components/ui/ConfirmButton";
-import { createShareAction, deleteAssetAction, revokeShareAction, updateAssetAction } from "../assets-actions";
+import { addLinkAction, createShareAction, deleteAssetAction, removeLinkAction, revokeShareAction, setLinkSharingAction, updateAssetAction } from "../assets-actions";
+import { teamLinks } from "@/lib/project-links";
 
 const kb = (n: number) => (n >= 1_048_576 ? `${(n / 1_048_576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 const day = (d: Date) => d.toISOString().slice(0, 10);
@@ -19,10 +20,13 @@ export default async function ProjectAssets({ user, projectId, folder, flash, ba
   const base = basePath ?? `/projects/${projectId}`;
   const rights = await projectAssetRights(db, toFileActor(user), projectId);
   if (!rights.read) return null;
-  const [all, shares] = await Promise.all([
+  const [all, shares, links, project] = await Promise.all([
     listAssets(db, user.organizationId, projectId),
     rights.manage ? db.projectAssetShare.findMany({ where: { projectId, organizationId: user.organizationId }, orderBy: { createdAt: "desc" }, take: 20 }) : Promise.resolve([]),
+    teamLinks(db, toFileActor(user), projectId),
+    db.project.findFirst({ where: { id: projectId, organizationId: user.organizationId }, select: { clientId: true } }),
   ]);
+  const clientName = project?.clientId ? (await db.client.findFirst({ where: { id: project.clientId, organizationId: user.organizationId }, select: { name: true } }))?.name ?? "the Client" : null;
   const folders = [...new Set([...all.map((a) => a.folder)])].sort();
   const shown = folder ? all.filter((a) => a.folder === folder) : all;
   const secret = process.env.SESSION_SECRET ?? "";
@@ -38,6 +42,40 @@ export default async function ProjectAssets({ user, projectId, folder, flash, ba
       </div>
       {flash.assetError && <Notice kind="error">{flash.assetError}</Notice>}
       {flash.assetOk && <Notice kind="ok">{flash.assetOk}</Notice>}
+
+      {(links.length > 0 || rights.manage) && (
+        <div className="space-y-2 rounded-xl border border-border p-3">
+          <h3 className="text-sm font-medium">Links{clientName && <span className="font-normal text-muted"> · files kept elsewhere, such as {clientName}&apos;s Google Drive</span>}</h3>
+          {links.length === 0 ? <p className="text-sm text-muted">No links yet.</p> : (
+            <ul className="divide-y divide-border text-sm">
+              {links.map((l) => (
+                <li key={l.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                  <span className="min-w-0"><a href={l.url} target="_blank" rel="noopener noreferrer" className="font-medium text-primary hover:underline">{l.label}</a> <span className={`text-xs ${l.sharedWithClient ? "text-success" : "text-muted"}`}>· {l.sharedWithClient ? "Shown in the Client portal" : "Team only"}</span></span>
+                  {rights.manage && (
+                    <span className="flex items-center gap-3 text-xs">
+                      {clientName && (
+                        <form action={setLinkSharingAction}><input type="hidden" name="projectId" value={projectId} /><input type="hidden" name="returnTo" value={base} /><input type="hidden" name="linkId" value={l.id} /><input type="hidden" name="shared" value={l.sharedWithClient ? "0" : "1"} />
+                          <button className="text-primary hover:underline">{l.sharedWithClient ? "Hide from Client" : "Show to Client"}</button></form>
+                      )}
+                      <form action={removeLinkAction}><input type="hidden" name="projectId" value={projectId} /><input type="hidden" name="returnTo" value={base} /><input type="hidden" name="linkId" value={l.id} />
+                        <ConfirmButton title="Remove link" confirmLabel="Remove" message={`Remove ${l.label}? The team and the Client portal will no longer show it.`} className="text-brand hover:underline">Remove</ConfirmButton></form>
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+          {rights.manage && (
+            <form action={addLinkAction} className="grid gap-2 sm:grid-cols-5 sm:items-end">
+              <input type="hidden" name="projectId" value={projectId} /><input type="hidden" name="returnTo" value={base} />
+              <div className="sm:col-span-2"><label className="label" htmlFor="link-url">Web address</label><input id="link-url" name="url" required maxLength={1000} placeholder="https://drive.google.com/drive/folders/…" className="input" /></div>
+              <div className="sm:col-span-2"><label className="label" htmlFor="link-label">Name</label><input id="link-label" name="label" maxLength={120} placeholder="e.g. Brand assets from the Client" className="input" /></div>
+              <div><button className="btn-ghost">Add link</button></div>
+              {clientName && <label className="flex items-center gap-2 text-sm sm:col-span-5"><input type="checkbox" name="sharedWithClient" value="1" defaultChecked /> Show in {clientName}&apos;s portal too</label>}
+            </form>
+          )}
+        </div>
+      )}
 
       {folders.length > 0 && (
         <nav className="flex flex-wrap gap-1.5 text-sm" aria-label="Folders">
