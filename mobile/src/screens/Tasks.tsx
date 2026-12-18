@@ -3,6 +3,7 @@ import { Pressable, RefreshControl, ScrollView, Text, View } from "react-native"
 import { api, type Task } from "../api";
 import { C, Card, Empty, ErrorText, Loading, Muted, fmtDate } from "../ui";
 import { useLoad } from "../useLoad";
+import { showToast } from "../toast";
 
 const STATUSES: [string, string][] = [["TODO", "To do"], ["IN_PROGRESS", "In progress"], ["REVIEW", "Review"], ["DONE", "Done"]];
 type Res = { tasks: Task[]; total: number; page: number; pages: number };
@@ -18,8 +19,9 @@ export default function Tasks({ canEdit }: { canEdit: boolean }) {
     setMsg("");
     try {
       await api(`tasks/${t.id}`, { method: "PATCH", body: { status } });
+      showToast(`${t.title}: ${STATUSES.find(([k]) => k === status)?.[1] ?? status}`);
       reload();
-    } catch (e) { setMsg(e instanceof Error ? e.message : "Could not update the task."); }
+    } catch (e) { const m = e instanceof Error ? e.message : "Could not update the task."; setMsg(m); showToast(m, "error"); }
   }
 
   return (

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Alert, Linking, RefreshControl, ScrollView, Text, TextInput, View } from "react-native";
 import { API_URL, api, type ApprovalGroup, type Approvals as Data } from "../api";
 import { Button, Card, Empty, ErrorText, Failed, H, Loading, Muted, OkText, Pill, input } from "../ui";
+import { showToast } from "../toast";
 import { useLoad } from "../useLoad";
 
 export default function Approvals({ onChange }: { onChange?: (waiting: number) => void }) {
@@ -18,7 +19,7 @@ export default function Approvals({ onChange }: { onChange?: (waiting: number) =
     setBusy(id + decision); setMsg({});
     try {
       const r = await api<Data>("approvals", { method: "POST", body: { kind: g.key, id, decision, note } });
-      setData(r); onChange?.(r.total); setMsg({ ok: r.message });
+      setData(r); onChange?.(r.total); setMsg({ ok: r.message }); showToast(r.message || "Saved");
       setNotes((n) => { const { [id]: _, ...rest } = n; return rest; });
     } catch (e) { setMsg({ error: e instanceof Error ? e.message : "Could not save." }); }
     setBusy("");

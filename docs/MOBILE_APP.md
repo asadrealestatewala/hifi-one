@@ -229,3 +229,9 @@ first). What makes it feel like an app:
 - Keys: `WEB_PUSH_PUBLIC_KEY` and `WEB_PUSH_PRIVATE_KEY` if set, otherwise made once in `STORAGE_DIR/web-push/vapid.json`. `PUSH_DISABLED=1`
   stops sending, as for the app.
 - Not possible on iPhone this way: location while closed, and long offline queues (iPhone may clear a web app's storage after weeks unused).
+
+## Toasts (v1.1.0, runtime "2", an automatic update)
+
+`mobile/src/toast.tsx`: `showToast(message, kind)` draws a short message above the tab bar for 3 s (errors 6 s) and reads it out to
+screen readers; `ToastHost` sits in `App`. Used when a task's status changes (My tasks) and when an approval is decided, matching the
+website's toasts (`src/lib/toast.ts`). No native change, so it ships as `hifi-one-update-1.1.0.zip`.

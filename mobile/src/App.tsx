@@ -21,6 +21,7 @@ import { C, Loading } from "./ui";
 import { SECTION_INFO, sortSections } from "./sections";
 import type { Section } from "./api";
 import UpdateBanner from "./UpdateBanner";
+import { ToastHost } from "./toast";
 import Menu from "./screens/Menu";
 import WebPage from "./screens/WebPage";
 import { markWebSignedIn, setComputerOnly, type AppMenu } from "./web";
@@ -160,6 +161,7 @@ function Root() {
           </Pressable>
         ))}
       </View>
+      <ToastHost />
     </SafeAreaView>
   );
 }
