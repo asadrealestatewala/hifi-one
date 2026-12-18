@@ -311,6 +311,7 @@ export default async function ProjectPage({
         canMove={canMove && !closed}
         userId={user.id}
         isManager={canManage || project.managerId === user.id}
+        team={project.members.map((m) => ({ id: m.userId, name: nameOf.get(m.userId) ?? "Unknown", role: m.role }))}
         tasks={top.map((t) => ({
           id: t.id, title: t.title, status: t.status, priority: t.priority,
           assignee: t.assigneeId ? nameOf.get(t.assigneeId) ?? "Unknown" : null, assigneeId: t.assigneeId,

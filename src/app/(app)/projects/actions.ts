@@ -11,7 +11,7 @@ import { projectScope } from "@/lib/projects";
 import { commentSharedWithClient, projectMemberAdded, projectStatusChanged, taskAssigned, taskCommented, taskMoved } from "@/lib/events";
 import { TASK_STATUSES, canCompleteProject } from "@/lib/project-rules";
 import { removeProjectMember, setProjectManager, setProjectMemberRole, type Handover } from "@/lib/project-manager";
-import { TaskError, addComment, addSubtask, changeTaskStatus, setBlockers, setRecurrence } from "@/lib/tasks";
+import { TaskError, addComment, addSubtask, changeTaskStatus, handTask, setBlockers, setRecurrence } from "@/lib/tasks";
 import { parseEstimate } from "@/lib/task-rules";
 import { validLabelIds } from "@/lib/task-labels";
 import { applyTemplate, parseTemplateBody } from "@/lib/project-templates";
@@ -268,6 +268,29 @@ export async function addSubtaskAction(taskId: string, title: string): Promise<T
   }
   revalidatePath(`/projects/${c.task.projectId}`);
   return { ok: true };
+}
+
+export type HandResult = { ok: true; toName: string } | { ok: false; error: string };
+
+// "Hand to" on the board: the project manager passes an open task to a team member in one tap (designer, editor, ads expert).
+export async function handTaskAction(taskId: string, toUserId: string): Promise<HandResult> {
+  const user = await requirePermission("tasks.edit");
+  const c = await manageTask(user, taskId);
+  if (!c) return { ok: false, error: "Task not found." };
+  if (!c.isManager) return { ok: false, error: "Only the project manager can hand tasks on." };
+  if (c.closed) return { ok: false, error: "This project is closed." };
+  try {
+    const r = await handTask(db, { projectId: c.task.projectId, taskId, toUserId });
+    await audit(c.user, { action: "task.hand", entity: "Task", entityId: taskId, before: { assigneeId: r.fromUserId }, after: { assigneeId: toUserId } });
+    await taskAssigned(db, { organizationId: c.user.organizationId, taskId, toUserId, byUserId: c.user.id });
+  } catch (e) {
+    if (e instanceof TaskError) return { ok: false, error: e.message };
+    throw e;
+  }
+  const to = await db.user.findUnique({ where: { id: toUserId }, select: { name: true } });
+  revalidatePath(`/projects/${c.task.projectId}`);
+  revalidatePath("/me/tasks");
+  return { ok: true, toName: to?.name ?? "the team member" };
 }
 
 export async function saveTaskDetailAction(taskId: string, formData: FormData): Promise<TaskActionResult> {

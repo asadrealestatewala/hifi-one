@@ -101,3 +101,15 @@ export async function addComment(db: Db, p: { projectId: string; taskId: string;
   if (body.length > 4000) throw new TaskError("The comment is too long.");
   return db.taskComment.create({ data: { taskId: p.taskId, authorId: p.authorId, body, internal: p.internal ?? true } });
 }
+
+// "Hand to": a project manager passes an open task to a team member (designer, editor, ads expert). Only the assignee and
+// the hand-over time change; the caller has checked that the person may manage the project, audits and notifies.
+export async function handTask(db: Db, p: { projectId: string; taskId: string; toUserId: string; now?: Date }): Promise<{ task: Task; fromUserId: string | null }> {
+  const task = await load(db, p.projectId, p.taskId);
+  if (task.status === "DONE") throw new TaskError("This task is done. Reopen it before handing it on.");
+  if (task.assigneeId === p.toUserId) throw new TaskError("The task is already with that person.");
+  const member = await db.projectMember.findUnique({ where: { projectId_userId: { projectId: p.projectId, userId: p.toUserId } } });
+  if (!member) throw new TaskError("Hand tasks only to people on this project's team.");
+  const updated = await db.task.update({ where: { id: task.id }, data: { assigneeId: p.toUserId, assignedAt: p.now ?? new Date() } });
+  return { task: updated, fromUserId: task.assigneeId };
+}

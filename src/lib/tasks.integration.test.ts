@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { PrismaClient } from "@prisma/client";
 import { authorizeOwner, type FileActor } from "./file-access";
-import { TaskError, addComment, addSubtask, changeTaskStatus, setBlockers, setRecurrence } from "./tasks";
+import { TaskError, addComment, addSubtask, changeTaskStatus, handTask, setBlockers, setRecurrence } from "./tasks";
 
 const url = process.env.TEST_DATABASE_URL ?? "postgresql://hifi:hifi_local_dev@localhost:54329/hifi_one_test";
 const db = new PrismaClient({ datasourceUrl: url });
@@ -111,5 +111,30 @@ describe("files on a task follow the project", () => {
     await db.project.update({ where: { id: proj }, data: { status: "COMPLETED" } });
     expect(await authorizeOwner(db, actor(ann, "projects.view", "tasks.edit"), "TASK", t.id, "upload")).toBe(false);
     await db.project.update({ where: { id: proj }, data: { status: "ACTIVE" } });
+  });
+});
+
+describe("hand to a team member", () => {
+  it("moves an open task to a project member and stamps the hand-over time", async () => {
+    const cara = (await db.user.create({ data: { organizationId: org, email: "cara@t.test", name: "Cara", passwordHash: "x" } })).id;
+    await db.projectMember.create({ data: { projectId: proj, userId: cara, role: "Graphic Designer" } });
+    const t = await task("Carousel for launch", { assigneeId: ann });
+    const at = new Date("2026-12-18T10:00:00Z");
+    const r = await handTask(db, { projectId: proj, taskId: t.id, toUserId: cara, now: at });
+    expect(r.fromUserId).toBe(ann);
+    expect(r.task.assigneeId).toBe(cara);
+    expect(r.task.assignedAt?.toISOString()).toBe(at.toISOString());
+    await expect(handTask(db, { projectId: proj, taskId: t.id, toUserId: cara })).rejects.toThrow(/already with/);
+  });
+
+  it("refuses people outside the team, other projects' tasks and finished tasks", async () => {
+    const t = await task("Ad set", { assigneeId: ann });
+    await expect(handTask(db, { projectId: proj, taskId: t.id, toUserId: bob })).rejects.toThrow(TaskError);
+    await expect(handTask(db, { projectId: proj, taskId: t.id, toUserId: bob })).rejects.toThrow(/team/);
+    await expect(handTask(db, { projectId: other, taskId: t.id, toUserId: ann })).rejects.toThrow(/not found/);
+    const done = await task("Old reel", { status: "DONE", assigneeId: ann });
+    const cara = (await db.user.findFirst({ where: { email: "cara@t.test" } }))!.id;
+    await expect(handTask(db, { projectId: proj, taskId: done.id, toUserId: cara })).rejects.toThrow(/Reopen/);
+    expect((await db.task.findUnique({ where: { id: t.id } }))!.assigneeId).toBe(ann);
   });
 });

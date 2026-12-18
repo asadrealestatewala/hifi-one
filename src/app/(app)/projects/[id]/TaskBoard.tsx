@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Avatar from "@/components/ui/Avatar";
 import { useState, useTransition } from "react";
-import { moveTask } from "../actions";
+import { handTaskAction, moveTask } from "../actions";
 import { STATUS_LABEL, TASK_STATUSES } from "@/lib/project-rules";
 import { toast } from "@/lib/toast";
 import type { Label } from "@/lib/task-labels";
@@ -19,7 +19,9 @@ type T = {
   openIssues: number; waitingSince: string | null; revisions: number; // issues reported, waiting for the manager since, times sent back
 };
 
-export default function TaskBoard({ tasks: initial, canMove, userId, isManager, labels = [], reviewLimit = 5 }: { tasks: T[]; canMove: boolean; userId: string; isManager: boolean; labels?: Label[]; reviewLimit?: number }) {
+export type TeamMember = { id: string; name: string; role: string | null };
+
+export default function TaskBoard({ tasks: initial, canMove, userId, isManager, labels = [], reviewLimit = 5, team = [] }: { tasks: T[]; canMove: boolean; userId: string; isManager: boolean; labels?: Label[]; reviewLimit?: number; team?: TeamMember[] }) {
   const [tasks, setTasks] = useState(initial);
   // Columns by status (drag to move), or by label (a task with two labels shows in both; status still changes from the card)
   const [groupBy, setGroupBy] = useState<"status" | "label">("status");
@@ -37,6 +39,20 @@ export default function TaskBoard({ tasks: initial, canMove, userId, isManager, 
     start(async () => {
       const r = await moveTask(id, status);
       if (!r.ok) { setTasks(prev); toast(r.error, "error"); } else toast(`${t.title} moved to ${STATUS_LABEL[status as keyof typeof STATUS_LABEL] ?? status}`);
+    });
+  }
+
+  // "Hand to": the manager passes an open task to a team member (designer, editor, ads expert) without opening it
+  const mayHand = (t: T) => canMove && isManager && t.status !== "DONE" && team.length > 0;
+  function hand(id: string, toId: string) {
+    const prev = tasks;
+    const t = tasks.find((x) => x.id === id);
+    const to = team.find((m) => m.id === toId);
+    if (!t || !to || t.assigneeId === toId || !mayHand(t)) return;
+    setTasks(tasks.map((x) => (x.id === id ? { ...x, assignee: to.name, assigneeId: to.id } : x)));
+    start(async () => {
+      const r = await handTaskAction(id, toId);
+      if (!r.ok) { setTasks(prev); toast(r.error, "error"); } else toast(`${t.title} handed to ${r.toName}`);
     });
   }
 
@@ -88,10 +104,20 @@ export default function TaskBoard({ tasks: initial, canMove, userId, isManager, 
                         <span>Due {t.deadline.title}</span>
                       </p>
                     )}
-                    {mayMove(t) && (
-                      <select aria-label={`Status of ${t.title}`} value={t.status} onChange={(e) => move(t.id, e.target.value)} className="input !py-1 !text-xs">
-                        {TASK_STATUSES.map((x) => <option key={x} value={x}>{STATUS_LABEL[x]}</option>)}
-                      </select>
+                    {(mayMove(t) || mayHand(t)) && (
+                      <div className="flex gap-1.5">
+                        {mayMove(t) && (
+                          <select aria-label={`Status of ${t.title}`} value={t.status} onChange={(e) => move(t.id, e.target.value)} className="input !py-1 !text-xs min-w-0 flex-1">
+                            {TASK_STATUSES.map((x) => <option key={x} value={x}>{STATUS_LABEL[x]}</option>)}
+                          </select>
+                        )}
+                        {mayHand(t) && (
+                          <select aria-label={`Hand ${t.title} to`} value="" onChange={(e) => e.target.value && hand(t.id, e.target.value)} className="input !py-1 !text-xs min-w-0 flex-1">
+                            <option value="">Hand to…</option>
+                            {team.filter((m) => m.id !== t.assigneeId).map((m) => <option key={m.id} value={m.id}>{m.name}{m.role ? ` · ${m.role}` : ""}</option>)}
+                          </select>
+                        )}
+                      </div>
                     )}
                   </article>
                 ))}
