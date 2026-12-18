@@ -12,6 +12,7 @@ import CalendarGrid, { type CalItem } from "./CalendarGrid";
 import ContentFilters from "./ContentFilters";
 import PostForm, { PlatformDot } from "./PostForm";
 import { STATUS_STYLE } from "./status-style";
+import { isLate, mediaFlags, stageOf, STAGE_LABEL } from "@/lib/content-plan";
 
 export const dynamic = "force-dynamic";
 
@@ -62,6 +63,9 @@ export default async function ContentCalendar({ searchParams }: { searchParams: 
     client: r.clientId ? clientName.get(r.clientId) ?? null : null, assignee: r.assignedToId ? personName.get(r.assignedToId) ?? null : null, assigneeId: r.assignedToId,
   }));
   const unscheduled = shown.filter((r) => !r.plannedDate).length;
+  // Production stage (file added or not) and lateness against the "send to client by" date
+  const made = view === "calendar" ? new Set<string>() : await mediaFlags(db, shown.map((r) => r.id));
+  const lateCount = rows.filter((r) => isLate(r, today)).length;
 
   const filterKeys = ["q", "platform", "type", "status", "owner", "client"] as const;
   const qs = (over: Record<string, string | undefined>) => {
@@ -77,7 +81,7 @@ export default async function ContentCalendar({ searchParams }: { searchParams: 
   return (
     <div className="space-y-5">
       <PageHeader title="Content calendar" subtitle="Plan daily social-media content: type, caption, platforms, date and time, with the creative attached and approved before it goes out. Posts are marked published by a person; nothing is posted to the platforms automatically."
-        actions={canManage ? <div className="flex gap-2">{user.permissions.has("content.publish") && <Link href="/content/accounts" className="btn-ghost">Social accounts</Link>}<Link href="/content/brand" className="btn-ghost">Brand kits</Link><Link href="/content/plan" className="btn-ghost">Plan the month with AI</Link><Link href={qs({ new: "1", date: undefined })} className="btn">+ New post</Link></div> : undefined} />
+        actions={canManage ? <div className="flex gap-2">{user.permissions.has("content.publish") && <Link href="/content/accounts" className="btn-ghost">Social accounts</Link>}<Link href="/content/brand" className="btn-ghost">Brand kits</Link><Link href="/content/plan" className="btn-ghost">Plan the month with AI</Link><Link href="/content/import" className="btn-ghost">Import plan</Link><Link href={qs({ new: "1", date: undefined })} className="btn">+ New post</Link></div> : undefined} />
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Stat label="This month" value={inMonth.length} hint={inMonth.length === 1 ? "post planned" : "posts planned"} />
@@ -113,6 +117,7 @@ export default async function ContentCalendar({ searchParams }: { searchParams: 
       {unscheduled > 0 && view === "calendar" && <Notice kind="ok">{unscheduled} post{unscheduled === 1 ? " has" : "s have"} no date yet. <Link href={qs({ view: "sheet", m: "all" })} className="underline">Open them in the sheet</Link>.</Notice>}
 
       {sp.bulk && <Notice kind="ok">{sp.bulk}</Notice>}
+      {lateCount > 0 && <Notice kind="error">{lateCount} post{lateCount === 1 ? " is" : "s are"} past {lateCount === 1 ? "its" : "their"} &ldquo;Send to Client by&rdquo; date and not yet with the client.{view !== "sheet" && <> <Link href={qs({ view: "sheet" })} className="underline">Open the sheet</Link> to see which.</>}</Notice>}
       {canManage && view !== "calendar" && shown.length > 0 && (
         <form id="bulk" action={bulkToInternalAction} className="card flex flex-wrap items-center gap-3 !py-3">
           <input type="hidden" name="back" value={qs({})} />
@@ -144,6 +149,8 @@ export default async function ContentCalendar({ searchParams }: { searchParams: 
                       <div className="flex flex-wrap items-center gap-1">
                         {plats.map((p) => <PlatformDot key={p} code={PLATFORM_META[p]?.code ?? "?"} color={PLATFORM_META[p]?.color ?? "#6b7280"} size={16} />)}
                         <span className={`inline-flex rounded-full border px-1.5 py-0.5 text-[10px] font-medium ${st.chip}`}>{st.label}</span>
+                        {made.has(r.id) && ["DRAFT", "INTERNAL_REVIEW"].includes(r.status) && <span className="rounded-full border border-border px-1.5 py-0.5 text-[10px] font-medium">Created</span>}
+                        {isLate(r, today) && <span className="rounded-full border border-brand/30 bg-brand/10 px-1.5 py-0.5 text-[10px] font-medium text-brand">Late</span>}
                         {r.aiRunId && r.status === "DRAFT" && <span className="rounded-full border border-primary/30 bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary">AI</span>}
                       </div>
                       <p className="text-[11px] text-muted">{r.clientId ? clientName.get(r.clientId) : "Our own"}{r.plannedTime ? ` · ${r.plannedTime}` : ""}</p>
@@ -161,7 +168,7 @@ export default async function ContentCalendar({ searchParams }: { searchParams: 
       ) : (
         <div className="card overflow-x-auto !p-0">
           <table className="w-full text-sm">
-            <thead className="bg-hover/60 text-left text-xs text-muted"><tr>{canManage && <th className="pl-4"><span className="sr-only">Select</span></th>}<th className="px-4 py-2.5">Date</th><th className="pr-4">Post</th><th className="pr-4">Client</th><th className="pr-4">Type</th><th className="pr-4">Platforms</th><th className="pr-4">Status</th><th className="pr-4">Assigned to</th></tr></thead>
+            <thead className="bg-hover/60 text-left text-xs text-muted"><tr>{canManage && <th className="pl-4"><span className="sr-only">Select</span></th>}<th className="px-4 py-2.5">Date</th><th className="pr-4">Post</th><th className="pr-4">Client</th><th className="pr-4">Type</th><th className="pr-4">Platforms</th><th className="pr-4">Status</th><th className="pr-4">Stage</th><th className="pr-4">Assigned to</th></tr></thead>
             <tbody>
               {shown.map((r) => {
                 const st = STATUS_STYLE[r.status] ?? STATUS_STYLE.DRAFT, plats = r.platforms.length ? r.platforms : [r.platform], who = r.assignedToId ? personName.get(r.assignedToId) : null;
@@ -174,6 +181,12 @@ export default async function ContentCalendar({ searchParams }: { searchParams: 
                     <td className="pr-4">{POST_TYPE_LABEL[r.postType] ?? r.postType}</td>
                     <td className="pr-4"><span className="flex items-center gap-1">{plats.map((p) => <PlatformDot key={p} code={PLATFORM_META[p]?.code ?? "?"} color={PLATFORM_META[p]?.color ?? "#6b7280"} size={20} />)}</span></td>
                     <td className="pr-4"><span className={`inline-flex rounded-full border px-2 py-0.5 text-[11px] font-medium ${st.chip}`}>{st.label}</span></td>
+                    <td className="whitespace-nowrap pr-4 text-xs">
+                      {STAGE_LABEL[stageOf(r.status, made.has(r.id))]}
+                      {isLate(r, today) ? <span className="ml-1.5 rounded-full border border-brand/30 bg-brand/10 px-1.5 py-0.5 text-[10px] font-medium text-brand">Late</span> : null}
+                      {r.dueDate && ["DRAFT", "INTERNAL_REVIEW", "CHANGES_REQUESTED"].includes(r.status) && <span className="block text-muted">send by {r.dueDate}</span>}
+                      {r.postedUrl && <a href={r.postedUrl} target="_blank" rel="noopener noreferrer" className="block underline">View post</a>}
+                    </td>
                     <td className="pr-4">{who ? <span className="flex items-center gap-2"><Avatar name={who} userId={r.assignedToId} size={22} />{who}</span> : <span className="text-muted">Unassigned</span>}</td>
                   </tr>
                 );

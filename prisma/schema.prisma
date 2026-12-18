@@ -1444,6 +1444,9 @@ model ContentItem {
   aiRunId        String? // set when AI wrote this draft as part of a monthly plan (ContentAiRun)
   platformCopy   Json     @default("{}") // { PLATFORM: caption } where a platform gets its own wording; others use copy
   firstComment   String? // posted as the first comment under the post
+  dueDate        String? // YYYY-MM-DD: the creator should have it made and sent to the client by this day
+  postedUrl      String? // link to the live post, pasted when it is marked published by hand
+  importRef      String? // set when the post came from an imported plan, so importing the same sheet twice adds nothing
   createdById    String
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
@@ -1452,6 +1455,7 @@ model ContentItem {
   versions     ContentVersion[]
   publications ContentPublication[]
 
+  @@unique([clientId, importRef])
   @@index([organizationId, status])
   @@index([clientId, status])
 }

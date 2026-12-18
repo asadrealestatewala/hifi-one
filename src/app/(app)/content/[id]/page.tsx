@@ -16,6 +16,7 @@ import { STATUS_STYLE } from "../status-style";
 import FilesPanel from "@/components/FilesPanel";
 import { ConfirmButton, Notice } from "@/components/ui";
 import DesignPanel from "./DesignPanel";
+import { cleanPostedUrl, isLate, mediaFlags, sendToClient, setPostedUrl, stageOf, STAGE_LABEL } from "@/lib/content-plan";
 import { autoPlatforms, cancelAutoPosting, retryPublication, scheduleAutoPosting, SocialError } from "@/lib/social-meta";
 
 export const dynamic = "force-dynamic";
@@ -32,8 +33,43 @@ async function move(formData: FormData) {
   const user = await requirePermission(to === "SCHEDULED" || to === "PUBLISHED" ? "content.publish" : "content.manage");
   await mustSee(user, id);
   try {
+    // Marking it published by hand: the link to the live post is checked first, so a bad link changes nothing
+    const postedUrl = to === "PUBLISHED" ? cleanPostedUrl(String(formData.get("postedUrl") ?? "")) : null;
     await transition(db, { organizationId: user.organizationId, id, actor: { id: user.id, type: "STAFF" }, to, comment: String(formData.get("comment") ?? "") });
-    await audit(user, { action: `content.${to.toLowerCase()}`, entity: "ContentItem", entityId: id });
+    if (postedUrl) await setPostedUrl(db, { organizationId: user.organizationId, id, url: postedUrl });
+    await audit(user, { action: `content.${to.toLowerCase()}`, entity: "ContentItem", entityId: id, after: postedUrl ? { postedUrl } : undefined });
+  } catch (e) {
+    if (e instanceof ContentError) back(id, e.message);
+    throw e;
+  }
+  redirect(`/content/${id}`);
+}
+
+// The client's project manager: a made post goes straight to the client (internal review recorded on the way)
+async function sendToClientAction(formData: FormData) {
+  "use server";
+  const user = await requirePermission("content.manage");
+  const id = String(formData.get("id"));
+  await mustSee(user, id);
+  try {
+    await sendToClient(db, { organizationId: user.organizationId, id, actorId: user.id });
+    await audit(user, { action: "content.send_to_client", entity: "ContentItem", entityId: id });
+  } catch (e) {
+    if (e instanceof ContentError) back(id, e.message);
+    throw e;
+  }
+  redirect(`/content/${id}`);
+}
+
+// Add or correct the link to the live post after it was marked published
+async function savePostedLink(formData: FormData) {
+  "use server";
+  const user = await requirePermission("content.publish");
+  const id = String(formData.get("id"));
+  await mustSee(user, id);
+  try {
+    const item = await setPostedUrl(db, { organizationId: user.organizationId, id, url: String(formData.get("postedUrl") ?? "") });
+    await audit(user, { action: "content.posted_link", entity: "ContentItem", entityId: id, after: { postedUrl: item.postedUrl } });
   } catch (e) {
     if (e instanceof ContentError) back(id, e.message);
     throw e;
@@ -192,6 +228,13 @@ export default async function ContentPage({ params, searchParams }: { params: Pr
     ? await db.socialAccount.findMany({ where: { organizationId: user.organizationId, clientId: item.clientId ?? null, status: "ACTIVE", platform: { in: autoPlats } }, orderBy: { name: "asc" } }) : [];
   const pubs = item.publications.filter((x) => x.status !== "CANCELLED" || item.status === "SCHEDULED");
   const canCancelAuto = canPublish && item.publications.some((x) => x.status === "QUEUED" || x.status === "FAILED");
+  const profile = await db.companyProfile.findFirst({ where: { organizationId: user.organizationId, isDefault: true }, select: { timezone: true } });
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: profile?.timezone ?? "UTC" });
+  const hasMedia = (await mediaFlags(db, [item.id])).has(item.id);
+  const stage = stageOf(item.status, hasMedia);
+  const late = isLate(item, today);
+  const isPm = Boolean(client && client.projectManagerId === user.id);
+  const canSend = canManage && isPm && ["DRAFT", "INTERNAL_REVIEW", "CHANGES_REQUESTED"].includes(item.status);
   const next = ["DRAFT", "INTERNAL_REVIEW", "CLIENT_REVIEW", "CHANGES_REQUESTED", "APPROVED", "SCHEDULED", "PUBLISHED"].filter((to) => canTransition("STAFF", item.status, to, Boolean(item.clientId)))
     .filter((to) => (to === "SCHEDULED" || to === "PUBLISHED" ? canPublish : canManage));
   return (
@@ -203,6 +246,13 @@ export default async function ContentPage({ params, searchParams }: { params: Pr
         <span>{client?.name ?? "Our own account"}</span><span>·</span><span>{POST_TYPE_LABEL[item.postType] ?? item.postType}</span><span>·</span>
         <span className="inline-flex items-center gap-1">{(item.platforms.length ? item.platforms : [item.platform]).map((p) => <PlatformDot key={p} code={PLATFORM_META[p]?.code ?? "?"} color={PLATFORM_META[p]?.color ?? "#6b7280"} size={20} />)}</span>
         {item.plannedDate && <span>· {item.plannedDate}{item.plannedTime ? ` at ${item.plannedTime}` : ""}</span>}
+      </div>
+      <div className="flex flex-wrap items-center gap-2 text-sm" aria-label="Production">
+        <span className="rounded-full border border-border px-2 py-0.5 text-xs font-medium">Stage: {STAGE_LABEL[stage]}</span>
+        {item.dueDate && <span className="text-muted">Send to Client by {item.dueDate}</span>}
+        {late && <span className="rounded-full border border-brand/30 bg-brand/10 px-2 py-0.5 text-xs font-medium text-brand">Late</span>}
+        {stage === "PLANNED" && canManage && <span className="text-xs text-muted">Add the file below when it is made.</span>}
+        {item.postedUrl && <a href={item.postedUrl} target="_blank" rel="noopener noreferrer" className="underline">View the live post</a>}
       </div>
       {item.aiRunId && item.status === "DRAFT" && <p className="rounded-lg border border-primary/30 bg-primary/10 px-3 py-2 text-sm">This draft was written by AI. Read it, correct anything the client would not say, and add the real creative before sending it for review.</p>}
       {created && <p className="rounded-lg bg-success/10 px-3 py-2 text-sm text-success">Post saved as a draft. Attach the creative below, then send it for review.</p>}
@@ -310,6 +360,20 @@ export default async function ContentPage({ params, searchParams }: { params: Pr
         </section>
       )}
 
+      {canSend && (
+        <form action={sendToClientAction} className="card flex flex-wrap items-center gap-3" aria-label="Send to Client">
+          <input type="hidden" name="id" value={item.id} />
+          <div className="flex-1 text-sm"><h2 className="font-semibold">Send to Client</h2><p className="text-muted">{hasMedia ? `You are ${client?.name}'s project manager, so this sends it straight to the client for approval.` : "Add the post's file first, then send it."}</p></div>
+          {hasMedia && <SubmitButton className="btn" pendingText="Sending…">Send to Client</SubmitButton>}
+        </form>
+      )}
+      {canPublish && item.status === "PUBLISHED" && (
+        <form action={savePostedLink} className="card flex flex-wrap items-end gap-2" aria-label="Link to the live post">
+          <input type="hidden" name="id" value={item.id} />
+          <div className="min-w-64 flex-1"><label className="label" htmlFor="postedUrl-edit">Link to the live post</label><input id="postedUrl-edit" name="postedUrl" type="url" defaultValue={item.postedUrl ?? ""} placeholder="https://www.instagram.com/p/…" className="input" /></div>
+          <SubmitButton className="btn-ghost" pendingText="Saving…">Save link</SubmitButton>
+        </form>
+      )}
       {next.length > 0 && (
         <section className="card space-y-2">
           <h2 className="font-semibold">Move this item</h2>
@@ -318,6 +382,7 @@ export default async function ContentPage({ params, searchParams }: { params: Pr
               <form key={to} action={move} className="flex gap-1 items-end">
                 <input type="hidden" name="id" value={item.id} /><input type="hidden" name="to" value={to} />
                 {needsComment(item.status, to) && <input name="comment" required placeholder="Reason" aria-label={`Reason for ${LABEL(to)}`} className="input !w-44" />}
+                {to === "PUBLISHED" && <input name="postedUrl" type="url" placeholder="Link to the live post (optional)" aria-label="Link to the live post" className="input !w-64" />}
                 <button className={to === "PUBLISHED" ? "btn" : "btn-ghost"}>{to === "PUBLISHED" ? "Confirm it was published" : `To ${LABEL(to)}`}</button>
               </form>
             ))}

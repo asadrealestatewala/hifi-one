@@ -53,6 +53,7 @@ Project → members with cost rates → tasks (subtasks, dependencies, recurrenc
 
 ### Content
 `createContent` → versions on every wording change → `transition` through review: client posts need client approval in the portal, own posts need internal approval → marked published by a person (no platform posting). Notifications on review steps (`content.ts`).
+Plan import (`content-plan.ts` `importPlan`) creates the drafts through `createContent` (silent: one summary notification) with `dueDate` and `importRef` (unique per client). `sendToClient` is the PM's shortcut DRAFT/CHANGES_REQUESTED → INTERNAL_REVIEW → CLIENT_REVIEW, requiring a file or design. `postedUrl` is set only on PUBLISHED posts. The portal's progress list (`clientProgress`) is the client's own posts only, without captions.
 
 ### Spend
 Expense voucher: submit → review → approve (budget check, `budgetStatus`) → `postVoucher` (Dr expense / Cr payable) → `payVoucher`. Vendor: opportunity → application → work order → delivery → bill → approve → `postBill` → `payBill`; vendor ledger from the books (`vendorLedger`). Asset purchases are separate (`assets.ts`, `sourceType ASSET_PURCHASE`), not created from vouchers. Company items in staff hands (`asset-custody.ts`, owner of `AssetAssignment` handovers): HR records items outside the books (`inBooks = false`, no journal), issues them (employee notified, confirms receipt on My profile), takes them back with condition, writes off its own items; issuing against an open equipment request approves that `EmployeeRequest` in the same transaction.
