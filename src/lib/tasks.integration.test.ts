@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { PrismaClient } from "@prisma/client";
 import { authorizeOwner, type FileActor } from "./file-access";
-import { TaskError, addComment, addSubtask, changeTaskStatus, handTask, setBlockers, setRecurrence } from "./tasks";
+import { TaskError, addComment, addSubtask, changeTaskStatus, handTask, quickAddTask, setBlockers, setRecurrence } from "./tasks";
 
 const url = process.env.TEST_DATABASE_URL ?? "postgresql://hifi:hifi_local_dev@localhost:54329/hifi_one_test";
 const db = new PrismaClient({ datasourceUrl: url });
@@ -136,5 +136,19 @@ describe("hand to a team member", () => {
     const cara = (await db.user.findFirst({ where: { email: "cara@t.test" } }))!.id;
     await expect(handTask(db, { projectId: proj, taskId: done.id, toUserId: cara })).rejects.toThrow(/Reopen/);
     expect((await db.task.findUnique({ where: { id: t.id } }))!.assigneeId).toBe(ann);
+  });
+});
+
+describe("quick add on the board", () => {
+  it("adds a titled task to To do or In progress and refuses short titles and other columns", async () => {
+    const a = await quickAddTask(db, { projectId: proj, title: "  Story   for Friday ", status: "TODO", actorId: ann });
+    expect(a.title).toBe("Story for Friday");
+    expect(a.status).toBe("TODO");
+    expect(a.createdById).toBe(ann);
+    const b = await quickAddTask(db, { projectId: proj, title: "Edit reel", status: "IN_PROGRESS", actorId: ann });
+    expect(b.startedAt).not.toBeNull();
+    await expect(quickAddTask(db, { projectId: proj, title: "x", status: "TODO", actorId: ann })).rejects.toThrow(/at least 2/);
+    await expect(quickAddTask(db, { projectId: proj, title: "Skip review", status: "DONE", actorId: ann })).rejects.toThrow(TaskError);
+    await expect(quickAddTask(db, { projectId: proj, title: "Skip review", status: "REVIEW", actorId: ann })).rejects.toThrow(/To do or In progress/);
   });
 });

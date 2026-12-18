@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Avatar from "@/components/ui/Avatar";
 import { useState, useTransition } from "react";
-import { handTaskAction, moveTask } from "../actions";
+import { handTaskAction, moveTask, quickAddTaskAction } from "../actions";
 import { STATUS_LABEL, TASK_STATUSES } from "@/lib/project-rules";
 import { toast } from "@/lib/toast";
 import type { Label } from "@/lib/task-labels";
@@ -21,7 +21,7 @@ type T = {
 
 export type TeamMember = { id: string; name: string; role: string | null };
 
-export default function TaskBoard({ tasks: initial, canMove, userId, isManager, labels = [], reviewLimit = 5, team = [] }: { tasks: T[]; canMove: boolean; userId: string; isManager: boolean; labels?: Label[]; reviewLimit?: number; team?: TeamMember[] }) {
+export default function TaskBoard({ tasks: initial, canMove, userId, isManager, labels = [], reviewLimit = 5, team = [], quickAddProjectId = null }: { tasks: T[]; canMove: boolean; userId: string; isManager: boolean; labels?: Label[]; reviewLimit?: number; team?: TeamMember[]; quickAddProjectId?: string | null }) {
   const [tasks, setTasks] = useState(initial);
   // Columns by status (drag to move), or by label (a task with two labels shows in both; status still changes from the card)
   const [groupBy, setGroupBy] = useState<"status" | "label">("status");
@@ -34,7 +34,7 @@ export default function TaskBoard({ tasks: initial, canMove, userId, isManager, 
   function move(id: string, status: string) {
     const prev = tasks;
     const t = tasks.find((x) => x.id === id);
-    if (!t || t.status === status || !mayMove(t)) return;
+    if (!t || t.id.startsWith("new-") || t.status === status || !mayMove(t)) return;
     setTasks(tasks.map((x) => (x.id === id ? { ...x, status, overdue: status !== "DONE" && x.overdue } : x)));
     start(async () => {
       const r = await moveTask(id, status);
@@ -48,11 +48,29 @@ export default function TaskBoard({ tasks: initial, canMove, userId, isManager, 
     const prev = tasks;
     const t = tasks.find((x) => x.id === id);
     const to = team.find((m) => m.id === toId);
-    if (!t || !to || t.assigneeId === toId || !mayHand(t)) return;
+    if (!t || t.id.startsWith("new-") || !to || t.assigneeId === toId || !mayHand(t)) return;
     setTasks(tasks.map((x) => (x.id === id ? { ...x, assignee: to.name, assigneeId: to.id } : x)));
     start(async () => {
       const r = await handTaskAction(id, toId);
       if (!r.ok) { setTasks(prev); toast(r.error, "error"); } else toast(`${t.title} handed to ${r.toName}`);
+    });
+  }
+
+  // Quick add: a title at the foot of To do or In progress; the panel stays open for the next one
+  const [adding, setAdding] = useState<string | null>(null);
+  const [draft, setDraft] = useState("");
+  function quickAdd(status: string) {
+    const title = draft.trim();
+    if (!quickAddProjectId || title.length < 2) { if (title) toast("Give the task a title of at least 2 characters.", "error"); return; }
+    const tempId = `new-${Date.now()}`;
+    const temp: T = { id: tempId, title, status, priority: "MEDIUM", assignee: null, assigneeId: null, due: null, overdue: false, subDone: 0, subTotal: 0, checkDone: 0, checkTotal: 0, waitingFor: [], recurrence: null, href: "#", labelIds: [], deadline: null, openIssues: 0, waitingSince: null, revisions: 0 };
+    setTasks((cur) => [...cur, temp]);
+    setDraft("");
+    start(async () => {
+      const r = await quickAddTaskAction(quickAddProjectId, title, status);
+      if (!r.ok) { setTasks((cur) => cur.filter((x) => x.id !== tempId)); setDraft(title); toast(r.error, "error"); return; }
+      setTasks((cur) => cur.map((x) => (x.id === tempId ? { ...x, id: r.id, title: r.title, href: `?task=${r.id}` } : x)));
+      toast("Task added");
     });
   }
 
@@ -81,29 +99,21 @@ export default function TaskBoard({ tasks: initial, canMove, userId, isManager, 
                     className={`card !p-3 text-sm space-y-1 ${groupBy === "status" && mayMove(t) ? "cursor-grab" : ""}`}>
                     <p className="font-semibold"><Link href={t.href} className="hover:underline">{t.title}</Link></p>
                     {t.labelIds.some((id) => labelOf.has(id)) && <p className="flex flex-wrap gap-1">{t.labelIds.map((id) => labelOf.get(id)).filter((l): l is Label => Boolean(l)).map((l) => <LabelChip key={l.id} label={l} />)}</p>}
-                    {(t.subTotal > 0 || t.checkTotal > 0 || t.waitingFor.length > 0 || t.recurrence) && (
-                      <p className="flex flex-wrap items-center gap-1.5 text-xs">
-                        {t.subTotal > 0 && <span className="rounded-full bg-hover px-2 py-0.5 text-muted" title="Subtasks done">{t.subDone}/{t.subTotal} subtasks</span>}
-                        {t.checkTotal > 0 && <span className={`rounded-full px-2 py-0.5 ${t.checkDone === t.checkTotal ? "bg-success/10 text-success" : "bg-hover text-muted"}`} title="Checklist items ticked">✓ {t.checkDone}/{t.checkTotal}</span>}
-                        {t.waitingFor.length > 0 && <span className="rounded-full bg-warning/10 px-2 py-0.5 font-medium text-warning" title={`Waiting for: ${t.waitingFor.join(", ")}`}>waiting for {t.waitingFor.length}</span>}
-                        {t.recurrence && <span className="rounded-full bg-primary/10 px-2 py-0.5 font-medium text-primary">repeats {t.recurrence.toLowerCase()}</span>}
-                      </p>
-                    )}
-                    <p className="flex items-center gap-1.5 text-xs text-muted">{t.assignee ? <Avatar name={t.assignee} userId={t.assigneeId} size={20} /> : null}{t.assignee ?? "Unassigned"} · {t.priority}</p>
-                    {(t.openIssues > 0 || (t.status === "REVIEW" && t.waitingSince) || t.revisions > 0) && (
-                      <p className="flex flex-wrap items-center gap-1.5 text-xs">
-                        {t.openIssues > 0 && <span className="rounded-full bg-danger px-2 py-0.5 font-medium text-white">{t.openIssues} open issue{t.openIssues === 1 ? "" : "s"}</span>}
-                        {t.status === "REVIEW" && t.waitingSince && <WaitClock since={t.waitingSince} limitMinutes={reviewLimit} />}
-                        {t.revisions > 0 && <span className="rounded-full border border-danger/30 px-2 py-0.5 font-medium text-danger">Revision {t.revisions}</span>}
-                      </p>
-                    )}
-                    {t.deadline && (
-                      <p className="flex flex-wrap items-center gap-1.5 text-xs text-muted">
-                        {/* Moved to Done on this screen: the finish time arrives with the next load */}
-                        {(t.status !== "DONE" || t.deadline.completedAt) && <TaskCountdown deadline={t.deadline.deadline} from={t.deadline.from} completedAt={t.status === "DONE" ? t.deadline.completedAt : null} title={t.deadline.title} />}
-                        <span>Due {t.deadline.title}</span>
-                      </p>
-                    )}
+                    {/* One meta line: who has it, time left, and at most one warning (issues, then revision, then waiting) */}
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
+                      <span className="flex min-w-0 items-center gap-1.5">{t.assignee ? <Avatar name={t.assignee} userId={t.assigneeId} size={20} /> : null}<span className="truncate">{t.assignee ?? "Unassigned"}</span></span>
+                      {t.priority === "HIGH" && <span className="font-medium text-brand">High</span>}
+                      {/* Moved to Done on this screen: the finish time arrives with the next load */}
+                      {t.deadline && (t.status !== "DONE" || t.deadline.completedAt) && <TaskCountdown deadline={t.deadline.deadline} from={t.deadline.from} completedAt={t.status === "DONE" ? t.deadline.completedAt : null} title={t.deadline.title} />}
+                      {t.status === "REVIEW" && t.waitingSince && <WaitClock since={t.waitingSince} limitMinutes={reviewLimit} />}
+                      {t.openIssues > 0 ? <span className="rounded-full bg-danger px-2 py-0.5 font-medium text-white">{t.openIssues} open issue{t.openIssues === 1 ? "" : "s"}</span>
+                        : t.revisions > 0 ? <span className="rounded-full border border-danger/30 px-2 py-0.5 font-medium text-danger">Revision {t.revisions}</span>
+                        : t.waitingFor.length > 0 ? <span className="rounded-full bg-warning/10 px-2 py-0.5 font-medium text-warning" title={`Waiting for: ${t.waitingFor.join(", ")}`}>waiting for {t.waitingFor.length}</span>
+                        : null}
+                      {t.subTotal > 0 && <span title="Subtasks done">{t.subDone}/{t.subTotal} subtasks</span>}
+                      {t.checkTotal > 0 && <span className={t.checkDone === t.checkTotal ? "text-success" : ""} title="Checklist items ticked">✓ {t.checkDone}/{t.checkTotal}</span>}
+                      {t.recurrence && <span title={`Repeats ${t.recurrence.toLowerCase()}`}>↻ {t.recurrence.toLowerCase()}</span>}
+                    </div>
                     {(mayMove(t) || mayHand(t)) && (
                       <div className="flex gap-1.5">
                         {mayMove(t) && (
@@ -122,6 +132,22 @@ export default function TaskBoard({ tasks: initial, canMove, userId, isManager, 
                   </article>
                 ))}
               </div>
+              {quickAddProjectId && groupBy === "status" && (drop === "TODO" || drop === "IN_PROGRESS") && (
+                adding === drop ? (
+                  <form className="mt-2 space-y-1.5" onSubmit={(e) => { e.preventDefault(); quickAdd(drop); }}>
+                    <label htmlFor={`qa-${drop}`} className="sr-only">New task in {title}</label>
+                    <input id={`qa-${drop}`} autoFocus value={draft} maxLength={200} onChange={(e) => setDraft(e.target.value)}
+                      onKeyDown={(e) => { if (e.key === "Escape") { setAdding(null); setDraft(""); } }}
+                      placeholder="Task title, then Enter" className="input !py-1.5 !text-sm" />
+                    <div className="flex gap-1.5">
+                      <button type="submit" className="btn !px-3 !py-1 !text-xs">Add task</button>
+                      <button type="button" onClick={() => { setAdding(null); setDraft(""); }} className="btn-ghost !px-3 !py-1 !text-xs">Close</button>
+                    </div>
+                  </form>
+                ) : (
+                  <button type="button" onClick={() => { setAdding(drop); setDraft(""); }} className="mt-2 w-full rounded-lg px-2 py-1.5 text-left text-sm text-muted hover:bg-hover hover:text-text">+ Add task</button>
+                )
+              )}
             </section>
           );
         })}

@@ -11,7 +11,7 @@ import { projectScope } from "@/lib/projects";
 import { commentSharedWithClient, projectMemberAdded, projectStatusChanged, taskAssigned, taskCommented, taskMoved } from "@/lib/events";
 import { TASK_STATUSES, canCompleteProject } from "@/lib/project-rules";
 import { removeProjectMember, setProjectManager, setProjectMemberRole, type Handover } from "@/lib/project-manager";
-import { TaskError, addComment, addSubtask, changeTaskStatus, handTask, setBlockers, setRecurrence } from "@/lib/tasks";
+import { TaskError, addComment, addSubtask, changeTaskStatus, handTask, quickAddTask, setBlockers, setRecurrence } from "@/lib/tasks";
 import { parseEstimate } from "@/lib/task-rules";
 import { validLabelIds } from "@/lib/task-labels";
 import { applyTemplate, parseTemplateBody } from "@/lib/project-templates";
@@ -268,6 +268,25 @@ export async function addSubtaskAction(taskId: string, title: string): Promise<T
   }
   revalidatePath(`/projects/${c.task.projectId}`);
   return { ok: true };
+}
+
+export type QuickAddResult = { ok: true; id: string; title: string } | { ok: false; error: string };
+
+// Quick add at the foot of a board column. Same rule as the full form: only people who manage projects create tasks.
+export async function quickAddTaskAction(projectId: string, title: string, status: string): Promise<QuickAddResult> {
+  const user = await requirePermission("projects.manage");
+  const project = await loadProject(projectId, user);
+  if (!project) return { ok: false, error: "Project not found." };
+  if (project.status === "COMPLETED" || project.status === "CANCELLED") return { ok: false, error: "This project is closed." };
+  try {
+    const t = await quickAddTask(db, { projectId, title, status, actorId: user.id });
+    await audit(user, { action: "task.create", entity: "Task", entityId: t.id, after: { title: t.title, projectId, status: t.status, via: "quick add" } });
+    revalidatePath(`/projects/${projectId}`);
+    return { ok: true, id: t.id, title: t.title };
+  } catch (e) {
+    if (e instanceof TaskError) return { ok: false, error: e.message };
+    throw e;
+  }
 }
 
 export type HandResult = { ok: true; toName: string } | { ok: false; error: string };
