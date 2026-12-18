@@ -120,7 +120,7 @@ export default async function Partners({ searchParams }: { searchParams: Promise
                   <div><label className="label" htmlFor="cd-city">City</label><input id="cd-city" name="city" maxLength={80} defaultValue={open.city ?? ""} className="input" /></div>
                   <div><label className="label" htmlFor="cd-country">Country</label><input id="cd-country" name="country" maxLength={80} defaultValue={open.country ?? ""} className="input" /></div>
                 </div>
-                <p className="text-xs text-muted">A new email becomes their sign-in email straight away; their password stays the same, and both the old and new addresses are told. Once the identity check is verified, the name follows it. To reset the password, use Create reset link in Administration → Users &amp; roles.</p>
+                <p className="text-xs text-muted">A new email becomes their sign-in email straight away; their password stays the same, and both the old and new addresses are told. Once the identity check is verified, the name follows it. To reset the password, use Create reset link in Admin → Users &amp; roles.</p>
                 <SubmitButton>Save contact details</SubmitButton>
               </form>
             </details>

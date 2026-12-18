@@ -1,6 +1,6 @@
 // One accent colour per module, shared by the sidebar chips and the tab strip.
 export const MODULE_COLOR: Record<string, string> = {
-  overview: "#5648e8", crm: "#8b5cf6", clients: "#2563eb", projects: "#f97316", finance: "#059669", people: "#e11d74", vendors: "#d97706", me: "#0d9488", admin: "#64748b",
+  overview: "#d4141b", crm: "#8b5cf6", clients: "#2563eb", projects: "#f97316", finance: "#059669", people: "#e11d74", admin: "#64748b",
 };
 
 // One icon per menu entry (by label), so every entry is recognisable at a glance. Unlisted labels fall back to a guess.

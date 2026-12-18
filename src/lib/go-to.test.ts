@@ -16,12 +16,12 @@ describe("Go to: screens and tabs a person may open", () => {
 
   it("shows the path to a tab", () => {
     expect(first(ALL, "attendance")?.href).toBe("/hr/attendance");
-    expect(first(ALL, "attendance")?.trail).toEqual(["People & HR", "Staff activity"]);
-    expect(first(ALL, "working calendar")).toMatchObject({ href: "/settings/calendar", trail: ["Administration", "Settings"] });
+    expect(first(ALL, "attendance")?.trail).toEqual(["People", "Staff activity"]);
+    expect(first(ALL, "working calendar")).toMatchObject({ href: "/settings/calendar", trail: ["Admin", "Settings"] });
   });
 
   it("finds a menu entry that stands for several tabs by its own name", () => {
-    expect(first(ALL, "staff activity")).toMatchObject({ href: "/hr/attendance", label: "Staff activity", trail: ["People & HR"] });
+    expect(first(ALL, "staff activity")).toMatchObject({ href: "/hr/attendance", label: "Staff activity", trail: ["People"] });
     expect(first(ALL, "sales reports")).toMatchObject({ href: "/sales/activity", label: "Sales reports" });
     expect(first(ALL, "settings")).toMatchObject({ href: "/settings", label: "Settings" });
   });
@@ -38,7 +38,7 @@ describe("Go to: screens and tabs a person may open", () => {
   });
 
   it("does not repeat a tab named like its menu entry", () => {
-    expect(destinations(ALL).find((d) => d.href === "/contracts")?.trail).toEqual(["Services & clients"]);
+    expect(destinations(ALL).find((d) => d.href === "/contracts")?.trail).toEqual(["Clients"]);
   });
 
   it("never offers a screen the person may not open", () => {

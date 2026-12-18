@@ -10,7 +10,7 @@ import { projectProfitability } from "@/lib/project-finance";
 import { projectFeed, KIND_LABEL, PHASE_LABEL, type ProjectPhase, type UpdateKind } from "@/lib/project-updates";
 import { projectAssetRights } from "@/lib/file-access";
 import { listAssets } from "@/lib/project-assets";
-import { addMember, approveClientRequestAction, changeProjectManager, createTask, declineClientRequestAction, removeMember, setProjectStatus, updateMemberRole } from "../actions";
+import { addMember, setProjectColorAction, approveClientRequestAction, changeProjectManager, createTask, declineClientRequestAction, removeMember, setProjectStatus, updateMemberRole } from "../actions";
 import ProjectDepth from "./ProjectDepth";
 import ProjectMeetings from "./ProjectMeetings";
 import Deliverables from "./Deliverables";
@@ -38,6 +38,9 @@ import { openBlockers } from "@/lib/task-rules";
 import { HEALTH_LABEL, HEALTH_TONE, loadProjectHealth } from "@/lib/project-health";
 import { dateInZone } from "@/lib/hr-rules";
 import { Badge, Notice, PageHeader, PanelForm, Stat, StatusBadge } from "@/components/ui";
+import { ProjectDot } from "@/components/ui/ProjectBadge";
+import ProjectColorField from "@/components/ui/ProjectColorField";
+import { mayRecolor, projectColor } from "@/lib/project-color";
 import RemoveRecordPanel from "@/components/RemoveRecordPanel";
 import { projectDeleteBlockers } from "@/lib/record-removal";
 import { listLabels } from "@/lib/task-labels";
@@ -144,7 +147,8 @@ export default async function ProjectPage({
   const attention = openTasks.filter((t) => t.dueDate && t.dueDate <= soon).sort((a, b) => a.dueDate!.getTime() - b.dueDate!.getTime()).slice(0, 6);
   const taskHref = (tid: string) => `${base}?task=${tid}`;
   const update = latest[0] ?? null;
-  const showSettings = canManage || canCosts || (canRemove && (project.status === "CANCELLED" || Boolean(project.archivedAt)));
+  const canRecolor = mayRecolor({ canManageAll: canManage, managerId: project.managerId, userId: user.id }) && !project.archivedAt;
+  const showSettings = canRecolor || canManage || canCosts || (canRemove && (project.status === "CANCELLED" || Boolean(project.archivedAt)));
 
   const header = (
     <PageHeader
@@ -152,7 +156,7 @@ export default async function ProjectPage({
       title={project.name}
       subtitle={
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span>{project.number}</span><StatusBadge status={project.status} />
+          <ProjectDot project={project} /><span>{project.number}</span><StatusBadge status={project.status} />
           <span>· {client ? client.name : "Internal project"}</span>
           <span>· Manager: {nameOf.get(project.managerId) ?? "Unknown"}</span>
           {(project.startDate || project.deadline) && <span>· {project.startDate ? day(project.startDate) : "Start not set"} to {project.deadline ? day(project.deadline) : "no due date"}</span>}
@@ -179,7 +183,7 @@ export default async function ProjectPage({
           <div className={`h-full rounded-full ${progress >= 100 ? "bg-success" : "bg-primary"}`} style={{ width: `${progress}%` }} />
         </div>
       </div>
-      <Stat label="Open tasks" href="#tasks" value={openTasks.length} hint={overdue.length > 0 ? <span className="text-brand font-medium">{overdue.length} overdue</span> : "None overdue"} />
+      <Stat label="Open tasks" href="#tasks" value={openTasks.length} hint={overdue.length > 0 ? <span className="text-warning font-medium">{overdue.length} overdue</span> : "None overdue"} />
       <Stat label="Next milestone" href="#milestones" value={<span className="text-base">{nextMilestone ? nextMilestone.name : "None set"}</span>} hint={nextMilestone?.dueDate ? `Due ${nextMilestone.dueDate}` : undefined} />
       <Stat label="Waiting on client" href="#deliverables" value={waitingOnClient} hint={waitingOnClient === 1 ? "deliverable to approve" : "deliverables to approve"} />
       {fin && <Stat label="Profit to date" href="#money" value={<span className="text-xl">{formatMoney(fin.profit.toString(), fin.currency)}</span>} hint={fin.budgetUsedPct !== null ? `${fin.budgetUsedPct.toString()}% of budget used` : "Restricted"} />}
@@ -197,7 +201,7 @@ export default async function ProjectPage({
               {attention.map((t) => (
                 <li key={t.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                   <Link href={taskHref(t.id)} className="hover:underline">{t.title}<span className="text-muted"> · {t.assigneeId ? nameOf.get(t.assigneeId) ?? "Unknown" : "Unassigned"}</span></Link>
-                  <span className={isOverdue(t) ? "text-brand font-medium" : "text-muted"}>{isOverdue(t) ? "Overdue" : "Due"} {t.dueDate!.toISOString().slice(0, 10)}</span>
+                  <span className={isOverdue(t) ? "text-warning font-medium" : "text-muted"}>{isOverdue(t) ? "Overdue" : "Due"} {t.dueDate!.toISOString().slice(0, 10)}</span>
                 </li>
               ))}
             </ul>
@@ -345,6 +349,17 @@ export default async function ProjectPage({
 
   const settings = (
     <div key="settings" className="space-y-6">
+      {canRecolor && (
+        <section className="card space-y-3" aria-labelledby="project-colour">
+          <h2 id="project-colour" className="font-semibold">Colour</h2>
+          <p className="text-sm text-muted">Shown on the project list, cards and headers so the team spots this project at a glance.</p>
+          <form action={setProjectColorAction} className="space-y-3">
+            <input type="hidden" name="projectId" value={project.id} />
+            <ProjectColorField value={project.color} autoHex={projectColor({ id: project.id }).hex} />
+            <SubmitButton className="btn-ghost">Save colour</SubmitButton>
+          </form>
+        </section>
+      )}
       {canManage && (
         <div className="grid gap-6 lg:grid-cols-2">
           <section className="card space-y-3">

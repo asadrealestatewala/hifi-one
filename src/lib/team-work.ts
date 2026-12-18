@@ -9,7 +9,7 @@ export type TeamWorkRow = {
   id: string; title: string; status: string; priority: string; dueDate: Date | null;
   heldSince: Date; // when the current assignee got it
   assignee: { id: string; name: string };
-  project: { id: string; name: string };
+  project: { id: string; name: string; color?: string | null };
 };
 
 export function teamWorkWhere(p: { organizationId: string; userId: string }): Prisma.TaskWhereInput {
@@ -30,7 +30,7 @@ export async function loadTeamWork(db: Db, p: { organizationId: string; userId: 
       where,
       orderBy: [{ assignedAt: { sort: "asc", nulls: "first" } }, { createdAt: "asc" }, { id: "asc" }],
       skip: p.skip ?? 0, take: p.take ?? 25,
-      select: { id: true, title: true, status: true, priority: true, dueDate: true, assignedAt: true, createdAt: true, assigneeId: true, project: { select: { id: true, name: true } } },
+      select: { id: true, title: true, status: true, priority: true, dueDate: true, assignedAt: true, createdAt: true, assigneeId: true, project: { select: { id: true, name: true, color: true } } },
     }),
   ]);
   const ids = [...new Set(tasks.map((t) => t.assigneeId!))];

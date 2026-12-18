@@ -66,7 +66,7 @@ export default async function MyScorecard({ searchParams }: { searchParams: Prom
                     <td className="px-4 py-2 whitespace-nowrap"><Link href={`/me/report?date=${r.workDate}`} className="hover:underline">{weekday(r.workDate)}</Link>{!r.expected && <Badge>not expected</Badge>}</td>
                     <td className="px-2 py-2 whitespace-nowrap">{r.clockIn ? <>{r.clockIn}{r.lateMinutes > 0 && <span className="text-brand"> (+{r.lateMinutes}m)</span>} / {r.clockOut ?? "open"}</> : "—"}</td>
                     <td className="px-2 py-2 whitespace-nowrap">{r.attendanceMinutes ? fmtMinutes(r.attendanceMinutes) : "—"}</td>
-                    <td className="px-2 py-2 whitespace-nowrap">{r.tasksDone} done{r.tasksOverdue > 0 && <span className="text-brand"> · {r.tasksOverdue} overdue</span>}</td>
+                    <td className="px-2 py-2 whitespace-nowrap">{r.tasksDone} done{r.tasksOverdue > 0 && <span className="text-warning"> · {r.tasksOverdue} overdue</span>}</td>
                     <td className="px-2 py-2 whitespace-nowrap">{r.target ? <span className={r.activity >= r.target ? "text-success" : "text-brand"}>{r.activity} / {r.target}</span> : "—"}</td>
                     <td className="px-2 py-2">{r.reportStatus === "SENT" ? <Badge tone="success">sent{r.rating ? ` · ${r.rating}/5` : ""}</Badge> : r.reportStatus === "LATE" ? <Badge tone="warning">late{r.rating ? ` · ${r.rating}/5` : ""}</Badge> : r.expected ? <Badge tone="danger">missing</Badge> : null}</td>
                     <td className="px-4 py-2 text-right">{r.expected ? <ScoreCell score={r.score} parts={r.scoreParts as ScoreParts | null} /> : null}</td>

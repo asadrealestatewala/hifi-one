@@ -65,7 +65,7 @@ async function nameOf(db: Db, id: string | null | undefined) {
   return (await db.user.findUnique({ where: { id }, select: { name: true } }))?.name ?? "The team";
 }
 
-// Called right after a staff account is created (HR Staff Directory or Administration > Users).
+// Called right after a staff account is created (HR Staff Directory or Admin > Users).
 export async function startOnboarding(db: Db, p: { organizationId: string; userId: string; requestedById: string; now?: Date }) {
   const now = p.now ?? new Date();
   const user = await db.user.findFirst({ where: { id: p.userId, organizationId: p.organizationId, userType: "EMPLOYEE" } });

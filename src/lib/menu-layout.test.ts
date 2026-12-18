@@ -6,7 +6,7 @@ const groups = [g("overview", "/dashboard", "/search"), g("crm", "/contacts", "/
 
 describe("menu arrangement", () => {
   it("defaults to the given order with nothing hidden", () => {
-    expect(sanitizeMenu(undefined, groups)).toEqual({ order: ["overview", "crm", "finance"], hidden: [], colors: {}, theme: "default" });
+    expect(sanitizeMenu(undefined, groups)).toEqual({ order: ["overview", "crm", "finance"], hidden: [], colors: {}, theme: "light" });
     expect(applyMenu(groups, sanitizeMenu(undefined, groups)).map((x) => x.id)).toEqual(["overview", "crm", "finance"]);
   });
 
@@ -26,7 +26,7 @@ describe("menu arrangement", () => {
 
   it("ignores things the person cannot see, wrong types and repeats", () => {
     const p = sanitizeMenu({ order: ["secret", "crm", "crm", 5], hidden: ["/payroll", "payroll", "finance", "finance", null] }, groups);
-    expect(p).toEqual({ order: ["crm", "overview", "finance"], hidden: ["finance"], colors: {}, theme: "default" });
+    expect(p).toEqual({ order: ["crm", "overview", "finance"], hidden: ["finance"], colors: {}, theme: "light" });
   });
 
   it("never produces an empty menu", () => {
@@ -38,7 +38,9 @@ describe("menu arrangement", () => {
     const p = sanitizeMenu({ colors: { crm: "#AABBCC", finance: "red", payroll: "#123456", overview: "#12345", __proto__: "#000000" }, theme: "ocean" }, groups);
     expect(p.colors).toEqual({ crm: "#aabbcc" });
     expect(p.theme).toBe("ocean");
-    expect(sanitizeMenu({ theme: "hotpink" }, groups).theme).toBe("default");
+    expect(sanitizeMenu({ theme: "hotpink" }, groups).theme).toBe("light");
+    // Someone who chose the old dark Midnight sidebar keeps it; only people who never picked get the light one
+    expect(sanitizeMenu({ theme: "default" }, groups).theme).toBe("default");
     expect(sanitizeMenu({ colors: ["#000000"] }, groups).colors).toEqual({});
   });
 
@@ -55,5 +57,18 @@ describe("menu arrangement", () => {
     expect(moveTo(["a", "b", "c", "d"], "d", 1)).toEqual(["a", "d", "b", "c"]);
     expect(moveTo(["a", "b", "c"], "a", 9)).toEqual(["b", "c", "a"]);
     expect(moveTo(["a", "b"], "x", 0)).toEqual(["a", "b"]);
+  });
+
+  it("carries a layout saved with the old ten groups over to the seven", () => {
+    const seven = [
+      { id: "overview", title: "Home", icon: "home", items: [{ href: "/me", label: "My day" }] },
+      { id: "crm", title: "Sales", icon: "target", items: [{ href: "/leads", label: "Leads" }, { href: "/partner-stack", label: "Partner Stack" }] },
+      { id: "finance", title: "Finance", icon: "wallet", items: [{ href: "/vendors", label: "Vendors" }] },
+    ];
+    const p = sanitizeMenu({ order: ["vendors", "partners", "me", "crm", "overview"], hidden: ["partners", "/vendors"], colors: { vendors: "#123456", crm: "#abcdef" }, theme: "ocean" }, seven);
+    expect(p.order).toEqual(["finance", "crm", "overview"]);
+    expect(p.hidden).toEqual(["/vendors"]);
+    expect(p.colors).toEqual({ crm: "#abcdef" });
+    expect(p.theme).toBe("ocean");
   });
 });

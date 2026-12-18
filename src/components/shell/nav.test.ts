@@ -31,28 +31,32 @@ describe("screen groups", () => {
 describe("visibleNav", () => {
   it("shows one entry for a group and points it at the first tab the person may open", () => {
     const people = visibleNav(perms("monitoring.view_team")).find((g) => g.id === "people");
-    expect(people!.items).toEqual([{ href: "/hr/monitoring", label: "Staff activity" }]);
+    expect(people!.items).toEqual([{ href: "/me/profile", label: "My profile" }, { href: "/hr/monitoring", label: "Staff activity" }]);
   });
 
   it("drops the entry when the person may open no tab in it", () => {
     const people = visibleNav(perms("hr.view")).find((g) => g.id === "people");
-    expect(people!.items.map((i) => i.label)).toEqual(["Staff directory", "Hiring"]);
+    expect(people!.items.map((i) => i.label)).toEqual(["My profile", "Staff directory", "Hiring"]);
+  });
+
+  it("someone with no HR rights sees only their own records under People", () => {
+    expect(visibleNav(perms()).find((g) => g.id === "people")!.items).toEqual([{ href: "/me/profile", label: "My profile" }]);
   });
 
   it("drops the whole group when nothing in it is allowed", () => {
-    expect(visibleNav(perms()).find((g) => g.id === "people")).toBeUndefined();
+    expect(visibleNav(perms()).find((g) => g.id === "finance")).toBeUndefined();
   });
 
   it("still filters plain entries by their own permission", () => {
     const people = visibleNav(perms("payroll.view"))!.find((g) => g.id === "people");
-    expect(people!.items).toEqual([{ href: "/payroll", label: "Payroll" }]);
+    expect(people!.items).toEqual([{ href: "/me/profile", label: "My profile" }, { href: "/payroll", label: "Payroll" }]);
   });
 
-  it("People & HR is five entries at most, however many permissions a person holds", () => {
+  it("People is a person's own five records, then at most five HR entries", () => {
     const keys = [...NAV.flatMap((g) => g.items.map((i) => i.permission)), ...SCREEN_GROUPS.flatMap((g) => g.tabs.map((t) => t.permission))];
     const all = new Set<string>(keys.filter((p) => p !== null));
     const people = visibleNav(all).find((g) => g.id === "people");
-    expect(people!.items.map((i) => i.label)).toEqual(["Staff directory", "Staff activity", "Requests & notices", "Hiring", "Payroll"]);
+    expect(people!.items.map((i) => i.label)).toEqual(["My attendance", "My leave", "My payslips", "My team", "My profile", "Staff directory", "Staff activity", "Requests & notices", "Hiring", "Payroll"]);
   });
 });
 
@@ -84,11 +88,11 @@ describe("Administration", () => {
   });
 });
 
-describe("CRM & sales", () => {
-  it("is nine entries, with Field visits on its own", () => {
+describe("Sales", () => {
+  it("is ten entries, with Field visits on its own and Partner Stack last", () => {
     const all = new Set<string>([...NAV.flatMap((g) => g.items.map((i) => i.permission)), ...SCREEN_GROUPS.flatMap((g) => g.tabs.map((t) => t.permission))].filter((p) => p !== null));
     const crm = visibleNav(all).find((g) => g.id === "crm");
-    expect(crm!.items.map((i) => i.label)).toEqual(["Contacts", "Leads", "Opportunities", "Prospector", "Field visits", "Campaigns", "Clout Leader", "Proposals & quotations", "Sales reports"]);
+    expect(crm!.items.map((i) => i.label)).toEqual(["Contacts", "Leads", "Opportunities", "Prospector", "Field visits", "Campaigns", "Clout Leader", "Proposals & quotations", "Sales reports", "Partner Stack"]);
   });
 
   it("a field agent sees Field visits and their own prospects, not the team screens", () => {
@@ -97,17 +101,17 @@ describe("CRM & sales", () => {
   });
 })
 
-describe("Finance, and Services & clients", () => {
+describe("Finance, and Clients", () => {
   const all = new Set<string>([...NAV.flatMap((g) => g.items.map((i) => i.permission)), ...SCREEN_GROUPS.flatMap((g) => g.tabs.map((t) => t.permission))].filter((p) => p !== null));
 
-  it("Finance is seven entries", () => {
+  it("Finance is nine entries, with Vendors and Orders & bills last", () => {
     const fin = visibleNav(all).find((g) => g.id === "finance");
-    expect(fin!.items.map((i) => i.label)).toEqual(["Books", "Expense vouchers", "Bank reconciliation", "Budgets", "Commissions", "Financial reports", "Assets & investments"]);
+    expect(fin!.items.map((i) => i.label)).toEqual(["Books", "Expense vouchers", "Bank reconciliation", "Budgets", "Commissions", "Financial reports", "Assets & investments", "Vendors", "Orders & bills"]);
   });
 
-  it("Services & clients is six entries", () => {
+  it("Clients is six entries, Clients first", () => {
     const cl = visibleNav(all).find((g) => g.id === "clients");
-    expect(cl!.items.map((i) => i.label)).toEqual(["Service catalog", "Clients", "Retainers", "Contracts", "Support requests", "Billing"]);
+    expect(cl!.items.map((i) => i.label)).toEqual(["Clients", "Service catalog", "Retainers", "Contracts", "Support requests", "Billing"]);
   });
 
   it("Assets & investments shows whichever of the two a person may open", () => {
@@ -115,12 +119,19 @@ describe("Finance, and Services & clients", () => {
   });
 
   it("Partner Stack is one entry, shown only to people who may manage partners", () => {
-    expect(visibleNav(perms("partners.manage")).find((g) => g.id === "partners")!.items).toEqual([{ href: "/partner-stack", label: "Partner Stack" }]);
-    expect(visibleNav(perms("partners.settings")).find((g) => g.id === "partners")!.items).toEqual([{ href: "/partner-stack/settings", label: "Partner Stack" }]);
-    expect(visibleNav(perms("crm.view_all")).find((g) => g.id === "partners")).toBeUndefined();
+    expect(visibleNav(perms("partners.manage")).find((g) => g.id === "crm")!.items).toEqual([{ href: "/partner-stack", label: "Partner Stack" }]);
+    expect(visibleNav(perms("partners.settings")).find((g) => g.id === "crm")!.items).toEqual([{ href: "/partner-stack/settings", label: "Partner Stack" }]);
+    expect(visibleNav(perms("crm.view_all")).flatMap((g) => g.items).some((i) => i.label === "Partner Stack")).toBe(false);
   });
 
-  it("the whole menu is 49 entries for somebody who may see everything (47 plus Partner Stack and Expense vouchers)", () => {
-    expect(visibleNav(all).reduce((n, g) => n + g.items.length, 0)).toBe(49);
+  it("the whole menu is seven groups and 48 entries for somebody who may see everything (Search left the menu; the top bar has it)", () => {
+    expect(visibleNav(all).map((g) => g.title)).toEqual(["Home", "Work", "Sales", "Clients", "Finance", "People", "Admin"]);
+    expect(visibleNav(all).reduce((n, g) => n + g.items.length, 0)).toBe(48);
+  });
+
+  it("a delivery staff member (tasks, projects, chat, meetings, own HR records) sees 20 entries or fewer", () => {
+    const staff = perms("projects.view", "tasks.edit", "chat.use", "meetings.use", "content.view", "self.attendance", "self.leave", "self.payslip", "self.expense");
+    const n = visibleNav(staff).reduce((k, g) => k + g.items.length, 0);
+    expect(n).toBeLessThanOrEqual(20);
   });
 });

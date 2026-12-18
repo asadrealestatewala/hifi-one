@@ -12,6 +12,7 @@ import { SUPPORT_STATUSES, SupportError, setSupportStatus, staffReply } from "./
 import { bulkEditTasks } from "./task-bulk";
 import { TaskError } from "./tasks";
 import { MobileStaffError, type AuditEntry, type StaffCaller } from "./mobile-staff";
+import { projectColor } from "./project-color";
 
 type Db = PrismaClient;
 const need = (u: StaffCaller, p: string) => { if (!u.permissions.has(p)) throw new MobileStaffError("You do not have access to this."); };
@@ -31,7 +32,7 @@ export async function projectsOverview(db: Db, u: StaffCaller, today: string) {
   need(u, "projects.view");
   const projects = await db.project.findMany({
     where: { ...phoneProjectScope(u), status: { in: OPEN_PROJECT }, archivedAt: null }, orderBy: [{ deadline: { sort: "asc", nulls: "last" } }, { name: "asc" }], take: 60,
-    select: { id: true, number: true, name: true, status: true, deadline: true, managerId: true, clientId: true },
+    select: { id: true, number: true, name: true, status: true, deadline: true, managerId: true, clientId: true, color: true },
   });
   const ids = projects.map((p) => p.id);
   if (!ids.length) return { projects: [], totals: { overdue: 0, requests: 0, deliverables: 0 } };
@@ -50,7 +51,7 @@ export async function projectsOverview(db: Db, u: StaffCaller, today: string) {
   const rows = projects.map((p) => {
     const total = a.get(p.id) ?? 0;
     return {
-      id: p.id, number: p.number, name: p.name, status: p.status, deadline: p.deadline?.toISOString().slice(0, 10) ?? null, client: p.clientId ? names.get(p.clientId) ?? null : null,
+      id: p.id, number: p.number, name: p.name, color: projectColor(p).hex, status: p.status, deadline: p.deadline?.toISOString().slice(0, 10) ?? null, client: p.clientId ? names.get(p.clientId) ?? null : null,
       iManage: p.managerId === u.id, tasks: total, done: d.get(p.id) ?? 0, progress: total ? Math.round(((d.get(p.id) ?? 0) / total) * 100) : 0,
       overdue: o.get(p.id) ?? 0, requests: r.get(p.id) ?? 0, deliverables: dl.get(p.id) ?? 0,
     };

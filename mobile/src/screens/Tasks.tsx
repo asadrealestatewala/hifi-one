@@ -51,7 +51,7 @@ export default function Tasks({ canEdit }: { canEdit: boolean }) {
         <Card key={t.id}>
           <Text style={{ fontWeight: "700", color: C.fg }}>{t.title}</Text>
           <Muted>With {t.assignee} · {t.project.name}</Muted>
-          <Text style={{ fontSize: 13, color: Date.now() - new Date(t.heldSince).getTime() >= 3 * 86_400_000 ? C.danger : C.muted }}>Held for {heldFor(t.heldSince)} · {STATUSES.find(([k]) => k === t.status)?.[1] ?? t.status}</Text>
+          <Text style={{ fontSize: 13, color: Date.now() - new Date(t.heldSince).getTime() >= 3 * 86_400_000 ? C.warning : C.muted }}>Held for {heldFor(t.heldSince)} · {STATUSES.find(([k]) => k === t.status)?.[1] ?? t.status}</Text>
         </Card>
       ))) : !data || !data.tasks ? <Loading /> : data.tasks.length === 0 ? <Empty title={show === "done" ? "Nothing finished yet" : "No tasks assigned to you"} hint="Tasks a project manager assigns to you appear here." /> : data.tasks.map((t) => {
         const late = t.status !== "DONE" && t.dueDate && t.dueDate.slice(0, 10) < today;
@@ -59,7 +59,7 @@ export default function Tasks({ canEdit }: { canEdit: boolean }) {
           <Card key={t.id}>
             <Text style={{ fontWeight: "700", color: C.fg }}>{t.title}</Text>
             <Muted>{t.project.number ? `${t.project.number} · ` : ""}{t.project.name} · {t.priority.toLowerCase()}</Muted>
-            {t.dueDate ? <Text style={{ fontSize: 13, color: late ? C.danger : C.muted }}>{late ? "Overdue · " : "Due "}{fmtDate(t.dueDate)}</Text> : null}
+            {t.dueDate ? <Text style={{ fontSize: 13, color: late ? C.warning : C.muted }}>{late ? "Overdue · " : "Due "}{fmtDate(t.dueDate)}</Text> : null}
             {t.blocked ? <Text style={{ fontSize: 13, color: C.danger }}>Blocked</Text> : null}
             {canEdit ? (
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 4 }}>

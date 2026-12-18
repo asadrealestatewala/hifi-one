@@ -15,7 +15,7 @@ export const WORK_GROUP_LABEL: Record<WorkGroup | "done", string> = {
 export type WorkRow = {
   id: string; title: string; status: string; priority: string; dueDate: Date | null;
   dueTime: string | null; assignedAt: Date | null; createdAt: Date; completedAt: Date | null; // for the deadline countdown
-  project: { id: string; name: string; number: string; status: string };
+  project: { id: string; name: string; number: string; status: string; color?: string | null };
   parentTitle: string | null; // set when the row is a subtask
   openSubtasks: number;
   waiting: number; // tasks this one waits for that are not Done yet
@@ -60,7 +60,7 @@ export async function loadMyWork(
   const done = dayBounds(p.today, p.timeZone);
   const doneWhere: Prisma.TaskWhereInput = { ...mine, status: "DONE", completedAt: { gte: done.gte, lt: done.lt } };
   const keys: (WorkGroup | "done")[] = p.only ? [p.only.group] : [...WORK_GROUPS, "done"];
-  const include = { project: { select: { id: true, name: true, number: true, status: true } } } as const;
+  const include = { project: { select: { id: true, name: true, number: true, status: true, color: true } } } as const;
   const loaded = await Promise.all(keys.map(async (k) => {
     const where = k === "done" ? doneWhere : whereFor(k);
     const [rows, count] = await Promise.all([

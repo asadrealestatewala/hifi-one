@@ -52,7 +52,7 @@ export default function ArrangeMenu({ groups, prefs }: { groups: MenuGroup[]; pr
 
   return (
     <>
-      <button type="button" onClick={reopen} className="mx-2 mb-1 flex h-8 shrink-0 items-center gap-2 rounded-lg px-3 text-[12px] text-sidebar-fg/80 transition hover:bg-white/8 hover:text-white"><Icon name="layers" className="h-3.5 w-3.5" />Customize menu</button>
+      <button type="button" onClick={reopen} className="mx-2 mb-1 flex h-8 shrink-0 items-center gap-2 rounded-lg px-3 text-[12px] text-nav-fg/80 transition hover:bg-nav-strong/8 hover:text-nav-strong"><Icon name="layers" className="h-3.5 w-3.5" />Customize menu</button>
       {/* Rendered on the page body: the sidebar is transformed, which would otherwise trap a fixed dialog inside its narrow column */}
       {open && createPortal(
         <div className="fixed inset-0 z-[70] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Customize menu">
@@ -68,7 +68,7 @@ export default function ArrangeMenu({ groups, prefs }: { groups: MenuGroup[]; pr
                   {SIDEBAR_THEMES.map((x) => (
                     <button key={x.id} type="button" role="radio" aria-checked={theme === x.id} title={x.label} aria-label={x.label} onClick={() => setTheme(x.id)}
                       className={`h-8 w-8 rounded-lg border-2 transition ${theme === x.id ? "border-primary ring-2 ring-primary/30" : "border-border hover:scale-105"}`}
-                      style={{ background: x.bg ?? "var(--sidebar)" }} />
+                      style={{ background: x.bg ?? (x.id === "light" ? "var(--surface)" : "var(--sidebar)") }} />
                   ))}
                 </div>
                 <p className="mt-1 text-xs text-muted">{t.label}</p>

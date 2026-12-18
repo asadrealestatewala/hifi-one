@@ -50,7 +50,7 @@ export default async function UserPage({ params }: { params: Promise<{ id: strin
               </li>
             ))}</ul>
           )}
-          <p className="text-xs text-muted">Sign-in codes and links are never stored in this log. The full list is under Administration → Email.</p>
+          <p className="text-xs text-muted">Sign-in codes and links are never stored in this log. The full list is under Admin → Email.</p>
         </section>
       )}
       <section className="card">

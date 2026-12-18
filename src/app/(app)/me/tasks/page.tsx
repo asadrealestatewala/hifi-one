@@ -10,6 +10,7 @@ import QuickDone from "./QuickDone";
 import TaskCountdown from "@/components/ui/TaskCountdown";
 import { deadlineView, type DeadlineCalendar } from "@/lib/task-deadline";
 import { getCalendar } from "@/lib/working-calendar";
+import { ProjectDot } from "@/components/ui/ProjectBadge";
 import { heldFor, loadTeamWork, type TeamWorkRow } from "@/lib/team-work";
 
 export const dynamic = "force-dynamic";
@@ -46,7 +47,7 @@ export default async function MyTasks({ searchParams }: { searchParams: Promise<
   const [summary, focus, doneRows, doneCount, myCampaigns, team] = await Promise.all([
     loadMyWork(db, { organizationId: user.organizationId, userId: user.id, today, timeZone: tz, perGroup: PER_GROUP }),
     group ? loadMyWork(db, { organizationId: user.organizationId, userId: user.id, today, timeZone: tz, only: { group, skip: pg.skip, take: pg.take } }) : null,
-    showDone ? db.task.findMany({ where: { ...mine, status: "DONE" }, include: { project: { select: { id: true, name: true, number: true, status: true } } }, orderBy: [{ completedAt: { sort: "desc", nulls: "last" } }, { id: "asc" }], skip: pg.skip, take: pg.take }) : [],
+    showDone ? db.task.findMany({ where: { ...mine, status: "DONE" }, include: { project: { select: { id: true, name: true, number: true, status: true, color: true } } }, orderBy: [{ completedAt: { sort: "desc", nulls: "last" } }, { id: "asc" }], skip: pg.skip, take: pg.take }) : [],
     db.task.count({ where: { ...mine, status: "DONE" } }),
     // Campaigns the person is on are part of their workload, whether or not they can open the campaign list
     db.campaignMember.findMany({ where: { userId: user.id, campaign: { organizationId: user.organizationId, archivedAt: null } }, include: { campaign: { select: { id: true, name: true, code: true, status: true, endDate: true } } }, orderBy: { addedAt: "desc" } }),
@@ -104,7 +105,7 @@ export default async function MyTasks({ searchParams }: { searchParams: Promise<
           {summary.sections.filter((s) => s.count > 0 && shown(s.key)).map((s) => (
             <section key={s.key} className="space-y-2" aria-labelledby={`g-${s.key}`}>
               <div className="flex items-baseline justify-between gap-3">
-                <h2 id={`g-${s.key}`} className={`font-semibold ${s.key === "overdue" ? "text-brand" : ""}`}>{WORK_GROUP_LABEL[s.key]} <span className="text-sm font-normal text-muted">· {s.count}</span></h2>
+                <h2 id={`g-${s.key}`} className={`font-semibold ${s.key === "overdue" ? "text-warning" : ""}`}>{WORK_GROUP_LABEL[s.key]} <span className="text-sm font-normal text-muted">· {s.count}</span></h2>
                 {s.key !== "done" && s.count > s.rows.length && <Link className="text-sm text-primary hover:underline" href={`/me/tasks?group=${s.key}`}>Show all {s.count}</Link>}
               </div>
               <TaskTable cal={cal} rows={s.rows} today={today} canMove={canMove} done={s.key === "done"}
@@ -163,9 +164,9 @@ function TaskTable({ rows, canMove, done = false, footer, cal }: { rows: WorkRow
                     </span>
                   )}
                 </td>
-                <td className="truncate pr-4 text-muted"><Link className="hover:underline" href={`/projects/${t.project.id}`} title={t.project.name}>{t.project.name}</Link></td>
+                <td className="truncate pr-4 text-muted"><Link className="inline-flex max-w-full items-center gap-1.5 hover:underline" href={`/projects/${t.project.id}`} title={t.project.name}><ProjectDot project={t.project} /><span className="truncate">{t.project.name}</span></Link></td>
                 <td className="pr-4"><span className={t.priority === "HIGH" ? "font-medium text-brand" : "text-muted"}>{label(t.priority)}</span></td>
-                <td className={`py-2 pr-4 text-xs ${late ? "font-medium text-brand" : "text-muted"}`}>
+                <td className={`py-2 pr-4 text-xs ${late ? "font-medium text-warning" : "text-muted"}`}>
                   {dv ? <span className="flex flex-col items-start gap-1"><TaskCountdown deadline={dv.deadline} from={dv.from} completedAt={dv.completedAt} title={dv.title} /><span className="whitespace-nowrap">{dv.title}</span></span> : due ?? ""}
                 </td>
                 <td className="pr-4">{editable && !done ? <MyTaskStatus id={t.id} status={t.status} title={t.title} /> : <StatusBadge status={t.status} />}</td>
@@ -195,7 +196,7 @@ function TeamTable({ rows, footer }: { rows: TeamWorkRow[]; footer?: React.React
                 <td className="px-4 py-2.5"><Link href={`/projects/${t.project.id}?task=${t.id}`} className="font-medium hover:underline">{t.title}</Link>
                   {t.dueDate && <span className="mt-0.5 block text-xs text-muted">Due {t.dueDate.toISOString().slice(0, 10)}</span>}</td>
                 <td className="truncate pr-4">{t.assignee.name}</td>
-                <td className="truncate pr-4 text-muted"><Link className="hover:underline" href={`/projects/${t.project.id}?tab=tasks`} title={t.project.name}>{t.project.name}</Link></td>
+                <td className="truncate pr-4 text-muted"><Link className="inline-flex max-w-full items-center gap-1.5 hover:underline" href={`/projects/${t.project.id}?tab=tasks`} title={t.project.name}><ProjectDot project={t.project} /><span className="truncate">{t.project.name}</span></Link></td>
                 <td className={`pr-4 text-xs ${days >= 3 ? "font-medium text-brand" : "text-muted"}`}>{heldFor(t.heldSince, now)}</td>
                 <td className="pr-4"><StatusBadge status={t.status} /></td>
               </tr>

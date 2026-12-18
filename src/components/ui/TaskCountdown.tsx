@@ -1,6 +1,6 @@
 "use client";
-// The live time left on a task: green, orange in the last two hours or last quarter, red in the last half hour, and a
-// solid "Overdue 1 h 05 m" after. Rules in src/lib/task-deadline.ts. Ticks every 30 seconds; a finished task shows
+// The live time left on a task: green, light amber in the last two hours or last quarter, stronger amber in the last half
+// hour, and a solid amber "Overdue 1 h 05 m" after (red is the brand colour since 2026-12-18, so lateness is amber). Rules in src/lib/task-deadline.ts. Ticks every 30 seconds; a finished task shows
 // whether it made its deadline instead.
 import { useEffect, useState } from "react";
 import { countdown, finishedText, type CountdownTone } from "@/lib/task-deadline";
@@ -8,8 +8,8 @@ import { countdown, finishedText, type CountdownTone } from "@/lib/task-deadline
 const TONE: Record<CountdownTone, string> = {
   green: "border-success/30 bg-success/10 text-success",
   orange: "border-warning/40 bg-warning/10 text-warning",
-  red: "border-danger/40 bg-danger/10 text-danger",
-  overdue: "border-danger bg-danger text-white",
+  red: "border-warning bg-warning/20 font-semibold text-warning",
+  overdue: "border-warning bg-warning text-white",
 };
 
 export default function TaskCountdown({ deadline, from, completedAt, title, className = "" }: {

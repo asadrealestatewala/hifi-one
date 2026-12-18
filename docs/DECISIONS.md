@@ -597,3 +597,21 @@ hands them to the designer, editor or ads expert. Phase 2 makes that flow one ta
   sits under "More details" and is still submitted. The CRM lead form is untouched (Asad: "make sure no leads get disturbed").
 - Not done in this phase: clock in from My day (it carries the monitoring consent step, so it stays on My attendance) and loading
   project tabs only when opened (the page now reads labels, time zone and calendar in one round instead of three).
+
+## 2026-12-18: Friendliness Phase 3 (brand and menu)
+
+- **Hifi red primary** (#d4141b, dark mode #ef4449), replacing violet #5648e8 (Asad: yes). Errors use a deeper crimson
+  (`--danger` #9f1239) and always carry an icon and words, so red buttons and errors are never confused by colour alone.
+- **Light menu by default**: `DEFAULT_SIDEBAR_THEME = "light"`. People with no saved theme get it; anyone who saved a theme,
+  including "default" (now labelled Midnight), keeps it. The menu uses its own `--nav*` tokens so the sign-in page keeps the navy.
+- **Seven groups** (Asad: yes): Home, Work, Sales, Clients, Finance, People, Admin. URLs, permissions and saved layouts are kept:
+  `MERGED_GROUPS` maps the retired ids (`partners` → Sales, `vendors` → Finance, `me` → Home) so a saved order is carried over
+  and hidden or coloured entries for those ids are dropped rather than lost silently. A delivery staff member sees 20 entries or fewer.
+  CRM wording (Leads, Pipeline) unchanged: "make sure no leads get disturbed". No Lead data, stage or route changed.
+- **Project colour**: additive `Project.color` (nullable text, migration `20261218170000_project_color`). Only the 12 palette
+  names are accepted; empty means a fixed colour from the project id, so existing projects get colours without a backfill.
+  Changed by the project manager or whoever may manage all projects (`mayRecolor`), audited as `project.color`.
+- **Avatars**: deep hues that never read as the red primary; avatar stacks show up to 4 then "+N".
+- **Late is amber**: overdue and late tasks, projects, timeline bars and countdowns use `--warning` (amber) with words ("Overdue", "late"), because red is now the main colour. The last half hour of a countdown is a stronger amber. Money (overdue invoices), HR (absent) and CRM screens keep their colours.
+- **Softer cards**: `.card` radius 1rem. Task board columns get a pale wash of their status colour (`.task-col`, `--col`: grey, blue, violet, green) with a dot by the title.
+- **App 1.3.1** (runtime "2", automatic update): same colours, project colours, amber for late, rounder cards.

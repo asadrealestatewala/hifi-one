@@ -57,6 +57,8 @@ Guards: `src/lib/auth.ts` (`getSessionUser` cached per request, `requireUser`, `
 
 ## Module inventory (sidebar groups, `src/components/shell/nav.ts`)
 
+Since 2026-12-18 (Friendliness Phase 3) the menu has seven groups: **Home** (My day, My tasks, Dashboard, Approvals, Mailbox, Assistant), **Work** (projects, content, chat, meetings), **Sales** (CRM, leads, Partner Stack), **Clients**, **Finance** (with Vendors and Orders & bills), **People** (the My entries, then HR) and **Admin**. Every URL is unchanged; the table below lists modules by their older grouping. Saved menu layouts that name the old groups `partners`, `vendors` and `me` are carried over by `MERGED_GROUPS` in `src/lib/menu-layout.ts`. Search left the menu (top bar and Ctrl K).
+
 | Group | Screens (`src/app/(app)/…`) | Main services (`src/lib/…`) |
 |---|---|---|
 | Overview | `dashboard`, `search` | `dashboard-home.ts`, `dashboard-layout.ts`, `dashboard-widgets.ts`, `search.ts`, `nav-stats.ts` |
