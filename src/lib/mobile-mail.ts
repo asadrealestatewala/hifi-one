@@ -5,6 +5,7 @@ import type { PrismaClient } from "@prisma/client";
 import { MailError } from "./mailer";
 import { markThread, myMailboxes, sendFromMailbox, threadFor } from "./mailboxes";
 import { oncePerClientRef } from "./mobile-outbox";
+import { cleanMailText } from "./mail-html";
 
 type Db = PrismaClient;
 type Caller = { id: string; organizationId: string; name: string };
@@ -32,7 +33,7 @@ export async function mailHome(db: Db, user: Caller, mailboxId?: string | null, 
     mailboxes: boxes.map((b) => ({ id: b.id, address: b.address, name: b.displayName, canSend: !!b.members[0]?.canSend, unread: unreadOf.get(b.id) ?? 0 })),
     mailboxId: box.id,
     folder,
-    threads: threads.map((t) => ({ id: t.id, subject: t.subject, counterpart: t.counterpart, snippet: t.snippet, unread: t.unread > 0, at: t.lastMessageAt.toISOString(), archived: t.status === "ARCHIVED" })),
+    threads: threads.map((t) => ({ id: t.id, subject: t.subject, counterpart: t.counterpart, snippet: cleanMailText(t.snippet ?? ""), unread: t.unread > 0, at: t.lastMessageAt.toISOString(), archived: t.status === "ARCHIVED" })),
   };
 }
 
@@ -48,7 +49,7 @@ export async function mailConversation(db: Db, user: Caller, threadId: string) {
     id: t.id, subject: t.subject, counterpart: t.counterpart, mailboxId: t.mailboxId, mailbox: t.mailbox.address, archived: t.status === "ARCHIVED", canSend,
     messages: messages.map((m) => ({
       id: m.id, incoming: m.direction === "IN", from: m.fromName ? `${m.fromName} <${m.fromAddress}>` : m.fromAddress, to: m.toAddresses, cc: m.ccAddresses,
-      text: m.text, at: m.createdAt.toISOString(), attachments: m.attachmentNames, status: m.status, error: m.status === "FAILED" || m.status === "NOT_CONFIGURED" ? m.error : null,
+      text: m.direction === "IN" ? cleanMailText(m.text) : m.text, warning: m.direction === "IN" ? m.senderWarning : null, at: m.createdAt.toISOString(), attachments: m.attachmentNames, status: m.status, error: m.status === "FAILED" || m.status === "NOT_CONFIGURED" ? m.error : null,
       sentBy: m.sentById ? senders.get(m.sentById) ?? null : null,
     })),
   };
