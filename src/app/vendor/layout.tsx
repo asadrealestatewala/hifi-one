@@ -5,6 +5,9 @@ import { logout, requireVendorUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import ViewAsPersonBanner from "@/components/shell/ViewAsPersonBanner";
 
+// Private screen: keep it out of search results (the header in next.config.ts says the same).
+export const metadata = { title: "Vendor portal", robots: { index: false, follow: false } };
+
 async function signOut() {
   "use server";
   await logout();

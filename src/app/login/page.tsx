@@ -6,6 +6,9 @@ import { db } from "@/lib/db";
 import { needsSetup } from "@/lib/bootstrap";
 import { Notice } from "@/components/ui";
 
+// Private screen: keep it out of search results (the header in next.config.ts says the same).
+export const metadata = { title: "Sign in", robots: { index: false, follow: false } };
+
 export const dynamic = "force-dynamic";
 
 async function signIn(formData: FormData) {

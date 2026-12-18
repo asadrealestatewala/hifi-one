@@ -8,6 +8,9 @@ import PhoneTabBar from "@/components/shell/PhoneTabBar";
 import WebPushPrompt from "@/components/shell/WebPushPrompt";
 import { CLIENT_TABS } from "@/lib/mobile-web-nav";
 
+// Private screen: keep it out of search results (the header in next.config.ts says the same).
+export const metadata = { title: "Client portal", robots: { index: false, follow: false } };
+
 async function signOut() {
   "use server";
   await logout();

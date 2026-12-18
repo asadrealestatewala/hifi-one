@@ -18,6 +18,12 @@ const cspWith = (extra: { script?: string[]; img?: string[]; connect?: string[] 
   "frame-ancestors 'none'",
 ].join("; ");
 const csp = cspWith();
+
+const PRIVATE_PAGES = [
+  "/login", "/login/:path*", "/portal", "/portal/:path*", "/vendor", "/vendor/:path*", "/partner", "/partner/:path*",
+  "/join/:path*", "/room/:path*", "/invite/:path*", "/onboarding/:path*", "/reset/:path*", "/setup", "/view-as/:path*",
+  "/review/:path*", "/on-computer", "/unsubscribe/:path*",
+];
 const siteCsp = cspWith(GOOGLE_TAG_CSP);
 
 // The VPS deploy builds into a side folder and swaps it in only when the build succeeds, so a failed build never
@@ -45,6 +51,9 @@ const nextConfig: NextConfig = {
       // One-time links and the pages behind them must never be cached by a browser or a proxy
       { source: "/a/:path*", headers: [{ key: "Cache-Control", value: "no-store" }, { key: "X-Robots-Tag", value: "noindex, nofollow" }] },
       { source: "/sign/:path*", headers: [{ key: "Cache-Control", value: "no-store" }, { key: "X-Robots-Tag", value: "noindex, nofollow" }] },
+      // Sign-in pages, portals and private links stay out of search results. robots.txt already blocks crawling, but a blocked
+      // URL that is linked can still be listed without a snippet; this header tells search engines not to list it at all.
+      ...PRIVATE_PAGES.map((source) => ({ source, headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] })),
       {
         source: "/:path*",
         headers: [
