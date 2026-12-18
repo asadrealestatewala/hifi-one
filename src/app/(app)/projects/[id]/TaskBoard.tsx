@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import Avatar from "@/components/ui/Avatar";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { handTaskAction, moveTask, quickAddTaskAction } from "../actions";
 import { STATUS_LABEL, TASK_STATUSES } from "@/lib/project-rules";
 import { toast } from "@/lib/toast";
@@ -57,8 +57,20 @@ export default function TaskBoard({ tasks: initial, canMove, userId, isManager, 
   }
 
   // Quick add: a title at the foot of To do or In progress; the panel stays open for the next one
-  const [adding, setAdding] = useState<string | null>(null);
+  // The page refreshes after each add and the board remounts, so the open column is kept for this browser tab
+  const [adding, setAddingState] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
+  const qaKey = `hifi_quick_add:${quickAddProjectId ?? ""}`;
+  function setAdding(v: string | null) {
+    setAddingState(v);
+    try { if (v) sessionStorage.setItem(qaKey, v); else sessionStorage.removeItem(qaKey); } catch { /* private mode */ }
+  }
+  useEffect(() => {
+    if (!quickAddProjectId) return;
+    let open: string | null = null;
+    try { open = sessionStorage.getItem(qaKey); } catch { /* private mode */ }
+    if (open === "TODO" || open === "IN_PROGRESS") setAddingState(open);
+  }, [qaKey, quickAddProjectId]);
   function quickAdd(status: string) {
     const title = draft.trim();
     if (!quickAddProjectId || title.length < 2) { if (title) toast("Give the task a title of at least 2 characters.", "error"); return; }
