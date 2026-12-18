@@ -4,7 +4,7 @@
 --    and make it the PKR default so issued invoices print it instead of the personal account.
 --    The previous PKR default stays active (old receipts still point to it); switch back in Settings > Bank accounts.
 -- 2. HB Elan (C-0002): payment terms 1 day, so an invoice issued today is due tomorrow.
--- 3. HB Elan: a DRAFT invoice for 13 Dec 2026 - 12 Jan 2027, PKR 75,000, no tax. Asad reviews and presses Issue,
+-- 3. HB Elan: a DRAFT invoice for 15 Dec 2026 - 14 Jan 2027, PKR 75,000, no tax. Asad reviews and presses Issue,
 --    which assigns the number, posts it to the ledger and freezes the company and bank details.
 
 -- 1. Company bank account
@@ -40,14 +40,14 @@ UPDATE "Client" SET "paymentTermsDays" = 1 WHERE "code" = 'C-0002';
 -- 3. HB Elan draft invoice
 WITH c AS (
   SELECT cl."id", cl."organizationId" FROM "Client" cl WHERE cl."code" = 'C-0002'
-  AND NOT EXISTS (SELECT 1 FROM "Invoice" i WHERE i."clientId" = cl."id" AND i."notes" LIKE 'Retainer 13 Dec 2026 - 12 Jan 2027%')
+  AND NOT EXISTS (SELECT 1 FROM "Invoice" i WHERE i."clientId" = cl."id" AND i."notes" LIKE 'Retainer 15 Dec 2026 - 14 Jan 2027%')
   LIMIT 1
 ), inv AS (
   INSERT INTO "Invoice" ("id", "organizationId", "clientId", "status", "currency", "subtotal", "taxRate", "taxAmount", "total",
     "notes", "templateKey", "createdById", "createdAt", "updatedAt")
   SELECT 'c' || substr(md5(random()::text || clock_timestamp()::text), 1, 24), c."organizationId", c."id", 'DRAFT', 'PKR',
     75000, 0, 0, 75000,
-    'Retainer 13 Dec 2026 - 12 Jan 2027.', 'modern',
+    'Retainer 15 Dec 2026 - 14 Jan 2027.', 'modern',
     (SELECT u."id" FROM "User" u WHERE u."organizationId" = c."organizationId" AND u."userType" = 'EMPLOYEE' AND u."active"
        AND u."name" ILIKE '%Asad%' ORDER BY u."createdAt" LIMIT 1),
     CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
@@ -56,6 +56,6 @@ WITH c AS (
 )
 INSERT INTO "InvoiceLine" ("id", "invoiceId", "description", "quantity", "unitPrice", "amount")
 SELECT 'c' || substr(md5(random()::text || clock_timestamp()::text), 1, 24), inv."id",
-  'Monthly Marketing Retainer, 13 Dec 2026 - 12 Jan 2027: social media, ads and Shopify store management (PK and Iraq)',
+  'Monthly Marketing Retainer, 15 Dec 2026 - 14 Jan 2027: social media, ads and Shopify store management (PK and Iraq)',
   1, 75000, 75000
 FROM inv;
