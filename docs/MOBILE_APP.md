@@ -235,3 +235,12 @@ first). What makes it feel like an app:
 `mobile/src/toast.tsx`: `showToast(message, kind)` draws a short message above the tab bar for 3 s (errors 6 s) and reads it out to
 screen readers; `ToastHost` sits in `App`. Used when a task's status changes (My tasks) and when an approval is decided, matching the
 website's toasts (`src/lib/toast.ts`). No native change, so it ships as `hifi-one-update-1.1.0.zip`.
+
+## Hand to and My team (v1.2.0, 2026-12-18)
+
+Friendliness Phase 2 in the app. On a project, a manager's "Reassign" is now **Hand to…** (same `POST /api/mobile/v1/projects/:id`
+`{ action: "assign" }`, same rules) and confirms with a toast ("Handed to Sara"). The Tasks screen gains a **My team** chip, shown only
+when something is waiting: `GET /api/mobile/v1/tasks?show=team` returns the open tasks the person has handed to others (projects they
+manage or tasks they created, `src/lib/team-work.ts`), longest held first, with "Held for 3 days" in red from three days. Every
+`/tasks` response now carries `teamWaiting`. No native change, so it ships as `hifi-one-update-1.2.0.zip` (runtime "2"); older
+app versions ignore the new field.

@@ -74,6 +74,7 @@ export type Me = {
   app?: { android: { version: string; url: string } | null };
   clockedIn: { since: string; mode: string; onBreak: boolean } | null;
 };
+export type TeamTask = { id: string; title: string; status: string; priority: string; dueDate: string | null; heldSince: string; assignee: string; project: { id: string; name: string } };
 export type Task = { id: string; title: string; description: string | null; status: string; priority: string; blocked: boolean; dueDate: string | null; project: { id: string; name: string; number: string | null } };
 export type Attendance = { open: { since: string; mode: string; onBreak: boolean; workedMinutes: number } | null; recent: { id: string; date: string; clockIn: string; clockOut: string | null; mode: string; workedMinutes: number }[] };
 export type Leave = { year: string; types: { id: string; name: string }[]; balances: { type: string; allowance: number; approved: number; pending: number; remaining: number; available: number }[]; requests: { id: string; type: string; startDate: string; endDate: string; days: number; status: string; reason: string | null; decisionNote: string | null }[] };
