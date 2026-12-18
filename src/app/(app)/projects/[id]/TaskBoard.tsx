@@ -21,7 +21,7 @@ type T = {
 
 export type TeamMember = { id: string; name: string; role: string | null };
 
-export default function TaskBoard({ tasks: initial, canMove, userId, isManager, labels = [], reviewLimit = 5, team = [], quickAddProjectId = null }: { tasks: T[]; canMove: boolean; userId: string; isManager: boolean; labels?: Label[]; reviewLimit?: number; team?: TeamMember[]; quickAddProjectId?: string | null }) {
+export default function TaskBoard({ tasks: initial, canMove, userId, isManager, labels = [], reviewLimit = 5, team = [], quickAddProjectId = null, mode = "board" }: { tasks: T[]; canMove: boolean; userId: string; isManager: boolean; labels?: Label[]; reviewLimit?: number; team?: TeamMember[]; quickAddProjectId?: string | null; mode?: "board" | "list" }) {
   const [tasks, setTasks] = useState(initial);
   // Columns by status (drag to move), or by label (a task with two labels shows in both; status still changes from the card)
   const [groupBy, setGroupBy] = useState<"status" | "label">("status");
@@ -74,6 +74,82 @@ export default function TaskBoard({ tasks: initial, canMove, userId, isManager, 
     });
   }
 
+  // One meta line: who has it, time left, and at most one warning (issues, then revision, then waiting)
+  const meta = (t: T) => (
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
+      <span className="flex min-w-0 items-center gap-1.5">{t.assignee ? <Avatar name={t.assignee} userId={t.assigneeId} size={20} /> : null}<span className="truncate">{t.assignee ?? "Unassigned"}</span></span>
+      {t.priority === "HIGH" && <span className="font-medium text-brand">High</span>}
+      {/* Moved to Done on this screen: the finish time arrives with the next load */}
+      {t.deadline && (t.status !== "DONE" || t.deadline.completedAt) && <TaskCountdown deadline={t.deadline.deadline} from={t.deadline.from} completedAt={t.status === "DONE" ? t.deadline.completedAt : null} title={t.deadline.title} />}
+      {t.status === "REVIEW" && t.waitingSince && <WaitClock since={t.waitingSince} limitMinutes={reviewLimit} />}
+      {t.openIssues > 0 ? <span className="rounded-full bg-danger px-2 py-0.5 font-medium text-white">{t.openIssues} open issue{t.openIssues === 1 ? "" : "s"}</span>
+        : t.revisions > 0 ? <span className="rounded-full border border-danger/30 px-2 py-0.5 font-medium text-danger">Revision {t.revisions}</span>
+        : t.waitingFor.length > 0 ? <span className="rounded-full bg-warning/10 px-2 py-0.5 font-medium text-warning" title={`Waiting for: ${t.waitingFor.join(", ")}`}>waiting for {t.waitingFor.length}</span>
+        : null}
+      {t.subTotal > 0 && <span title="Subtasks done">{t.subDone}/{t.subTotal} subtasks</span>}
+      {t.checkTotal > 0 && <span className={t.checkDone === t.checkTotal ? "text-success" : ""} title="Checklist items ticked">✓ {t.checkDone}/{t.checkTotal}</span>}
+      {t.recurrence && <span title={`Repeats ${t.recurrence.toLowerCase()}`}>↻ {t.recurrence.toLowerCase()}</span>}
+    </div>
+  );
+  const actions = (t: T) => (mayMove(t) || mayHand(t)) ? (
+    <div className="flex gap-1.5">
+      {mayMove(t) && (
+        <select aria-label={`Status of ${t.title}`} value={t.status} onChange={(e) => move(t.id, e.target.value)} className="input !py-1 !text-xs min-w-0 flex-1">
+          {TASK_STATUSES.map((x) => <option key={x} value={x}>{STATUS_LABEL[x]}</option>)}
+        </select>
+      )}
+      {mayHand(t) && (
+        <select aria-label={`Hand ${t.title} to`} value="" onChange={(e) => e.target.value && hand(t.id, e.target.value)} className="input !py-1 !text-xs min-w-0 flex-1">
+          <option value="">Hand to…</option>
+          {team.filter((m) => m.id !== t.assigneeId).map((m) => <option key={m.id} value={m.id}>{m.name}{m.role ? ` · ${m.role}` : ""}</option>)}
+        </select>
+      )}
+    </div>
+  ) : null;
+  const quickAddForm = (drop: string, title: string) => quickAddProjectId && (drop === "TODO" || drop === "IN_PROGRESS") ? (
+    adding === drop ? (
+      <form className="mt-2 space-y-1.5" onSubmit={(e) => { e.preventDefault(); quickAdd(drop); }}>
+        <label htmlFor={`qa-${drop}`} className="sr-only">New task in {title}</label>
+        <input id={`qa-${drop}`} autoFocus value={draft} maxLength={200} onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => { if (e.key === "Escape") { setAdding(null); setDraft(""); } }}
+          placeholder="Task title, then Enter" className="input !py-1.5 !text-sm" />
+        <div className="flex gap-1.5">
+          <button type="submit" className="btn !px-3 !py-1 !text-xs">Add task</button>
+          <button type="button" onClick={() => { setAdding(null); setDraft(""); }} className="btn-ghost !px-3 !py-1 !text-xs">Close</button>
+        </div>
+      </form>
+    ) : (
+      <button type="button" onClick={() => { setAdding(drop); setDraft(""); }} className="mt-2 w-full rounded-lg px-2 py-1.5 text-left text-sm text-muted hover:bg-hover hover:text-text">+ Add task</button>
+    )
+  ) : null;
+  const labelChips = (t: T) => t.labelIds.some((id) => labelOf.has(id)) ? <p className="flex flex-wrap gap-1">{t.labelIds.map((id) => labelOf.get(id)).filter((l): l is Label => Boolean(l)).map((l) => <LabelChip key={l.id} label={l} />)}</p> : null;
+
+  if (mode === "list") {
+    return (
+      <div className="space-y-4">
+        {TASK_STATUSES.map((st) => {
+          const rows = tasks.filter((t) => t.status === st);
+          return (
+            <section key={st} aria-label={STATUS_LABEL[st]} className="card !p-0">
+              <h2 className="border-b border-border px-4 py-2 text-xs font-semibold text-muted">{STATUS_LABEL[st]} · {rows.length}</h2>
+              {rows.length === 0 && <p className="px-4 py-3 text-sm text-muted">No tasks here.</p>}
+              <ul>
+                {rows.map((t) => (
+                  <li key={t.id} className="grid gap-2 border-t border-border px-4 py-2.5 first:border-t-0 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_18rem] md:items-center">
+                    <div className="min-w-0 space-y-1"><p className="font-medium"><Link href={t.href} className="hover:underline">{t.title}</Link></p>{labelChips(t)}</div>
+                    {meta(t)}
+                    <div>{actions(t)}</div>
+                  </li>
+                ))}
+              </ul>
+              {quickAddProjectId && (st === "TODO" || st === "IN_PROGRESS") && <div className="border-t border-border px-2 pb-2">{quickAddForm(st, STATUS_LABEL[st])}</div>}
+            </section>
+          );
+        })}
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-2">
       {labels.length > 0 && (
@@ -98,56 +174,13 @@ export default function TaskBoard({ tasks: initial, canMove, userId, isManager, 
                   <article key={t.id} draggable={groupBy === "status" && mayMove(t)} onDragStart={() => setDragId(t.id)} onDragEnd={() => setDragId(null)}
                     className={`card !p-3 text-sm space-y-1 ${groupBy === "status" && mayMove(t) ? "cursor-grab" : ""}`}>
                     <p className="font-semibold"><Link href={t.href} className="hover:underline">{t.title}</Link></p>
-                    {t.labelIds.some((id) => labelOf.has(id)) && <p className="flex flex-wrap gap-1">{t.labelIds.map((id) => labelOf.get(id)).filter((l): l is Label => Boolean(l)).map((l) => <LabelChip key={l.id} label={l} />)}</p>}
-                    {/* One meta line: who has it, time left, and at most one warning (issues, then revision, then waiting) */}
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
-                      <span className="flex min-w-0 items-center gap-1.5">{t.assignee ? <Avatar name={t.assignee} userId={t.assigneeId} size={20} /> : null}<span className="truncate">{t.assignee ?? "Unassigned"}</span></span>
-                      {t.priority === "HIGH" && <span className="font-medium text-brand">High</span>}
-                      {/* Moved to Done on this screen: the finish time arrives with the next load */}
-                      {t.deadline && (t.status !== "DONE" || t.deadline.completedAt) && <TaskCountdown deadline={t.deadline.deadline} from={t.deadline.from} completedAt={t.status === "DONE" ? t.deadline.completedAt : null} title={t.deadline.title} />}
-                      {t.status === "REVIEW" && t.waitingSince && <WaitClock since={t.waitingSince} limitMinutes={reviewLimit} />}
-                      {t.openIssues > 0 ? <span className="rounded-full bg-danger px-2 py-0.5 font-medium text-white">{t.openIssues} open issue{t.openIssues === 1 ? "" : "s"}</span>
-                        : t.revisions > 0 ? <span className="rounded-full border border-danger/30 px-2 py-0.5 font-medium text-danger">Revision {t.revisions}</span>
-                        : t.waitingFor.length > 0 ? <span className="rounded-full bg-warning/10 px-2 py-0.5 font-medium text-warning" title={`Waiting for: ${t.waitingFor.join(", ")}`}>waiting for {t.waitingFor.length}</span>
-                        : null}
-                      {t.subTotal > 0 && <span title="Subtasks done">{t.subDone}/{t.subTotal} subtasks</span>}
-                      {t.checkTotal > 0 && <span className={t.checkDone === t.checkTotal ? "text-success" : ""} title="Checklist items ticked">✓ {t.checkDone}/{t.checkTotal}</span>}
-                      {t.recurrence && <span title={`Repeats ${t.recurrence.toLowerCase()}`}>↻ {t.recurrence.toLowerCase()}</span>}
-                    </div>
-                    {(mayMove(t) || mayHand(t)) && (
-                      <div className="flex gap-1.5">
-                        {mayMove(t) && (
-                          <select aria-label={`Status of ${t.title}`} value={t.status} onChange={(e) => move(t.id, e.target.value)} className="input !py-1 !text-xs min-w-0 flex-1">
-                            {TASK_STATUSES.map((x) => <option key={x} value={x}>{STATUS_LABEL[x]}</option>)}
-                          </select>
-                        )}
-                        {mayHand(t) && (
-                          <select aria-label={`Hand ${t.title} to`} value="" onChange={(e) => e.target.value && hand(t.id, e.target.value)} className="input !py-1 !text-xs min-w-0 flex-1">
-                            <option value="">Hand to…</option>
-                            {team.filter((m) => m.id !== t.assigneeId).map((m) => <option key={m.id} value={m.id}>{m.name}{m.role ? ` · ${m.role}` : ""}</option>)}
-                          </select>
-                        )}
-                      </div>
-                    )}
+                    {labelChips(t)}
+                    {meta(t)}
+                    {actions(t)}
                   </article>
                 ))}
               </div>
-              {quickAddProjectId && groupBy === "status" && (drop === "TODO" || drop === "IN_PROGRESS") && (
-                adding === drop ? (
-                  <form className="mt-2 space-y-1.5" onSubmit={(e) => { e.preventDefault(); quickAdd(drop); }}>
-                    <label htmlFor={`qa-${drop}`} className="sr-only">New task in {title}</label>
-                    <input id={`qa-${drop}`} autoFocus value={draft} maxLength={200} onChange={(e) => setDraft(e.target.value)}
-                      onKeyDown={(e) => { if (e.key === "Escape") { setAdding(null); setDraft(""); } }}
-                      placeholder="Task title, then Enter" className="input !py-1.5 !text-sm" />
-                    <div className="flex gap-1.5">
-                      <button type="submit" className="btn !px-3 !py-1 !text-xs">Add task</button>
-                      <button type="button" onClick={() => { setAdding(null); setDraft(""); }} className="btn-ghost !px-3 !py-1 !text-xs">Close</button>
-                    </div>
-                  </form>
-                ) : (
-                  <button type="button" onClick={() => { setAdding(drop); setDraft(""); }} className="mt-2 w-full rounded-lg px-2 py-1.5 text-left text-sm text-muted hover:bg-hover hover:text-text">+ Add task</button>
-                )
-              )}
+              {groupBy === "status" && drop && quickAddForm(drop, title)}
             </section>
           );
         })}

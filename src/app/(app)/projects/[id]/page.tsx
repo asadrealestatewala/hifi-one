@@ -22,6 +22,9 @@ import { currentTimer } from "@/lib/task-timer";
 import ProjectTabs, { type ProjectTab } from "./ProjectTabs";
 import { resolveTab } from "./tabs";
 import TaskBoard from "./TaskBoard";
+import TaskViews from "./TaskViews";
+import { TASK_VIEW_COOKIE, readTaskView } from "./task-view";
+import { cookies } from "next/headers";
 import TaskDetail from "./TaskDetail";
 import TaskChecklist from "./TaskChecklist";
 import { listChecklist, listSavedChecklists } from "@/lib/task-checklists";
@@ -74,6 +77,7 @@ export default async function ProjectPage({
   const canMeet = can("meetings.use");
   const canRemove = can("records.delete");
   const closed = project.status === "COMPLETED" || project.status === "CANCELLED";
+  const taskView = readTaskView((await cookies()).get(TASK_VIEW_COOKIE)?.value);
   const base = `/projects/${project.id}`;
   const now = new Date();
   const todayIso = now.toISOString().slice(0, 10);
@@ -304,29 +308,36 @@ export default async function ProjectPage({
     </div>
   );
 
+  const boardProps = {
+    reviewLimit: cal.reviewResponseMinutes,
+    canMove: canMove && !closed,
+    userId: user.id,
+    isManager: canManage || project.managerId === user.id,
+    quickAddProjectId: canManage && !closed ? project.id : null,
+    team: project.members.map((m) => ({ id: m.userId, name: nameOf.get(m.userId) ?? "Unknown", role: m.role })),
+    tasks: top.map((t) => ({
+            id: t.id, title: t.title, status: t.status, priority: t.priority,
+            assignee: t.assigneeId ? nameOf.get(t.assigneeId) ?? "Unknown" : null, assigneeId: t.assigneeId,
+            due: t.dueDate ? t.dueDate.toISOString().slice(0, 10) : null,
+            overdue: isOverdue(t), deadline: deadlineView(t, cal, now),
+            openIssues: issuesOn.get(t.id) ?? 0, waitingSince: t.status === "REVIEW" ? waitingSince.get(t.id) ?? null : null, revisions: t.revisionCount,
+            subDone: project.tasks.filter((x) => x.parentId === t.id && x.status === "DONE").length, subTotal: project.tasks.filter((x) => x.parentId === t.id).length,
+            checkDone: checkDone.get(t.id) ?? 0, checkTotal: checkTotal.get(t.id) ?? 0,
+            waitingFor: openBlockers(t.blockedBy, byId).map((x) => x.title), recurrence: t.recurrence, href: taskHref(t.id), labelIds: t.labelIds,
+          })),
+    labels: labels,
+  };
+  const boardKey = project.tasks.map((t) => `${t.id}:${t.status}:${t.blockedBy.join("")}:${t.labelIds.join("")}:${checkDone.get(t.id) ?? 0}/${checkTotal.get(t.id) ?? 0}`).join(",") + labels.map((l) => l.name + l.color).join("");
   const tasks = (
     <div key="tasks" className="space-y-6">
-      <TaskBoard reviewLimit={cal.reviewResponseMinutes}
-        key={project.tasks.map((t) => `${t.id}:${t.status}:${t.blockedBy.join("")}:${t.labelIds.join("")}:${checkDone.get(t.id) ?? 0}/${checkTotal.get(t.id) ?? 0}`).join(",") + labels.map((l) => l.name + l.color).join("")}
-        canMove={canMove && !closed}
-        userId={user.id}
-        isManager={canManage || project.managerId === user.id}
-        quickAddProjectId={canManage && !closed ? project.id : null}
-        team={project.members.map((m) => ({ id: m.userId, name: nameOf.get(m.userId) ?? "Unknown", role: m.role }))}
-        tasks={top.map((t) => ({
-          id: t.id, title: t.title, status: t.status, priority: t.priority,
-          assignee: t.assigneeId ? nameOf.get(t.assigneeId) ?? "Unknown" : null, assigneeId: t.assigneeId,
-          due: t.dueDate ? t.dueDate.toISOString().slice(0, 10) : null,
-          overdue: isOverdue(t), deadline: deadlineView(t, cal, now),
-          openIssues: issuesOn.get(t.id) ?? 0, waitingSince: t.status === "REVIEW" ? waitingSince.get(t.id) ?? null : null, revisions: t.revisionCount,
-          subDone: project.tasks.filter((x) => x.parentId === t.id && x.status === "DONE").length, subTotal: project.tasks.filter((x) => x.parentId === t.id).length,
-          checkDone: checkDone.get(t.id) ?? 0, checkTotal: checkTotal.get(t.id) ?? 0,
-          waitingFor: openBlockers(t.blockedBy, byId).map((x) => x.title), recurrence: t.recurrence, href: taskHref(t.id), labelIds: t.labelIds,
-        }))}
-        labels={labels}
+      <TaskViews initial={taskView}
+        board={<TaskBoard key={boardKey} {...boardProps} />}
+        list={<TaskBoard key={`list-${boardKey}`} mode="list" {...boardProps} />}
+        timeline={
+          <ProjectTimeline projectId={project.id} canEdit={(canManage || project.managerId === user.id) && !closed} today={todayIso} projectStart={project.startDate} deadline={project.deadline} milestones={milestones}
+            tasks={top.map((t) => ({ id: t.id, title: t.title, status: t.status, createdAt: t.createdAt, startDate: t.startDate, dueDate: t.dueDate, completedAt: t.completedAt, assignee: t.assigneeId ? nameOf.get(t.assigneeId) ?? null : null, blockedBy: t.blockedBy }))} />
+        }
       />
-      <ProjectTimeline projectId={project.id} canEdit={(canManage || project.managerId === user.id) && !closed} today={todayIso} projectStart={project.startDate} deadline={project.deadline} milestones={milestones}
-        tasks={top.map((t) => ({ id: t.id, title: t.title, status: t.status, createdAt: t.createdAt, startDate: t.startDate, dueDate: t.dueDate, completedAt: t.completedAt, assignee: t.assigneeId ? nameOf.get(t.assigneeId) ?? null : null, blockedBy: t.blockedBy }))} />
       <ProjectDepth user={user} projectId={project.id} closed={closed} part="milestones" />
     </div>
   );
