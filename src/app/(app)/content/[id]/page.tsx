@@ -16,9 +16,24 @@ import { STATUS_STYLE } from "../status-style";
 import FilesPanel from "@/components/FilesPanel";
 import { ConfirmButton, Notice } from "@/components/ui";
 import DesignPanel from "./DesignPanel";
+import CopyButton from "./CopyButton";
 import { autoPlatforms, cancelAutoPosting, retryPublication, scheduleAutoPosting, SocialError } from "@/lib/social-meta";
 
 export const dynamic = "force-dynamic";
+
+// "2026-12-18" + "11:00" -> "Fri 18 Dec 2026, 11:00 AM" (the planned slot as people say it)
+const whenText = (date: string | null, time: string | null) => {
+  if (!date) return "No date set yet";
+  const d = new Date(`${date}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  if (!time) return d;
+  const [h, m] = time.split(":").map(Number);
+  return `${d}, ${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
+};
+const FOLD = "group rounded-xl border border-border bg-surface";
+const FOLD_SUMMARY = "flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 hover:bg-hover/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary";
+function FoldTitle({ title, hint }: { title: string; hint: string }) {
+  return <><span className="min-w-0"><span className="font-semibold">{title}</span><span className="block truncate text-xs text-muted">{hint}</span></span><span aria-hidden className="text-muted transition group-open:rotate-180">⌄</span></>;
+}
 
 const LABEL = (s: string) => s.replace("_", " ").toLowerCase().replace(/^\w/, (c) => c.toUpperCase());
 const back = (id: string, m: string): never => redirect(`/content/${id}?error=${encodeURIComponent(m)}`);
@@ -174,10 +189,11 @@ export default async function ContentPage({ params, searchParams }: { params: Pr
   const { error, fileError, fileOk, created, redone, auto, design, designError, photo, style } = await searchParams;
   const item = await db.contentItem.findFirst({ where: { id, organizationId: user.organizationId }, include: { events: { orderBy: { createdAt: "desc" } }, versions: { orderBy: { version: "desc" } }, publications: { include: { account: { select: { name: true, username: true } } }, orderBy: { platform: "asc" } } } });
   if (!item || !(await canSeeContentItem(db, user, item))) notFound();
-  const [client, people, clientUsers] = await Promise.all([
+  const [client, people, clientUsers, fileCount] = await Promise.all([
     item.clientId ? db.client.findUnique({ where: { id: item.clientId } }) : Promise.resolve(null),
     db.user.findMany({ where: { organizationId: user.organizationId }, select: { id: true, name: true } }),
     item.clientId ? db.user.findMany({ where: { clientId: item.clientId }, select: { id: true, name: true } }) : Promise.resolve([]),
+    db.storedFile.count({ where: { organizationId: user.organizationId, ownerType: "CONTENT", ownerId: item.id, deletedAt: null } }),
   ]);
   const who = (e: { actorId: string; actorType: string }) => [...people, ...clientUsers].find((p) => p.id === e.actorId)?.name ?? "Unknown";
   const canManage = user.permissions.has("content.manage");
@@ -210,8 +226,89 @@ export default async function ContentPage({ params, searchParams }: { params: Pr
       {redone && REDONE[redone] && <Notice kind="ok">{REDONE[redone]}</Notice>}
       {issues.length > 0 && <Notice kind="error">Fix before sending it on: {issues.map((i) => i.message).join(" ")}</Notice>}
 
-      {canManage && isEditable(item.status) ? (
-        <form action={save} className="card grid gap-3">
+      {/* What was provided and what to do with it, before any editing tools */}
+      <section className="card space-y-5" aria-label={fileCount > 0 ? "Ready to post" : "Creative not attached yet"}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg font-semibold">{fileCount > 0 ? "Ready to post" : "Creative not attached yet"}</h2>
+          <span className="text-xs text-muted">{fileCount} file{fileCount === 1 ? "" : "s"} attached</span>
+        </div>
+        {fileCount === 0 && <p className="text-sm text-muted">Add the image, carousel slides or video below{editable ? ", or make one under \u201cMake or change the design\u201d" : ""}. Then write or check the caption and send the post for review.</p>}
+        <FilesPanel user={user} ownerType="CONTENT" ownerId={item.id} returnTo={`/content/${item.id}`} title="Creative" layout="gallery" zipName={item.title} bare flash={{ fileError, fileOk }} />
+
+        <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_16rem]">
+          <div className="space-y-3">
+            <div className="rounded-xl border border-border p-3">
+              <div className="mb-2 flex items-center justify-between gap-2"><h3 className="text-sm font-semibold">Caption</h3><CopyButton text={item.copy} label="Copy caption" targetId="cap-main" /></div>
+              {item.copy ? <p id="cap-main" className="whitespace-pre-line text-sm">{item.copy}</p> : <p className="text-sm text-muted">No caption yet.</p>}
+            </div>
+            {Object.entries(pc).map(([p, t]) => (
+              <div key={p} className="rounded-xl border border-border p-3">
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <h3 className="flex items-center gap-1.5 text-sm font-semibold"><PlatformDot code={PLATFORM_META[p]?.code ?? "?"} color={PLATFORM_META[p]?.color ?? "#6b7280"} size={16} />{PLATFORM_META[p]?.label ?? p} caption</h3>
+                  <CopyButton text={t} label="Copy" targetId={`cap-${p}`} />
+                </div>
+                <p id={`cap-${p}`} className="whitespace-pre-line text-sm">{t}</p>
+              </div>
+            ))}
+            {item.hashtags && (
+              <div className="rounded-xl border border-border p-3">
+                <div className="mb-1 flex items-center justify-between gap-2"><h3 className="text-sm font-semibold">Hashtags</h3><CopyButton text={item.hashtags} label="Copy hashtags" targetId="cap-tags" /></div>
+                <p id="cap-tags" className="text-sm text-muted">{item.hashtags}</p>
+              </div>
+            )}
+            {item.firstComment && (
+              <div className="rounded-xl border border-border p-3">
+                <div className="mb-1 flex items-center justify-between gap-2"><h3 className="text-sm font-semibold">First comment</h3><CopyButton text={item.firstComment} label="Copy" targetId="cap-first" /></div>
+                <p id="cap-first" className="whitespace-pre-line text-sm">{item.firstComment}</p>
+              </div>
+            )}
+          </div>
+
+          <div className="space-y-3 text-sm">
+            <div className="rounded-xl border border-border p-3">
+              <h3 className="mb-2 text-sm font-semibold">When and where</h3>
+              <p className="font-medium">{whenText(item.plannedDate, item.plannedTime)}</p>
+              <p className="text-muted">{POST_TYPE_LABEL[item.postType] ?? item.postType} for {client?.name ?? "our own account"}</p>
+              <ul className="mt-2 space-y-1">{plats.map((p) => <li key={p} className="flex items-center gap-2"><PlatformDot code={PLATFORM_META[p]?.code ?? "?"} color={PLATFORM_META[p]?.color ?? "#6b7280"} size={18} />{PLATFORM_META[p]?.label ?? p}</li>)}</ul>
+            </div>
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-primary/30 bg-primary/5 p-3 text-sm">
+          <h3 className="mb-2 font-semibold">What to do</h3>
+          {item.brief && <p className="mb-2 whitespace-pre-line">{item.brief}</p>}
+          {item.sampleUrl && <p className="mb-2"><a className="underline" href={item.sampleUrl} target="_blank" rel="noopener noreferrer">Open the sample</a></p>}
+          <ol className="list-decimal space-y-1 pl-5">
+            <li>{fileCount > 0 ? "Download the creative (one file, or all of them as a .zip)." : "Attach the creative above."}</li>
+            <li>Copy the caption{item.hashtags ? " and hashtags" : ""}.</li>
+            <li>Schedule or post it on {plats.map((p) => PLATFORM_META[p]?.label ?? p).join(" and ")} for {whenText(item.plannedDate, item.plannedTime)}.</li>
+            <li>Come back here and move the item on below{canPublish && next.includes("PUBLISHED") ? " (press \u201cConfirm it was published\u201d once it is live)" : ""}.</li>
+          </ol>
+          {item.taskId && <p className="mt-2 text-xs text-muted">A project task was created for the assignee.</p>}
+        </div>
+      </section>
+
+      {next.length > 0 && (
+        <section className="card space-y-2">
+          <h2 className="font-semibold">Move this item</h2>
+          <div className="flex flex-wrap gap-2">
+            {next.map((to) => (
+              <form key={to} action={move} className="flex gap-1 items-end">
+                <input type="hidden" name="id" value={item.id} /><input type="hidden" name="to" value={to} />
+                {needsComment(item.status, to) && <input name="comment" required placeholder="Reason" aria-label={`Reason for ${LABEL(to)}`} className="input !w-44" />}
+                <button className={to === "PUBLISHED" ? "btn" : "btn-ghost"}>{to === "PUBLISHED" ? "Confirm it was published" : `To ${LABEL(to)}`}</button>
+              </form>
+            ))}
+          </div>
+          <p className="text-xs text-muted">Internal review must be completed by someone other than the author. Only the client can approve or request changes while it is in client review.</p>
+        </section>
+      )}
+
+      {editable && (
+        <details className={FOLD} open={fileCount === 0 || issues.length > 0}>
+          <summary className={FOLD_SUMMARY}><FoldTitle title="Edit post details" hint="Title, caption, hashtags, platforms, post type, date and time" /></summary>
+          <div className="border-t border-border p-1">
+        <form action={save} className="grid gap-3 p-3">
           <input type="hidden" name="id" value={item.id} />
           <div><label className="label" htmlFor="title">Title</label><input id="title" name="title" defaultValue={item.title} className="input" /></div>
           <div><label className="label" htmlFor="brief-ro">Brief for the maker</label><p id="brief-ro" className="whitespace-pre-line text-sm text-muted">{item.brief || "No brief."}</p></div>
@@ -224,16 +321,13 @@ export default async function ContentPage({ params, searchParams }: { params: Pr
           <div className="max-w-56"><label className="label" htmlFor="plannedDate">Planned date</label><input id="plannedDate" name="plannedDate" type="date" defaultValue={item.plannedDate ?? ""} className="input" /></div>
           <div><button className="btn-ghost">Save</button></div>
         </form>
-      ) : (
-        <>
-        {(item.brief || item.sampleUrl || item.taskId) && <section className="card text-sm space-y-1"><h2 className="font-semibold">Brief</h2>{item.brief && <p className="whitespace-pre-line">{item.brief}</p>}{item.sampleUrl && <p><a className="underline" href={item.sampleUrl} target="_blank" rel="noopener noreferrer">Sample</a></p>}{item.taskId && <p className="text-xs text-muted">A project task was created for the assignee.</p>}</section>}
-        <section className="card text-sm space-y-1"><p className="whitespace-pre-line">{item.copy}</p>{item.hashtags && <p className="text-muted">{item.hashtags}</p>}
-          {Object.entries(pc).map(([p, t]) => <div key={p} className="border-t border-border pt-2"><p className="flex items-center gap-1.5 text-xs font-medium"><PlatformDot code={PLATFORM_META[p]?.code ?? "?"} color={PLATFORM_META[p]?.color ?? "#6b7280"} size={16} />{PLATFORM_META[p]?.label ?? p} caption</p><p className="whitespace-pre-line">{t}</p></div>)}
-          {item.firstComment && <p className="border-t border-border pt-2"><span className="text-xs font-medium">First comment: </span>{item.firstComment}</p>}
-        </section>
-        </>
+          </div>
+        </details>
       )}
-
+      {editable && (
+        <details className={FOLD} open={fileCount === 0 || Boolean(design || designError || photo || style || redone)}>
+          <summary className={FOLD_SUMMARY}><FoldTitle title="Make or change the design / caption with AI" hint="Redo with AI, saved hashtags, Design" /></summary>
+          <div className="space-y-4 border-t border-border p-3">
       {editable && (claudeOn || imagesOn) && (
         <form className="card space-y-3" aria-label="Redo with AI">
           <input type="hidden" name="id" value={item.id} />
@@ -258,7 +352,9 @@ export default async function ContentPage({ params, searchParams }: { params: Pr
         </form>
       )}
       {editable && <DesignPanel user={user} item={item} claudeOn={claudeOn} imagesOn={imagesOn} flash={{ design, designError, photo, style }} />}
-      <FilesPanel user={user} ownerType="CONTENT" ownerId={item.id} returnTo={`/content/${item.id}`} title="Creative files (images, video, documents)" flash={{ fileError, fileOk }} />
+          </div>
+        </details>
+      )}
 
       {auto === "scheduled" && <Notice kind="ok">Scheduled. It goes out by itself at the planned time. You and the team are told when it is live or if anything fails.</Notice>}
       {auto === "now" && <Notice kind="ok">Posting now. Refresh in a minute to see the link (videos on Instagram can take a few minutes).</Notice>}
@@ -307,22 +403,6 @@ export default async function ContentPage({ params, searchParams }: { params: Pr
             <form action={cancelAuto}><input type="hidden" name="id" value={item.id} />
               <ConfirmButton title="Stop automatic posting?" message="Posts that have not gone out yet are stopped. If nothing went out, the post goes back to Approved." confirmLabel="Stop posting">Stop automatic posting</ConfirmButton></form>
           )}
-        </section>
-      )}
-
-      {next.length > 0 && (
-        <section className="card space-y-2">
-          <h2 className="font-semibold">Move this item</h2>
-          <div className="flex flex-wrap gap-2">
-            {next.map((to) => (
-              <form key={to} action={move} className="flex gap-1 items-end">
-                <input type="hidden" name="id" value={item.id} /><input type="hidden" name="to" value={to} />
-                {needsComment(item.status, to) && <input name="comment" required placeholder="Reason" aria-label={`Reason for ${LABEL(to)}`} className="input !w-44" />}
-                <button className={to === "PUBLISHED" ? "btn" : "btn-ghost"}>{to === "PUBLISHED" ? "Confirm it was published" : `To ${LABEL(to)}`}</button>
-              </form>
-            ))}
-          </div>
-          <p className="text-xs text-muted">Internal review must be completed by someone other than the author. Only the client can approve or request changes while it is in client review.</p>
         </section>
       )}
 
