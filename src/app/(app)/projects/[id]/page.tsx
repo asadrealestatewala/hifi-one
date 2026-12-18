@@ -494,7 +494,7 @@ export default async function ProjectPage({
         </Drawer>
       )}
       {open && (
-        <Drawer title={open.title} closeTo={`${base}?tab=tasks`}>
+        <Drawer title={open.title} closeTo={`${base}?tab=tasks`} wide>
           <TaskDetail
             key={`${open.id}:${open.status}:${project.tasks.length}:${comments.length}`}
             task={{ id: open.id, title: open.title, status: open.status, description: open.description ?? "", priority: open.priority, assigneeId: open.assigneeId ?? "", due: open.dueDate ? open.dueDate.toISOString().slice(0, 10) : "", start: open.startDate ? open.startDate.toISOString().slice(0, 10) : "", estimate: open.estimatedHours ? String(open.estimatedHours) : "", clientVisible: open.clientVisible, recurrence: open.recurrence ?? "", blockedBy: open.blockedBy, labelIds: open.labelIds, parentTitle: open.parentId ? byId.get(open.parentId)?.title ?? "another task" : null,
@@ -520,9 +520,8 @@ export default async function ProjectPage({
               canReport={canMove && !closed && (canManage || project.managerId === user.id || open.assigneeId === user.id || project.members.some((m) => m.userId === user.id))}
               canResolve={canMove && !closed && (canManage || project.managerId === user.id)}
               issues={taskIssues.map((i) => ({ id: i.id, body: i.body, by: nameOf.get(i.reportedById) ?? "Former staff", at: at(i.createdAt), open: i.status === "OPEN", resolvedBy: i.resolvedById ? nameOf.get(i.resolvedById) ?? "Former staff" : null, resolvedAt: i.resolvedAt ? at(i.resolvedAt) : null, resolution: i.resolution }))} />}
-          >
-            <FilesPanel user={user} ownerType="TASK" ownerId={open.id} returnTo={`${base}?task=${open.id}`} title="Files" flash={{ fileError, fileOk }} />
-          </TaskDetail>
+            files={<FilesPanel user={user} ownerType="TASK" ownerId={open.id} returnTo={`${base}?task=${open.id}`} title="Files provided" layout="gallery" zipName={open.title} bare flash={{ fileError, fileOk }} />}
+          />
         </Drawer>
       )}
     </div>

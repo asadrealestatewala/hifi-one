@@ -9,6 +9,7 @@ import Avatar from "@/components/ui/Avatar";
 import { Notice } from "@/components/ui";
 import TaskCountdown from "@/components/ui/TaskCountdown";
 import type { DeadlineView } from "@/lib/task-deadline";
+import { toBlocks, type Inline } from "@/lib/rich-text";
 import { addSubtaskAction, addTaskCommentAction, moveTask, saveTaskDetailAction } from "../actions";
 
 type Sub = { id: string; title: string; status: string };
@@ -33,13 +34,22 @@ const REPEAT: Record<string, string> = { DAILY: "Repeats daily", WEEKLY: "Repeat
 const FORM = "task-detail-form";
 const nice = (d: string) => (d ? new Date(`${d}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : "");
 
-// The panel for one task, in the order people use it: a summary line (status, assignee, due date, priority, timer), the description,
-// "More options" for settings that are rarely changed (shown as a one-line summary while closed), then checklist, subtasks,
-// comments and files. Every field saves as soon as it changes (text fields when you leave them) through the same checked action
-// as before, and the panel says "Saving…" then "Saved". Files arrive as children from the server.
-export default function TaskDetail({ task, subtasks, candidates, members, labels, canManageLabels, comments, canManage, canMoveSubtasks, canComment, checklist, timer, review, issues, children }: {
+// The step a person takes next, by status, in the same words as the buttons they will press.
+const NEXT_STEP: Record<string, string> = {
+  TODO: "Start the timer, follow the steps above, then send it for review.",
+  IN_PROGRESS: "When everything above is done, press Send for review.",
+  REVIEW: "Waiting for the project manager's review.",
+  DONE: "Done. Nothing left to do.",
+};
+
+// The panel for one task, in the order people use it: a summary line (status, assignee, due date, priority, timer), then
+// "What to do" (the instructions, readable in full, with the next step), the files provided, review and issues, checklist,
+// subtasks, comments, and last "More options" for settings that are rarely changed. Every field saves as soon as it changes
+// (text fields when you leave them) through the same checked action as before, and the panel says "Saving…" then "Saved".
+// Files arrive from the server through `files` (shown under the instructions) and anything else through `children`.
+export default function TaskDetail({ task, subtasks, candidates, members, labels, canManageLabels, comments, canManage, canMoveSubtasks, canComment, checklist, timer, review, issues, files, children }: {
   task: TaskDetailData; subtasks: Sub[]; candidates: { id: string; title: string }[]; members: { id: string; name: string }[]; labels: Label[]; canManageLabels: boolean; comments: Comment[];
-  canManage: boolean; canMoveSubtasks: boolean; canComment: boolean; checklist?: ReactNode; timer?: ReactNode; review?: ReactNode; issues?: ReactNode; children: ReactNode;
+  canManage: boolean; canMoveSubtasks: boolean; canComment: boolean; checklist?: ReactNode; timer?: ReactNode; review?: ReactNode; issues?: ReactNode; files?: ReactNode; children?: ReactNode;
 }) {
   const router = useRouter();
   const form = useRef<HTMLFormElement>(null);
@@ -50,6 +60,8 @@ export default function TaskDetail({ task, subtasks, candidates, members, labels
   const [note, setNote] = useState("");
   const [share, setShare] = useState(false);
   // Values shown outside plain inputs (dates, waits for, summary) are kept here so they update before the server answers
+  const [desc, setDesc] = useState(task.description);
+  const [editing, setEditing] = useState(false);
   const [v, setV] = useState({ start: task.start, due: task.due, dueTime: task.dueTime, estimate: task.estimate, recurrence: task.recurrence, blockedBy: task.blockedBy, labelIds: task.labelIds, clientVisible: task.clientVisible });
   const run = (fn: () => Promise<{ ok: boolean; error?: string }>, after?: () => void) => start(async () => {
     setError("");
@@ -129,14 +141,49 @@ export default function TaskDetail({ task, subtasks, candidates, members, labels
         {error && <Notice kind="error">{error}</Notice>}
       </section>
 
+      <WhatToDo text={desc} editing={editing} canManage={canManage} nextStep={NEXT_STEP[task.status] ?? ""}
+        onEdit={() => setEditing(true)}
+        onDone={(value) => { setEditing(false); if (value !== desc) { setDesc(value); save(); } }} />
+
+      {files}
       {review}
       {issues}
 
-      <section className="space-y-1.5">
-        <label className="label" htmlFor="td-desc">Description</label>
-        <textarea id="td-desc" form={FORM} name="description" rows={3} maxLength={4000} defaultValue={task.description} readOnly={!canManage}
-          placeholder={canManage ? "What needs doing, links, notes for whoever picks it up" : "No description."}
-          onBlur={(e) => { if (e.target.value !== e.target.defaultValue) { e.target.defaultValue = e.target.value; save(); } }} className="input" />
+      {checklist}
+
+      {!task.parentTitle && (
+        <section className="space-y-2">
+          <h3 className="font-semibold">Subtasks {subtasks.length > 0 && <span className="text-xs font-normal text-muted">{done} of {subtasks.length} done</span>}</h3>
+          {subtasks.length > 0 && <div className="h-1.5 overflow-hidden rounded-full bg-hover"><div className="h-full rounded-full bg-primary transition-all" style={{ width: `${Math.round((done / subtasks.length) * 100)}%` }} /></div>}
+          <ul className="divide-y divide-border">
+            {subtasks.map((s) => (
+              <li key={s.id} className="flex items-center gap-3 py-1.5">
+                <input type="checkbox" aria-label={`${s.title} done`} checked={s.status === "DONE"} disabled={!canMoveSubtasks || pending} onChange={(e) => run(async () => { const r = await moveTask(s.id, e.target.checked ? "DONE" : "TODO"); return r.ok ? { ok: true } : { ok: false, error: r.error }; })} />
+                <span className={s.status === "DONE" ? "text-muted line-through" : ""}>{s.title}</span>
+              </li>
+            ))}
+          </ul>
+          {canManage && (
+            <form onSubmit={(e) => { e.preventDefault(); const t = sub; run(() => addSubtaskAction(task.id, t), () => setSub("")); }} className="flex gap-2">
+              <input value={sub} onChange={(e) => setSub(e.target.value)} placeholder="Add a subtask" aria-label="New subtask" maxLength={200} className="input" />
+              <button className="btn-ghost" disabled={pending || sub.trim().length < 2}>Add</button>
+            </form>
+          )}
+        </section>
+      )}
+
+      <section className="space-y-2">
+        <h3 className="font-semibold">Comments {comments.length > 0 && <span className="text-xs font-normal text-muted">{comments.length}</span>}</h3>
+        {comments.length === 0 ? <p className="text-muted">No comments yet.</p> : (
+          <ul className="space-y-3">{comments.map((c) => <li key={c.id} className="flex gap-3"><Avatar name={c.author} userId={c.authorId} size={28} /><div className="min-w-0"><p className="text-xs text-muted"><span className="font-medium text-foreground">{c.author}</span>{c.fromClient && <span className="ml-1 rounded-full bg-primary/10 px-1.5 text-[10px] font-medium text-primary">client</span>}{c.shared && !c.fromClient && <span className="ml-1 rounded-full bg-success/10 px-1.5 text-[10px] font-medium text-success">shared with client</span>} · {c.at}</p><p className="whitespace-pre-wrap">{c.body}</p></div></li>)}</ul>
+        )}
+        {canComment && (
+          <form onSubmit={(e) => { e.preventDefault(); const t = note; run(() => addTaskCommentAction(task.id, t, share), () => { setNote(""); setShare(false); }); }} className="space-y-2">
+            <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} maxLength={4000} placeholder="Write a comment. Type @ and a name to notify a team member (internal, clients never see it)" aria-label="New comment" className="input" />
+            {v.clientVisible && <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} /> Share this comment with the client</label>}
+            <div className="flex items-center justify-between gap-2"><p className="text-xs text-muted">Team: {members.map((m) => `@${m.name}`).join(", ") || "no members yet"}</p><button className="btn-ghost" disabled={pending || !note.trim()}>Comment</button></div>
+          </form>
+        )}
       </section>
 
       {/* Rarely changed settings, closed by default with what is set written out */}
@@ -183,43 +230,6 @@ export default function TaskDetail({ task, subtasks, candidates, members, labels
           </div>
         </div>
       </details>
-
-      {checklist}
-
-      {!task.parentTitle && (
-        <section className="space-y-2">
-          <h3 className="font-semibold">Subtasks {subtasks.length > 0 && <span className="text-xs font-normal text-muted">{done} of {subtasks.length} done</span>}</h3>
-          {subtasks.length > 0 && <div className="h-1.5 overflow-hidden rounded-full bg-hover"><div className="h-full rounded-full bg-primary transition-all" style={{ width: `${Math.round((done / subtasks.length) * 100)}%` }} /></div>}
-          <ul className="divide-y divide-border">
-            {subtasks.map((s) => (
-              <li key={s.id} className="flex items-center gap-3 py-1.5">
-                <input type="checkbox" aria-label={`${s.title} done`} checked={s.status === "DONE"} disabled={!canMoveSubtasks || pending} onChange={(e) => run(async () => { const r = await moveTask(s.id, e.target.checked ? "DONE" : "TODO"); return r.ok ? { ok: true } : { ok: false, error: r.error }; })} />
-                <span className={s.status === "DONE" ? "text-muted line-through" : ""}>{s.title}</span>
-              </li>
-            ))}
-          </ul>
-          {canManage && (
-            <form onSubmit={(e) => { e.preventDefault(); const t = sub; run(() => addSubtaskAction(task.id, t), () => setSub("")); }} className="flex gap-2">
-              <input value={sub} onChange={(e) => setSub(e.target.value)} placeholder="Add a subtask" aria-label="New subtask" maxLength={200} className="input" />
-              <button className="btn-ghost" disabled={pending || sub.trim().length < 2}>Add</button>
-            </form>
-          )}
-        </section>
-      )}
-
-      <section className="space-y-2">
-        <h3 className="font-semibold">Comments {comments.length > 0 && <span className="text-xs font-normal text-muted">{comments.length}</span>}</h3>
-        {comments.length === 0 ? <p className="text-muted">No comments yet.</p> : (
-          <ul className="space-y-3">{comments.map((c) => <li key={c.id} className="flex gap-3"><Avatar name={c.author} userId={c.authorId} size={28} /><div className="min-w-0"><p className="text-xs text-muted"><span className="font-medium text-foreground">{c.author}</span>{c.fromClient && <span className="ml-1 rounded-full bg-primary/10 px-1.5 text-[10px] font-medium text-primary">client</span>}{c.shared && !c.fromClient && <span className="ml-1 rounded-full bg-success/10 px-1.5 text-[10px] font-medium text-success">shared with client</span>} · {c.at}</p><p className="whitespace-pre-wrap">{c.body}</p></div></li>)}</ul>
-        )}
-        {canComment && (
-          <form onSubmit={(e) => { e.preventDefault(); const t = note; run(() => addTaskCommentAction(task.id, t, share), () => { setNote(""); setShare(false); }); }} className="space-y-2">
-            <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} maxLength={4000} placeholder="Write a comment. Type @ and a name to notify a team member (internal, clients never see it)" aria-label="New comment" className="input" />
-            {v.clientVisible && <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} /> Share this comment with the client</label>}
-            <div className="flex items-center justify-between gap-2"><p className="text-xs text-muted">Team: {members.map((m) => `@${m.name}`).join(", ") || "no members yet"}</p><button className="btn-ghost" disabled={pending || !note.trim()}>Comment</button></div>
-          </form>
-        )}
-      </section>
 
       {children}
     </div>
@@ -277,4 +287,44 @@ function WaitsFor({ value, titles, candidates, disabled, onChange }: { value: st
       ))}
     </div>
   );
+}
+
+// The instructions, readable in full: paragraphs, numbered steps, bullets and clickable links. Managers can edit them in place.
+// When not editing, a hidden field carries the text so saving any other field never clears it.
+function WhatToDo({ text, editing, canManage, nextStep, onEdit, onDone }: { text: string; editing: boolean; canManage: boolean; nextStep: string; onEdit: () => void; onDone: (value: string) => void }) {
+  const area = useRef<HTMLTextAreaElement>(null);
+  const grow = (el: HTMLTextAreaElement | null) => { if (el) { el.style.height = "auto"; el.style.height = `${Math.min(el.scrollHeight + 2, 560)}px`; } };
+  const blocks = useMemo(() => toBlocks(text), [text]);
+  return (
+    <section aria-labelledby="td-what" className="space-y-2 rounded-xl border border-primary/25 bg-primary/[0.03] p-4">
+      <div className="flex items-center justify-between gap-2">
+        <h3 id="td-what" className="font-semibold">What to do</h3>
+        {canManage && !editing && <button type="button" onClick={onEdit} className="text-sm text-primary hover:underline">{text.trim() ? "Edit" : "Add instructions"}</button>}
+        {editing && <button type="button" onClick={() => onDone(area.current?.value ?? text)} className="btn-ghost !py-1">Done</button>}
+      </div>
+      {editing ? (
+        <textarea id="td-desc" ref={(el) => { area.current = el; grow(el); }} autoFocus form={FORM} name="description" rows={8} maxLength={4000} defaultValue={text} aria-label="Instructions"
+          placeholder="What needs doing, step by step. Start lines with 1. 2. 3. for numbered steps or - for bullets. Links become clickable."
+          onInput={(e) => grow(e.currentTarget)} onBlur={(e) => onDone(e.target.value)} className="input leading-relaxed" />
+      ) : (
+        <>
+          <input type="hidden" form={FORM} name="description" value={text} />
+          {blocks.length === 0 ? <p className="text-muted">No instructions yet.</p> : (
+            <div className="space-y-2.5 leading-relaxed">
+              {blocks.map((b, i) => b.kind === "para" ? <p key={i}>{b.lines.map((l, j) => <span key={j}>{j > 0 && <br />}<Inlines parts={l} /></span>)}</p>
+                : b.kind === "steps" ? <ol key={i} start={b.start} className="list-decimal space-y-1 pl-5 marker:font-semibold marker:text-primary">{b.items.map((l, j) => <li key={j} className="pl-1"><Inlines parts={l} /></li>)}</ol>
+                : <ul key={i} className="list-disc space-y-1 pl-5 marker:text-muted">{b.items.map((l, j) => <li key={j} className="pl-1"><Inlines parts={l} /></li>)}</ul>)}
+            </div>
+          )}
+        </>
+      )}
+      {nextStep && <p className="flex items-start gap-2 border-t border-border pt-2 text-xs text-muted"><span className="font-semibold uppercase tracking-wide text-primary">Next step</span><span>{nextStep}</span></p>}
+    </section>
+  );
+}
+
+function Inlines({ parts }: { parts: Inline[] }) {
+  return <>{parts.map((p, k) => p.kind === "link"
+    ? <a key={k} href={p.href} target="_blank" rel="noopener noreferrer" className="break-all text-primary underline">{p.text}</a>
+    : <span key={k}>{p.text}</span>)}</>;
 }
