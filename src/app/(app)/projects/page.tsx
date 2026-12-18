@@ -170,19 +170,25 @@ export default async function Projects({ searchParams }: { searchParams: Promise
                 <label className="label" htmlFor="managerId">Project manager</label>
                 <select key={chosen?.id ?? "blank"} id="managerId" name="managerId" className="input" defaultValue={chosen?.defaultManagerId && staff.some((u) => u.id === chosen.defaultManagerId) ? chosen.defaultManagerId : user.id}>{staff.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select>
               </div>
-              <div>
-                <label className="label" htmlFor="priority">Priority</label>
-                <select id="priority" name="priority" className="input" defaultValue="MEDIUM">{["LOW", "MEDIUM", "HIGH"].map((c) => <option key={c}>{c}</option>)}</select>
-              </div>
-              <div><label className="label" htmlFor="startDate">Start date</label><input id="startDate" name="startDate" type="date" className="input" /></div>
               <div><label className="label" htmlFor="deadline">Deadline</label><input id="deadline" name="deadline" type="date" className="input" /></div>
-              <div><label className="label" htmlFor="budgetAmount">Approved budget</label><input id="budgetAmount" name="budgetAmount" inputMode="decimal" className="input" /></div>
-              <div>
-                <label className="label" htmlFor="currency">Currency</label>
-                <select id="currency" name="currency" className="input" defaultValue="USD">{["PKR", "USD", "AED", "GBP"].map((c) => <option key={c}>{c}</option>)}</select>
-              </div>
-              <div className="sm:col-span-2"><label className="label" htmlFor="scope">Scope and deliverables</label><textarea id="scope" name="scope" rows={3} className="input" /></div>
             </div>
+            {/* The four fields above are enough to start a project; the rest is optional and folded away */}
+            <details className="rounded-xl border border-border px-3 py-2 [&[open]>summary]:mb-3">
+              <summary className="cursor-pointer text-sm font-medium text-primary">More details: priority, dates, budget, scope</summary>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="label" htmlFor="priority">Priority</label>
+                  <select id="priority" name="priority" className="input" defaultValue="MEDIUM">{["LOW", "MEDIUM", "HIGH"].map((c) => <option key={c}>{c}</option>)}</select>
+                </div>
+                <div><label className="label" htmlFor="startDate">Start date</label><input id="startDate" name="startDate" type="date" className="input" /></div>
+                <div><label className="label" htmlFor="budgetAmount">Approved budget</label><input id="budgetAmount" name="budgetAmount" inputMode="decimal" className="input" /></div>
+                <div>
+                  <label className="label" htmlFor="currency">Currency</label>
+                  <select id="currency" name="currency" className="input" defaultValue="USD">{["PKR", "USD", "AED", "GBP"].map((c) => <option key={c}>{c}</option>)}</select>
+                </div>
+                <div className="sm:col-span-2"><label className="label" htmlFor="scope">Scope and deliverables</label><textarea id="scope" name="scope" rows={3} className="input" /></div>
+              </div>
+            </details>
           </PanelForm>
         </Drawer>
       )}

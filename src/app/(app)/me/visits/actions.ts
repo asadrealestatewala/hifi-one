@@ -54,7 +54,8 @@ export async function cancelSiteVisitAction(formData: FormData): Promise<void> {
 // Manager (direct reports) or HR (everyone) approves or rejects. Used on My Space and on the HR overview.
 export async function decideSiteVisitAction(formData: FormData): Promise<void> {
   const user = await requirePermission("leave.approve");
-  const to = str(formData, "returnTo").startsWith("/hr/") ? "/hr/visits" : "/me/visits";
+  const back = str(formData, "returnTo");
+  const to = back === "/approvals" ? "/approvals" : back.startsWith("/hr/") ? "/hr/visits" : "/me/visits";
   const go = (k: "error" | "msg", m: string): never => redirect(`${to}?${k}=${encodeURIComponent(m)}`);
   const approve = str(formData, "decision") === "approve";
   try {
@@ -67,5 +68,6 @@ export async function decideSiteVisitAction(formData: FormData): Promise<void> {
     throw e;
   }
   revalidatePath(to);
+  revalidatePath("/approvals");
   go("msg", approve ? "Approved." : "Rejected. The employee has been told why.");
 }

@@ -82,7 +82,8 @@ export default async function ProjectPage({
   const now = new Date();
   const todayIso = now.toISOString().slice(0, 10);
 
-  const [projectCampaign, orgUsers, client, milestonesRaw, latest, waitingOnClient, nextMeeting, assetRights] = await Promise.all([
+  // One round of independent reads (labels, time zone and working calendar used to wait for each other in turn)
+  const [projectCampaign, orgUsers, client, milestonesRaw, latest, waitingOnClient, nextMeeting, assetRights, labels, profile, cal] = await Promise.all([
     project.campaignId ? db.campaign.findFirst({ where: { id: project.campaignId, organizationId: org }, select: { id: true, name: true } }) : null,
     db.user.findMany({ where: { organizationId: org, active: true, userType: "EMPLOYEE" }, orderBy: { name: "asc" }, select: { id: true, name: true } }),
     project.clientId ? db.client.findUnique({ where: { id: project.clientId } }) : null,
@@ -91,9 +92,10 @@ export default async function ProjectPage({
     db.deliverable.count({ where: { projectId: project.id, organizationId: org, status: "PENDING" } }),
     canMeet ? db.meeting.findFirst({ where: { organizationId: org, projectId: project.id, status: { in: ["SCHEDULED", "LIVE"] }, OR: [{ scheduledAt: null }, { scheduledAt: { gte: now } }] }, orderBy: { scheduledAt: "asc" }, select: { id: true, title: true, scheduledAt: true, status: true } }) : null,
     projectAssetRights(db, toFileActor(user), project.id),
+    listLabels(db, user.organizationId),
+    db.companyProfile.findFirst({ where: { organizationId: org, isDefault: true }, select: { timezone: true } }),
+    getCalendar(db, user.organizationId),
   ]);
-  const labels = await listLabels(db, user.organizationId);
-  const profile = await db.companyProfile.findFirst({ where: { organizationId: org, isDefault: true }, select: { timezone: true } });
   const canDecide = canManage || project.managerId === user.id;
   const [fin, fileCount, removalBlockers, healthMap, requests] = await Promise.all([
     canCosts ? projectProfitability(db, org, project.id) : null,
@@ -124,7 +126,6 @@ export default async function ProjectPage({
   const milestones = milestonesRaw.map((m) => ({ name: m.name, dueDate: m.dueDate ? String(m.dueDate).slice(0, 10) : null }));
   const nextMilestone = milestonesRaw.filter((m) => m.status !== "DONE").sort((a, b) => String(a.dueDate ?? "9999").localeCompare(String(b.dueDate ?? "9999")))[0] ?? null;
   const openTasks = top.filter((t) => t.status !== "DONE");
-  const cal = await getCalendar(db, user.organizationId);
   // Issues and reviews: open ones for the board and the overview, every one for the open task's panel
   const [openIssues, openReviews, taskReviews, taskIssues] = await Promise.all([
     db.taskIssue.findMany({ where: { status: "OPEN", task: { projectId: project.id } }, orderBy: { createdAt: "asc" }, select: { id: true, taskId: true, body: true, reportedById: true, createdAt: true } }),
