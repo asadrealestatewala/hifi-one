@@ -613,6 +613,7 @@ model Project {
   archivedById   String?
   templateId     String? // the project template it was started from, if any (for reference only)
   sourceLeadId   String?   @unique // the won lead that created this project automatically (one project per lead)
+  color          String? // one of PROJECT_COLORS (src/lib/project-color.ts); null = a steady colour from the id
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 

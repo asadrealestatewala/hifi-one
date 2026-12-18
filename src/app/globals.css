@@ -8,9 +8,9 @@
   --hover: #f1ebde;
   --border: #ebe4d6;
   --muted: #736d62;
-  --primary: #5648e8;
-  --primary-dark: #4437c9;
-  --accent: #a89cff;
+  --primary: #d4141b; /* Hifi red, the website's primary (2026-12-18, Friendliness Phase 3); white text 5.4:1 */
+  --primary-dark: #a80d12;
+  --accent: #f4a3a6;
   --sidebar: #0f1230;
   --sidebar-fg: #aeb4da;
   --navy: #12163a;
@@ -23,7 +23,9 @@
   --tint-blue: #2563eb; --tint-violet: #7c3aed; --tint-orange: #c2410c; --tint-green: #047857;
   --tint-pink: #be185d; --tint-teal: #0f766e; --tint-amber: #b45309; --tint-slate: #475569;
   /* Semantic roles (status meaning only; module tints never carry meaning). Each passes WCAG AA on cream. */
-  --danger: #b81414; --info: #1d4ed8; --discovery: #6d28d9;
+  --danger: #9f1239; --info: #1d4ed8; --discovery: #6d28d9; /* errors are a deeper crimson than the red primary, always with an icon and words */
+  /* The menu (sidebar) has its own tokens so a person's sidebar colour never changes the login page or portals */
+  --nav: var(--sidebar); --nav-fg: var(--sidebar-fg); --nav-strong: #ffffff;
 }
 
 :root[data-theme="dark"] {
@@ -33,9 +35,9 @@
   --hover: #1c2250;
   --border: #262d5c;
   --muted: #9aa1c9;
-  --primary: #7b70ff;
-  --primary-dark: #6a5ef0;
-  --accent: #b9b0ff;
+  --primary: #ef4449;
+  --primary-dark: #d4141b;
+  --accent: #f8a5a8;
   --sidebar: #080a1d;
   --sidebar-fg: #9ba2cd;
   --navy: #080a1c;
@@ -45,8 +47,11 @@
   --shadow: 0 1px 2px rgb(0 0 0 / 0.35);
   --tint-blue: #60a5fa; --tint-violet: #a78bfa; --tint-orange: #fb923c; --tint-green: #34d399;
   --tint-pink: #f472b6; --tint-teal: #2dd4bf; --tint-amber: #fbbf24; --tint-slate: #94a3b8;
-  --danger: #ff6b6b; --info: #60a5fa; --discovery: #a78bfa;
+  --danger: #fb7185; --info: #60a5fa; --discovery: #a78bfa;
 }
+
+/* Light sidebar (Customize menu → Sidebar colour → Light; the default for people who never picked one). Dark mode keeps a dark menu. */
+:root:not([data-theme="dark"]) [data-nav="light"] { --nav: var(--surface); --nav-fg: #5b5666; --nav-strong: #1c1a2e; border-right: 1px solid var(--border); }
 
 /* Background colours a person can pick in the Appearance menu (src/lib/appearance.ts). Light theme only: dark keeps its palette.
    Each set keeps text and icon tints at WCAG AA, like the default cream. */
@@ -68,6 +73,7 @@
   --color-sidebar: var(--sidebar);
   --color-sidebar-fg: var(--sidebar-fg);
   --color-navy: var(--navy);
+  --color-nav: var(--nav); --color-nav-fg: var(--nav-fg); --color-nav-strong: var(--nav-strong);
   --color-brand: var(--danger); /* utilities like text-brand are alerts and errors, so they use the accessible red; the logo is an image */
   --color-danger: var(--danger); --color-info: var(--info); --color-discovery: var(--discovery);
   --text-small: 0.8125rem; --text-small--line-height: 1.25rem;

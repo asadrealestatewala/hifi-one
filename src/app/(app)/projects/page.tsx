@@ -5,8 +5,11 @@ import { db } from "@/lib/db";
 import { projectScope } from "@/lib/projects";
 import { projectProgress } from "@/lib/project-rules";
 import { createProject } from "./actions";
-import { AppliedFilters, Avatar, Badge, Chips, Empty, NewButton, Notice, PageHeader, Pager, PanelForm, SearchBox, Stat, StatusBadge, ListToolbar } from "@/components/ui";
+import { AppliedFilters, Badge, Chips, Empty, NewButton, Notice, PageHeader, Pager, PanelForm, SearchBox, Stat, StatusBadge, ListToolbar } from "@/components/ui";
 import Drawer from "@/components/ui/Drawer";
+import ProjectBadge from "@/components/ui/ProjectBadge";
+import AvatarStack from "@/components/ui/AvatarStack";
+import ProjectColorField from "@/components/ui/ProjectColorField";
 import Icon from "@/components/shell/Icon";
 import { isOverdue } from "@/lib/project-rules";
 import TasksView from "./TasksView";
@@ -41,7 +44,7 @@ export default async function Projects({ searchParams }: { searchParams: Promise
   const status = STATUSES.includes(sp.status ?? "") || sp.status === "ARCHIVED" || sp.status === "ATTENTION" ? sp.status! : "all";
   const q = sp.q?.trim();
   const [rows, clients, staff, templates] = await Promise.all([
-    db.project.findMany({ where: projectScope(user), orderBy: { createdAt: "desc" }, include: { tasks: { select: { status: true, dueDate: true, parentId: true } } } }),
+    db.project.findMany({ where: projectScope(user), orderBy: { createdAt: "desc" }, include: { tasks: { select: { status: true, dueDate: true, parentId: true } }, members: { select: { userId: true } } } }),
     db.client.findMany({ where: { organizationId: user.organizationId, active: true }, orderBy: { name: "asc" } }),
     canManage && sp.new ? db.user.findMany({ where: { organizationId: user.organizationId, active: true, userType: "EMPLOYEE" }, orderBy: { name: "asc" }, select: { id: true, name: true } }) : Promise.resolve([]),
     canManage && sp.new ? db.projectTemplate.findMany({ where: { organizationId: user.organizationId, archivedAt: null }, orderBy: { name: "asc" }, select: { id: true, name: true, body: true, roleDefaults: true, defaultManagerId: true } }) : Promise.resolve([]),
@@ -50,6 +53,8 @@ export default async function Projects({ searchParams }: { searchParams: Promise
   const chosen = templates.find((t) => t.id === sp.template);
   const chosenBody = chosen ? parseTemplateBody(chosen.body) : null;
   const clientName = new Map(clients.map((c) => [c.id, c.name]));
+  // Names for the team avatar stacks (the people on the projects listed, nobody else)
+  const memberName = new Map((await db.user.findMany({ where: { organizationId: user.organizationId, id: { in: [...new Set(rows.flatMap((p) => p.members.map((m) => m.userId)))] } }, select: { id: true, name: true } })).map((u) => [u.id, u.name]));
   // Archived projects (closed ones put away) only show under their own chip
   const archived = rows.filter((p) => p.archivedAt);
   const all = rows.filter((p) => !p.archivedAt);
@@ -87,17 +92,18 @@ export default async function Projects({ searchParams }: { searchParams: Promise
       {projects.length === 0 ? (status === "ATTENTION" && !q && !camp ? <Empty title="Every open project is on track">Nothing is overdue, near its deadline, over budget or quiet for {STALE_UPDATE_DAYS} days.</Empty> : <Empty title={q || status !== "all" ? "No projects match" : "No projects yet"} action={canManage && !q && status === "all" ? { href: href({ new: "1" }), label: "New project" } : undefined}>{q || status !== "all" ? "Try another search or filter." : canManage ? "Projects hold the tasks, files and deadlines for each piece of Client work." : "Projects you work on will appear here."}</Empty>) : (
         <div className="card overflow-x-auto !p-0">
           <table className="w-full text-sm">
-            <thead className="bg-hover/60 text-left text-xs text-muted"><tr><th className="px-4 py-2.5">Project</th><th className="pr-4">Client</th><th className="pr-4">Status</th><th className="pr-4">Health</th><th className="pr-4">Deadline</th><th className="pr-4">Progress</th></tr></thead>
+            <thead className="bg-hover/60 text-left text-xs text-muted"><tr><th className="px-4 py-2.5">Project</th><th className="pr-4">Client</th><th className="pr-4">Status</th><th className="pr-4">Health</th><th className="pr-4">Team</th><th className="pr-4">Deadline</th><th className="pr-4">Progress</th></tr></thead>
             <tbody>
               {projects.slice((page - 1) * PROJECTS_PAGE, page * PROJECTS_PAGE).map((p) => {
                 const h = health.get(p.id);
                 const pct = projectProgress(p.tasks), late = p.status === "ACTIVE" && p.deadline && p.deadline < new Date();
                 return (
                   <tr key={p.id} className="border-t border-border transition hover:bg-hover/50">
-                    <td className="px-4 py-3"><Link href={`/projects/${p.id}`} className="flex items-center gap-3"><Avatar name={p.name} /><span><span className="block font-medium hover:underline">{p.name}</span><span className="text-xs text-muted">{p.number}</span></span></Link></td>
+                    <td className="px-4 py-3"><Link href={`/projects/${p.id}`} className="flex items-center gap-3"><ProjectBadge project={p} /><span><span className="block font-medium hover:underline">{p.name}</span><span className="text-xs text-muted">{p.number}</span></span></Link></td>
                     <td className="pr-4">{p.clientId ? clientName.get(p.clientId) : <span className="text-muted">Internal</span>}</td>
                     <td className="pr-4"><StatusBadge status={p.status} /></td>
                     <td className="max-w-64 py-2 pr-4">{h ? <><Badge tone={HEALTH_TONE[h.health]}>{HEALTH_LABEL[h.health]}</Badge>{h.health !== "PAUSED" && h.reasons.length > 0 && <span className="mt-0.5 block truncate text-xs text-muted" title={h.reasons.join(" · ")}>{h.reasons.join(" · ")}</span>}</> : <span className="text-muted">—</span>}</td>
+                    <td className="pr-4"><AvatarStack people={p.members.map((m) => ({ id: m.userId, name: memberName.get(m.userId) ?? "Unknown" }))} /></td>
                     <td className={`pr-4 ${late ? "font-medium text-brand" : "text-muted"}`}>{p.deadline ? p.deadline.toLocaleDateString() : ""}{late ? " · late" : ""}</td>
                     <td className="pr-4"><div className="flex w-32 items-center gap-2"><div className="h-1.5 flex-1 overflow-hidden rounded-full bg-hover" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><div className={`h-full rounded-full ${pct === 100 ? "bg-success" : "bg-primary"}`} style={{ width: `${pct}%` }} /></div><span className="w-9 text-right text-xs text-muted">{pct}%</span></div></td>
                   </tr>
@@ -120,7 +126,7 @@ export default async function Projects({ searchParams }: { searchParams: Promise
                 {open.map((p) => (
                   <li key={p.id}>
                     <Link href={`/projects/${p.id}?new=task`} className="flex items-center gap-3 rounded-lg px-2 py-2.5 hover:bg-hover">
-                      <Avatar name={p.name} />
+                      <ProjectBadge project={p} />
                       <span className="min-w-0 flex-1"><span className="block truncate font-medium">{p.name}</span><span className="text-xs text-muted">{p.number} · {p.clientId ? clientName.get(p.clientId) : "Internal"}</span></span>
                       <Icon name="plus" className="h-4 w-4 text-muted" />
                     </Link>
@@ -174,8 +180,9 @@ export default async function Projects({ searchParams }: { searchParams: Promise
             </div>
             {/* The four fields above are enough to start a project; the rest is optional and folded away */}
             <details className="rounded-xl border border-border px-3 py-2 [&[open]>summary]:mb-3">
-              <summary className="cursor-pointer text-sm font-medium text-primary">More details: priority, dates, budget, scope</summary>
+              <summary className="cursor-pointer text-sm font-medium text-primary">More details: colour, priority, dates, budget, scope</summary>
               <div className="grid gap-3 sm:grid-cols-2">
+                <div className="sm:col-span-2"><ProjectColorField value={null} /></div>
                 <div>
                   <label className="label" htmlFor="priority">Priority</label>
                   <select id="priority" name="priority" className="input" defaultValue="MEDIUM">{["LOW", "MEDIUM", "HIGH"].map((c) => <option key={c}>{c}</option>)}</select>

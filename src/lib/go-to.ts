@@ -4,15 +4,15 @@ import { screenGroup } from "../components/shell/screen-groups";
 import { MY_SPACE_GROUPS } from "./my-space";
 
 // "Go to": every screen a person may open, including the tabs inside a menu entry and the screens on the Settings and
-// My day pages, each with the path that leads to it ("People & HR → Staff activity → Attendance"). Built on the server
+// My day pages, each with the path that leads to it ("People → Staff activity → Attendance"). Built on the server
 // from the same rules as the menu, so search never offers a screen the person could not open.
 export type Destination = { href: string; label: string; trail: string[]; icon: string; words: string };
 
 // Tabs that live inside one page (a ?view= or ?type= switch) rather than in a screen group.
 const IN_PAGE: { href: string; label: string; trail: string[]; icon: string; permission: PermissionKey }[] = [
-  { href: "/projects?view=tasks", label: "Tasks", trail: ["Project operations", "Projects"], icon: "briefcase", permission: "projects.view" },
+  { href: "/projects?view=tasks", label: "Tasks", trail: ["Work", "Projects"], icon: "briefcase", permission: "projects.view" },
   ...([["pl", "Profit & Loss"], ["bs", "Balance Sheet"], ["cpl", "Consolidated P&L"], ["cbs", "Consolidated Balance Sheet"], ["cash", "Cash Movement"], ["aging", "Receivables Aging"], ["ap", "Payables Aging"], ["tax", "Sales Tax"]] as const)
-    .map(([k, label]) => ({ href: `/finance/reports?type=${k}`, label, trail: ["Finance & accounting", "Financial reports"], icon: "wallet", permission: "reports.view" as PermissionKey })),
+    .map(([k, label]) => ({ href: `/finance/reports?type=${k}`, label, trail: ["Finance", "Financial reports"], icon: "wallet", permission: "reports.view" as PermissionKey })),
 ];
 
 // Everyday words people type for a screen whose title uses other words. Keyed by the screen's address.
@@ -130,7 +130,7 @@ export function destinations(permissions: ReadonlySet<string>): Destination[] {
     }
   }
   for (const g of out.map((d) => d.href)) seen.add(g); // from here on, a screen already listed is not listed again
-  for (const s of MY_SPACE_GROUPS) for (const e of s.entries) if (allowed(e.permission, permissions)) add(e.href, e.label, ["My space", "My day"], "user");
+  for (const s of MY_SPACE_GROUPS) for (const e of s.entries) if (allowed(e.permission, permissions)) add(e.href, e.label, ["Home", "My day"], "user");
   for (const x of IN_PAGE) if (permissions.has(x.permission)) add(x.href, x.label, x.trail, x.icon);
   return out;
 }
@@ -159,6 +159,7 @@ export function matchDestinations(list: Destination[], query: string, limit = 8)
     else if (qw.every((w) => starts(kw, w) || starts(lw, w))) s = 40;
     else s = 20;
     s -= d.trail.length; // shallower screens first when equal
+    if (s < 80 && label.startsWith("my ")) s -= 0.5; // on an everyday word, the team screen before the person's own copy (staff only have the own one)
     scored.push({ d, s });
   }
   return scored.sort((a, b) => b.s - a.s).slice(0, limit).map((x) => x.d);

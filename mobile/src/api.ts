@@ -157,7 +157,7 @@ export type FieldToday = {
 };
 
 // ---------- 0.6.0: Projects, Support, Content ----------
-export type ProjectRow = { id: string; number: string; name: string; status: string; deadline: string | null; client: string | null; iManage: boolean; tasks: number; done: number; progress: number; overdue: number; requests: number; deliverables: number };
+export type ProjectRow = { id: string; number: string; name: string; color?: string; status: string; deadline: string | null; client: string | null; iManage: boolean; tasks: number; done: number; progress: number; overdue: number; requests: number; deliverables: number };
 export type Projects = { projects: ProjectRow[]; totals: { overdue: number; requests: number; deliverables: number } };
 export type ProjectDetail = {
   project: { id: string; number: string; name: string; status: string; deadline: string | null; client: string | null; manager: string | null; done: number; open: number };

@@ -1,6 +1,7 @@
 "use server";
 
 import { withToast } from "@/lib/toast";
+import { isProjectColor, mayRecolor } from "@/lib/project-color";
 import { readDueTime } from "@/lib/task-deadline";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -32,6 +33,7 @@ const projectSchema = z.object({
   currency: z.enum(["PKR", "USD", "AED", "GBP"]).default("USD"),
   scope: z.string().trim().max(2000).optional().transform((v) => (v ? v : null)),
   managerId: z.string().optional().transform((v) => (v ? v : null)),
+  color: z.string().optional().transform((v) => (isProjectColor(v) ? v : null)),
 });
 
 export async function createProject(formData: FormData) {
@@ -208,6 +210,25 @@ export async function moveTask(taskId: string, status: string): Promise<MoveResu
   }
   revalidatePath(`/projects/${task.projectId}`);
   return { ok: true };
+}
+
+// Project colour (Friendliness Phase 3): one of the twelve, or back to the automatic one. Managers of the project or projects.manage.
+export async function setProjectColorAction(formData: FormData): Promise<void> {
+  const user = await requirePermission("projects.view");
+  const projectId = String(formData.get("projectId"));
+  const project = await loadProject(projectId, user);
+  if (!project) redirect("/projects");
+  if (!mayRecolor({ canManageAll: user.permissions.has("projects.manage"), managerId: project.managerId, userId: user.id })) redirect(`/projects/${projectId}?tab=settings&error=${encodeURIComponent("Only the project manager can change the colour.")}`);
+  const raw = String(formData.get("color") ?? "");
+  if (raw && !isProjectColor(raw)) redirect(`/projects/${projectId}?tab=settings&error=${encodeURIComponent("Choose one of the colours shown.")}`);
+  const color = raw || null;
+  if (color !== project.color) {
+    await db.project.update({ where: { id: projectId }, data: { color } });
+    await audit(user, { action: "project.color", entity: "Project", entityId: projectId, before: { color: project.color }, after: { color } });
+  }
+  revalidatePath(`/projects/${projectId}`);
+  revalidatePath("/projects");
+  redirect(withToast(`/projects/${projectId}?tab=settings`, "saved"));
 }
 
 // Hands the project to another staff member (the previous manager stays on the team).

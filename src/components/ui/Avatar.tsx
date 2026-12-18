@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 
-const HUES = ["#5648e8", "#8b5cf6", "#2563eb", "#f97316", "#059669", "#e11d74", "#d97706", "#0d9488"];
+// Initials colours: each passes WCAG AA with white text (the earlier orange, amber and green ones did not). No red, which means an error.
+const HUES = ["#4338ca", "#6d28d9", "#1d4ed8", "#c2410c", "#15803d", "#be185d", "#0e7490", "#475569"];
 
 // A person's picture, or their initials on a colour when they have none. Pass `userId` for staff so their uploaded photo shows;
 // if the photo cannot be loaded the initials stay, so a missing picture never leaves a broken image.

@@ -4,9 +4,12 @@ export type MenuGroup = { id: string; title: string; icon: string; items: { href
 // colors: chosen icon colour per group id (#rrggbb); theme: one of SIDEBAR_THEMES, "default" follows light/dark mode.
 export type MenuPrefs = { order: string[]; hidden: string[]; colors: Record<string, string>; theme: string };
 
-// Sidebar backgrounds a person can pick. All are dark so the white menu text stays readable.
+// Sidebar backgrounds a person can pick. "light" is the page's own surface with dark text (and turns dark in dark mode); the rest are
+// dark so the white menu text stays readable. People who never picked one get "light" (Friendliness Phase 3, 2026-12-18).
+export const DEFAULT_SIDEBAR_THEME = "light";
 export const SIDEBAR_THEMES: { id: string; label: string; bg: string | null; fg: string | null }[] = [
-  { id: "default", label: "Midnight (default)", bg: null, fg: null },
+  { id: "light", label: "Light (default)", bg: null, fg: null },
+  { id: "default", label: "Midnight", bg: null, fg: null },
   { id: "charcoal", label: "Charcoal", bg: "#18181b", fg: "#b4b4bd" },
   { id: "slate", label: "Slate", bg: "#1e293b", fg: "#b6c2d4" },
   { id: "ocean", label: "Ocean", bg: "#0b2540", fg: "#a9c4e0" },
@@ -23,18 +26,23 @@ const HEX = /^#[0-9a-f]{6}$/i;
 
 const strings = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
 
+// Groups merged into others when the menu went from ten groups to seven (2026-12-18). A saved order keeps the merged group's place
+// for the group it joined; a saved colour or "hide this group" for a merged group is dropped, so its entries show in their new group
+// (hidden single entries are kept, since addresses did not change).
+export const MERGED_GROUPS: Record<string, string> = { partners: "crm", vendors: "finance", me: "overview" };
+
 // Keep only entries that exist in what the person is allowed to see (group ids and item addresses).
 export function sanitizeMenu(raw: unknown, groups: MenuGroup[]): MenuPrefs {
   const r = (raw && typeof raw === "object" ? raw : {}) as { order?: unknown; hidden?: unknown; colors?: unknown; theme?: unknown };
   const ids = new Set(groups.map((g) => g.id));
   const hrefs = new Set(groups.flatMap((g) => g.items.map((i) => i.href)));
-  const order = [...new Set(strings(r.order).filter((id) => ids.has(id)))];
+  const order = [...new Set(strings(r.order).map((id) => (Object.hasOwn(MERGED_GROUPS, id) ? MERGED_GROUPS[id] : id)).filter((id) => ids.has(id)))];
   for (const g of groups) if (!order.includes(g.id)) order.push(g.id);
   const colors: Record<string, string> = {};
   if (r.colors && typeof r.colors === "object" && !Array.isArray(r.colors)) {
     for (const [id, c] of Object.entries(r.colors as Record<string, unknown>)) if (ids.has(id) && typeof c === "string" && HEX.test(c)) colors[id] = c.toLowerCase();
   }
-  const theme = typeof r.theme === "string" && SIDEBAR_THEMES.some((t) => t.id === r.theme) ? r.theme : "default";
+  const theme = typeof r.theme === "string" && SIDEBAR_THEMES.some((t) => t.id === r.theme) ? r.theme : DEFAULT_SIDEBAR_THEME;
   return { order, hidden: [...new Set(strings(r.hidden).filter((x) => ids.has(x) || hrefs.has(x)))], colors, theme };
 }
 

@@ -41,13 +41,14 @@ function ProjectList({ onOpen }: { onOpen: (id: string) => void }) {
       {data.projects.length === 0 ? <Empty title="No open projects" hint="Projects you manage or work on show here." /> : data.projects.map((p) => (
         <Pressable key={p.id} accessibilityRole="button" onPress={() => onOpen(p.id)}>
           <Card>
-            <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 8 }}>
+            <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+              {p.color ? <View accessible={false} style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: p.color }} /> : null}
               <Text style={{ fontWeight: "600", color: C.fg, flex: 1 }}>{p.name}</Text>
               {p.status === "ON_HOLD" && <Pill text="On hold" tone="warning" />}
             </View>
             <Muted>{[p.number, p.client, p.deadline ? `due ${fmtDate(p.deadline)}` : null, p.iManage ? "you manage" : null].filter(Boolean).join(" · ")}</Muted>
             <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: p.progress }} style={{ height: 6, borderRadius: 3, backgroundColor: C.hover, overflow: "hidden" }}>
-              <View style={{ width: `${p.progress}%`, height: 6, backgroundColor: C.primary }} />
+              <View style={{ width: `${p.progress}%`, height: 6, backgroundColor: p.color ?? C.primary }} />
             </View>
             <Muted>{p.done} of {p.tasks} tasks done ({p.progress}%)</Muted>
             <View style={{ flexDirection: "row", gap: 6, flexWrap: "wrap" }}>

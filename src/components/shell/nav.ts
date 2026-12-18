@@ -9,17 +9,28 @@ export type NavGroup = { id: string; title: string; icon: string; items: NavItem
 
 // Menu items render only when the user holds the permission. Pages and actions re-check on the server,
 // so hiding a link is never the only protection.
+// Seven groups (Friendliness Phase 3, 2026-12-18; was ten): Home, Work, Sales, Clients, Finance, People, Admin. Every address is
+// unchanged. Group ids are kept where a group survives (overview, projects, crm, clients, finance, people, admin) so saved menu
+// layouts and the sidebar badges still apply; the merged groups (partners, vendors, me) are mapped in menu-layout.ts.
 export const NAV: NavGroup[] = [
-  { id: "overview", title: "Overview", icon: "home", items: [
+  // My day and My tasks come first: for most staff this group is the whole day
+  { id: "overview", title: "Home", icon: "home", items: [
+    { href: "/me", label: "My day", permission: null },
+    { href: "/me/tasks", label: "My tasks", permission: null },
     { href: "/dashboard", label: "Dashboard", permission: "dashboard.view" },
-    { href: "/search", label: "Search", permission: "dashboard.view" },
     { href: "/approvals", label: "Approvals", permission: null },
     { href: "/mail", label: "Mailbox", permission: null },
     { href: "/assistant", label: "Assistant", permission: "assistant.use" },
   ] },
+  { id: "projects", title: "Work", icon: "briefcase", items: [
+    { href: "/projects", label: "Projects", permission: "projects.view" },
+    { href: "/content", label: "Content calendar", permission: "content.view" },
+    { href: "/chat", label: "Team chat", permission: "chat.use" },
+    { href: "/meetings", label: "Meetings", permission: "meetings.use" },
+  ] },
   // Leads, Prospector and Sales reports are tab groups (screen-groups.ts); Field visits stays on its own because
-  // for a field agent it is the only screen they open, and it works offline.
-  { id: "crm", title: "CRM & sales", icon: "target", items: [
+  // for a field agent it is the only screen they open, and it works offline. CRM wording is unchanged (in daily use).
+  { id: "crm", title: "Sales", icon: "target", items: [
     { href: "/contacts", label: "Contacts", permission: "crm.view" },
     { href: "/leads", label: "Leads", permission: null, group: "crm-leads" },
     { href: "/pipeline", label: "Opportunities", permission: "crm.view" },
@@ -29,25 +40,17 @@ export const NAV: NavGroup[] = [
     { href: "/clout", label: "Clout Leader", permission: "clout.view" },
     { href: "/quotes", label: "Proposals & quotations", permission: "quotes.view" },
     { href: "/sales/activity", label: "Sales reports", permission: null, group: "crm-reports" },
-  ] },
-  { id: "partners", title: "Partner Stack", icon: "link", items: [
     { href: "/partner-stack", label: "Partner Stack", permission: null, group: "partner-stack" },
   ] },
-  { id: "clients", title: "Services & clients", icon: "layers", items: [
-    { href: "/services", label: "Service catalog", permission: "catalog.view" },
+  { id: "clients", title: "Clients", icon: "layers", items: [
     { href: "/clients", label: "Clients", permission: "clients.view" },
+    { href: "/services", label: "Service catalog", permission: "catalog.view" },
     { href: "/engagements", label: "Retainers", permission: "clients.view" },
     { href: "/contracts", label: "Contracts", permission: null, group: "client-contracts" },
     { href: "/support", label: "Support requests", permission: "support.view" },
     { href: "/finance/invoices", label: "Billing", permission: null, group: "client-billing" },
   ] },
-  { id: "projects", title: "Project operations", icon: "briefcase", items: [
-    { href: "/projects", label: "Projects", permission: "projects.view" },
-    { href: "/content", label: "Content calendar", permission: "content.view" },
-    { href: "/chat", label: "Team chat", permission: "chat.use" },
-    { href: "/meetings", label: "Meetings", permission: "meetings.use" },
-  ] },
-  { id: "finance", title: "Finance & accounting", icon: "wallet", items: [
+  { id: "finance", title: "Finance", icon: "wallet", items: [
     { href: "/finance/ledger", label: "Books", permission: null, group: "fin-books" },
     { href: "/expenses", label: "Expense vouchers", permission: "expenses.view" },
     { href: "/finance/reconciliation", label: "Bank reconciliation", permission: "bank.reconcile" },
@@ -55,32 +58,25 @@ export const NAV: NavGroup[] = [
     { href: "/finance/commissions", label: "Commissions", permission: "commissions.manage" },
     { href: "/finance/reports", label: "Financial reports", permission: "reports.view" },
     { href: "/assets", label: "Assets & investments", permission: null, group: "fin-assets" },
+    { href: "/vendors", label: "Vendors", permission: "vendors.view" },
+    { href: "/procurement", label: "Orders & bills", permission: "vendors.view" },
   ] },
-  // Four entries, each a screen group with tabs (screen-groups.ts), plus payroll.
-  { id: "people", title: "People & HR", icon: "users", items: [
+  // A person's own records first, then the HR screens (each a screen group with tabs) for those who run HR.
+  // Everything else a person owns lives on My day (/me), grouped there, so the menu stays short without hiding anything.
+  { id: "people", title: "People", icon: "users", items: [
+    { href: "/me/attendance", label: "My attendance", permission: "self.attendance" },
+    { href: "/me/leave", label: "My leave", permission: "self.leave" },
+    { href: "/me/payslips", label: "My payslips", permission: "self.payslip" },
+    { href: "/me/team", label: "My team", permission: "leave.approve" },
+    { href: "/me/profile", label: "My profile", permission: null },
     { href: "/hr/employees", label: "Staff directory", permission: null, group: "hr-records" },
     { href: "/hr/attendance", label: "Staff activity", permission: null, group: "hr-activity" },
     { href: "/hr/leave", label: "Requests & notices", permission: null, group: "hr-requests" },
     { href: "/hr/applications", label: "Hiring", permission: null, group: "hr-hiring" },
     { href: "/payroll", label: "Payroll", permission: "payroll.view" },
   ] },
-  { id: "vendors", title: "Procurement & vendors", icon: "truck", items: [
-    { href: "/vendors", label: "Vendors", permission: "vendors.view" },
-    { href: "/procurement", label: "Orders & bills", permission: "vendors.view" },
-  ] },
-  // My space is deliberately six entries. Everything else a person owns lives on My day (/me), grouped there,
-  // so the menu stays short without hiding anything.
-  { id: "me", title: "My space", icon: "user", items: [
-    { href: "/me", label: "My day", permission: null },
-    { href: "/me/attendance", label: "My attendance", permission: "self.attendance" },
-    { href: "/me/tasks", label: "My tasks", permission: null },
-    { href: "/me/team", label: "My team", permission: "leave.approve" },
-    { href: "/me/leave", label: "My leave", permission: "self.leave" },
-    { href: "/me/payslips", label: "My payslips", permission: "self.payslip" },
-    { href: "/me/profile", label: "My profile", permission: null },
-  ] },
   // Three entries: the Settings page (fifteen setup screens, grouped there), and two tab groups.
-  { id: "admin", title: "Administration", icon: "settings", items: [
+  { id: "admin", title: "Admin", icon: "settings", items: [
     { href: "/settings", label: "Settings", permission: null, group: "admin-settings" },
     { href: "/users", label: "Users & roles", permission: null, group: "admin-people" },
     { href: "/audit-logs", label: "Audit & security", permission: null, group: "admin-audit" },

@@ -1,7 +1,7 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text, View, type TextStyle, type ViewStyle } from "react-native";
 import type { ReactNode } from "react";
 
-export const C = { bg: "#f6f7fb", fg: "#161a33", surface: "#ffffff", border: "#e5e7f0", muted: "#6b7189", primary: "#5648e8", navy: "#12163a", danger: "#c0392b", hover: "#f0f1f8", success: "#1e7a46" };
+export const C = { bg: "#f6f7fb", fg: "#161a33", surface: "#ffffff", border: "#e5e7f0", muted: "#6b7189", primary: "#d4141b", navy: "#12163a", danger: "#9f1239", hover: "#f0f1f8", success: "#1e7a46" };
 
 export function Button({ title, onPress, busy, kind = "primary", disabled }: { title: string; onPress: () => void; busy?: boolean; kind?: "primary" | "ghost"; disabled?: boolean }) {
   const ghost = kind === "ghost";
