@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { canSend } from "@/lib/mailer";
 import { myMailboxes, receivingConfig } from "@/lib/mailboxes";
 import { paging } from "@/lib/paging";
+import { cleanMailText } from "@/lib/mail-html";
 import { Badge, Chips, Empty, NewButton, Notice, PageHeader, Pager, SearchBox, ListToolbar } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
@@ -90,7 +91,7 @@ export default async function MailInbox({ searchParams }: { searchParams: Promis
                           <span className="shrink-0 text-xs text-muted">{t.lastMessageAt.toLocaleString()}</span>
                         </span>
                         <span className={`block truncate text-sm ${t.unread > 0 ? "font-semibold" : ""}`}>{t.subject}</span>
-                        <span className="block truncate text-xs text-muted">{t.snippet}</span>
+                        <span className="block truncate text-xs text-muted">{cleanMailText(t.snippet ?? "")}</span>
                         <span className="mt-1 flex flex-wrap gap-1">
                           {!box && <Badge>{boxName.get(t.mailboxId)}</Badge>}
                           {t.clientId && <Badge tone="primary">Client: {clients.get(t.clientId) ?? "—"}</Badge>}

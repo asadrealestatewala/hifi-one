@@ -11,6 +11,8 @@ import { MAIL_MAX_ATTACHMENTS, MAIL_MAX_ATTACHMENT_BYTES } from "./mail-limits";
 import { notifyMany } from "./notifications";
 import { stopForReply } from "./followups";
 import { stopInvitesForReply } from "./discovery";
+import { cleanMailText, htmlToText } from "./mail-html";
+import { senderWarning } from "./mail-security";
 
 type Db = PrismaClient;
 
@@ -241,8 +243,6 @@ export function resendFetcher(apiKey: string): FetchReceived {
   };
 }
 
-const htmlToText = (html: string) => html.replace(/<(style|script)[\s\S]*?<\/\1>/gi, "").replace(/<br\s*\/?>|<\/(p|div|li|tr|h\d)>/gi, "\n").replace(/<[^>]+>/g, "")
-  .replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&").replace(/\n{3,}/g, "\n\n").trim();
 const header = (h: Record<string, string> | null | undefined, name: string) => {
   if (!h) return null;
   const k = Object.keys(h).find((x) => x.toLowerCase() === name);
@@ -260,11 +260,12 @@ export async function receiveInbound(db: Db, event: { type?: string; data?: { em
   const e = await fetchEmail(emailId);
   const recipients = [...new Set([...(e.to ?? []), ...(e.cc ?? []), ...(e.received_for ?? [])].map((a) => parseAddress(a).address))];
   const from = parseAddress(e.from);
-  const text = (e.text?.trim() || (e.html ? htmlToText(e.html) : "")).slice(0, 100_000);
+  const text = (e.text?.trim() ? cleanMailText(e.text) : e.html ? htmlToText(e.html) : "").slice(0, 100_000);
   const reply = onReply && recipients.some((r) => r.startsWith("reply-")) ? await onReply({ emailId, recipients, from: from.address, text }) : undefined;
   const mailboxes = await db.mailbox.findMany({ where: { address: { in: recipients }, active: true }, include: { members: { select: { userId: true } } } });
   if (!mailboxes.length) return { stored: 0, ignored: "no mailbox for these addresses", ...(reply ? { reply } : {}) };
   const subject = (e.subject ?? "").replace(/[\r\n\0]+/g, " ").trim().slice(0, 200) || "(no subject)";
+  const warning = senderWarning({ fromAddress: from.address, fromName: from.name, subject, text, authResults: header(e.headers, "authentication-results") });
   let stored = 0;
   for (const mb of mailboxes) {
     const providerId = `in:${emailId}:${mb.id}`;
@@ -274,6 +275,7 @@ export async function receiveInbound(db: Db, event: { type?: string; data?: { em
       cc: (e.cc ?? []).map((a) => parseAddress(a).address), subject, text, html: e.html ? e.html.slice(0, 500_000) : null,
       messageId: e.message_id ?? header(e.headers, "message-id"), inReplyTo: ids(header(e.headers, "in-reply-to"))[0] ?? null, references: ids(header(e.headers, "references")).slice(-20),
       attachmentNames: (e.attachments ?? []).map((a) => a.filename ?? "attachment").slice(0, 50), status: "RECEIVED", providerId,
+      senderWarning: warning, senderCheckedAt: new Date(),
       at: e.created_at && !Number.isNaN(Date.parse(e.created_at)) ? new Date(e.created_at) : undefined,
     });
     stored++;
@@ -283,4 +285,27 @@ export async function receiveInbound(db: Db, event: { type?: string; data?: { em
     await notifyMany(db, mb.members.map((m) => m.userId), { kind: "mail", title: `New email in ${mb.address}`, body: `${from.name ?? from.address}: ${subject}`, link: `/mail/${msg.threadId}`, dedupeKey: `mail:${providerId}` });
   }
   return { stored, ...(reply ? { reply } : {}) };
+}
+
+// One message the caller may read (they are a member of its mailbox), with its thread.
+export async function messageFor(db: Db, user: { id: string; organizationId: string }, messageId: string) {
+  const m = await db.mailMessage.findFirst({ where: { id: messageId, organizationId: user.organizationId } });
+  if (!m || !(await threadFor(db, user, m.threadId))) return null;
+  return m;
+}
+
+// Mail received before the sender check existed is checked the first time someone opens it: the receiving server's
+// verdict (Authentication-Results) is read back from Resend. If Resend cannot be reached the check uses the email alone.
+export async function checkOlderSenders(db: Db, messages: { id: string; direction: string; providerId: string | null; senderCheckedAt: Date | null; fromAddress: string; fromName: string | null; subject: string; text: string }[], fetchEmail: FetchReceived | null) {
+  const todo = messages.filter((m) => m.direction === "IN" && !m.senderCheckedAt).slice(0, 10);
+  const found = new Map<string, string | null>();
+  for (const m of todo) {
+    const emailId = /^in:([^:]+):/.exec(m.providerId ?? "")?.[1];
+    let auth: string | null = null;
+    if (emailId && fetchEmail) auth = await fetchEmail(emailId).then((e) => header(e.headers, "authentication-results")).catch(() => null);
+    const warning = senderWarning({ fromAddress: m.fromAddress, fromName: m.fromName, subject: m.subject, text: m.text, authResults: auth });
+    await db.mailMessage.update({ where: { id: m.id }, data: { senderWarning: warning, senderCheckedAt: new Date() } });
+    found.set(m.id, warning);
+  }
+  return found;
 }

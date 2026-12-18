@@ -4,7 +4,10 @@ import { ClearFormDrafts, FormDraft } from "@/components/FormDraft";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { mailboxFor, threadFor } from "@/lib/mailboxes";
+import { checkOlderSenders, mailboxFor, receivingConfig, resendFetcher, threadFor } from "@/lib/mailboxes";
+import { cleanMailText, prepareMailHtml } from "@/lib/mail-html";
+import { imageSecret, mailAttachmentUrl, mailImageUrl, mailInlineUrl } from "@/lib/mail-remote";
+import { MailBody } from "@/components/MailBody";
 import { Badge, Notice, PageHeader, StatusBadge, SubmitButton } from "@/components/ui";
 import { markThreadAction, sendMailAction } from "../actions";
 
@@ -14,7 +17,7 @@ const REPLY_FIELDS = ["cc", "text"];
 
 const STATUS_NOTE: Record<string, string> = { NOT_CONFIGURED: "Not sent: email is not connected", FAILED: "Not sent" };
 
-export default async function MailThreadPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; error?: string }> }) {
+export default async function MailThreadPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; error?: string; images?: string }> }) {
   const user = await requireUser();
   const { id } = await params;
   const sp = await searchParams;
@@ -29,6 +32,15 @@ export default async function MailThreadPage({ params, searchParams }: { params:
     t.contactId ? db.contact.findFirst({ where: { id: t.contactId, organizationId: user.organizationId }, select: { id: true, name: true } }) : null,
     t.employeeId ? db.user.findFirst({ where: { id: t.employeeId, organizationId: user.organizationId }, select: { id: true, name: true } }) : null,
   ]);
+  // Mail received before the sender check existed is checked now, once
+  const { apiKey } = receivingConfig();
+  const checked = await checkOlderSenders(db, messages, apiKey ? resendFetcher(apiKey) : null);
+  const secret = imageSecret();
+  const bodies = new Map(messages.map((m) => {
+    if (m.direction !== "IN" || !m.html) return [m.id, null] as const;
+    const showImages = sp.images === m.id || sp.images === "all";
+    return [m.id, prepareMailHtml(m.html, { images: showImages, remote: (u) => mailImageUrl(secret, m.id, u), inline: (cid) => mailInlineUrl(m.id, cid) })] as const;
+  }));
   const senders = new Map((await db.user.findMany({ where: { id: { in: [...new Set(messages.map((m) => m.sentById).filter(Boolean) as string[])] } }, select: { id: true, name: true } })).map((u) => [u.id, u.name]));
   const subject = /^re:/i.test(t.subject) ? t.subject : `Re: ${t.subject}`;
   const can = (p: string) => user.permissions.has(p as never);
@@ -55,8 +67,18 @@ export default async function MailThreadPage({ params, searchParams }: { params:
             <div className="text-xs text-muted">To {m.toAddresses.join(", ")}{m.ccAddresses.length > 0 && <> · Cc {m.ccAddresses.join(", ")}</>}</div>
             {m.direction === "OUT" && m.status !== "SENT" && <p className="text-xs"><StatusBadge status={m.status === "NOT_CONFIGURED" ? "NOT_SENT" : m.status} /> <span className="text-muted">{STATUS_NOTE[m.status]}{m.error && m.status === "FAILED" ? `: ${m.error}` : ""}</span></p>}
             {m.relatedType && <p className="text-xs text-muted">Sent automatically ({m.relatedType.toLowerCase()})</p>}
-            <div className="whitespace-pre-wrap break-words text-sm">{m.text || <span className="text-muted">(no text)</span>}</div>
-            {m.attachmentNames.length > 0 && <div className="flex flex-wrap gap-1">{m.attachmentNames.map((a, i) => <Badge key={i}>📎 {a}</Badge>)}</div>}
+            {m.direction === "IN" && (checked.has(m.id) ? checked.get(m.id) : m.senderWarning) && (
+              <p role="alert" className="rounded-lg bg-warning/10 px-3 py-2 text-sm text-warning"><strong>Possible scam.</strong> {checked.has(m.id) ? checked.get(m.id) : m.senderWarning}</p>
+            )}
+            <MailBody html={bodies.get(m.id)?.html ?? null} text={m.direction === "IN" ? cleanMailText(m.text) : m.text} heldImages={bodies.get(m.id)?.heldImages ?? 0}
+              showImagesHref={`/mail/${t.id}?images=${encodeURIComponent(m.id)}`} />
+            {m.attachmentNames.length > 0 && (
+              <div className="flex flex-wrap gap-1">
+                {m.attachmentNames.map((a, i) => m.direction === "IN" && m.providerId?.startsWith("in:")
+                  ? <a key={i} href={mailAttachmentUrl(m.id, i)} download className="inline-flex items-center rounded-full bg-hover px-2 py-0.5 text-xs font-medium hover:underline" aria-label={`Download ${a}`}>📎 {a} ↓</a>
+                  : <Badge key={i}>📎 {a}</Badge>)}
+              </div>
+            )}
           </li>
         ))}
       </ol>

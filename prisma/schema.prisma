@@ -3052,6 +3052,8 @@ model MailMessage {
   inReplyTo       String?
   references      String[] @default([])
   attachmentNames String[] @default([])
+  senderWarning   String? // received mail only: why it may be fake (mail-security.ts); null when nothing looked wrong
+  senderCheckedAt DateTime? // when senderWarning was worked out; null for mail received before the check existed
   status          String // SENT | FAILED | NOT_CONFIGURED | RECEIVED
   error           String?
   providerId      String?  @unique // Resend email id (sent or received); makes webhook retries harmless

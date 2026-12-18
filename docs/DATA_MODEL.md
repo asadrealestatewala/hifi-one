@@ -45,7 +45,7 @@ Unique per organization: `Client(name)`, `Account(code)`, `NumberSequence(key)`.
 
 ## Mailboxes
 
-`Mailbox` (address unique; kind SYSTEM with one per purpose per organization, SHARED, or PERSONAL with an owner), `MailboxMember` (user, can send; membership is the only access), `MailThread` (one conversation in one mailbox; counterpart address, optional client, contact or employee link; unread count; OPEN or ARCHIVED), `MailMessage` (IN or OUT; RFC Message-ID, In-Reply-To and References for threading; status SENT, FAILED, NOT_CONFIGURED or RECEIVED; `providerId` unique so webhook retries store nothing twice). `EmailMessage` stays the outbox log of system emails; system emails sent from a purpose mailbox also get a `MailMessage` copy.
+`Mailbox` (address unique; kind SYSTEM with one per purpose per organization, SHARED, or PERSONAL with an owner), `MailboxMember` (user, can send; membership is the only access), `MailThread` (one conversation in one mailbox; counterpart address, optional client, contact or employee link; unread count; OPEN or ARCHIVED), `MailMessage` (IN or OUT; RFC Message-ID, In-Reply-To and References for threading; status SENT, FAILED, NOT_CONFIGURED or RECEIVED; `providerId` unique so webhook retries store nothing twice; received mail carries `senderWarning` and `senderCheckedAt` from the scam check). `EmailMessage` stays the outbox log of system emails; system emails sent from a purpose mailbox also get a `MailMessage` copy.
 
 ## Search growth (added 2026-12-10)
 

@@ -2,6 +2,7 @@
 // the system sender (mailer.ts) and the mailbox screens (mailboxes.ts) can record what they send or receive the same way.
 import { randomUUID } from "node:crypto";
 import type { PrismaClient } from "@prisma/client";
+import { cleanMailText } from "./mail-html";
 
 type Db = PrismaClient;
 
@@ -34,7 +35,7 @@ export const newMessageId = (fromAddress: string) => `<${randomUUID()}@${domainO
 // "Re: Fwd: RE: Invoice 12" -> "invoice 12", so replies without threading headers still join the conversation.
 export const baseSubject = (s: string) => s.replace(/^\s*((re|fw|fwd|aw|sv)\s*(\[\d+\])?\s*:\s*)+/i, "").trim().toLowerCase();
 
-export const snippetOf = (text: string) => text.replace(/\s+/g, " ").trim().slice(0, 160);
+export const snippetOf = (text: string) => cleanMailText(text).replace(/\s+/g, " ").trim().slice(0, 160);
 
 // Who is on the other side: a client (by its email), a CRM contact (any of its emails) or an employee (their login email).
 export async function identify(db: Db, organizationId: string, address: string) {
@@ -69,6 +70,7 @@ export type StoredMessage = {
   to: string[]; cc?: string[]; subject: string; text: string; html?: string | null; messageId?: string | null; inReplyTo?: string | null;
   references?: string[]; attachmentNames?: string[]; status: string; error?: string | null; providerId?: string | null; sentById?: string | null;
   relatedType?: string | null; relatedId?: string | null; threadId?: string | null; at?: Date;
+  senderWarning?: string | null; senderCheckedAt?: Date | null;
 };
 
 // Saves one message and keeps its thread's summary (subject, snippet, unread count, last activity) in step.
@@ -90,6 +92,7 @@ export async function storeMessage(db: Db, m: StoredMessage) {
         messageId: m.messageId ?? null, inReplyTo: m.inReplyTo ?? null, references: m.references ?? [], attachmentNames: m.attachmentNames ?? [],
         status: m.status, error: m.error ?? null, providerId: m.providerId ?? null, sentById: m.sentById ?? null,
         relatedType: m.relatedType ?? null, relatedId: m.relatedId ?? null, createdAt: at,
+        senderWarning: m.senderWarning ?? null, senderCheckedAt: m.senderCheckedAt ?? null,
       },
     });
     await tx.mailThread.update({

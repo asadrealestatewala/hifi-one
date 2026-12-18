@@ -540,3 +540,17 @@ portals and app keep their own palette. A quiet motif taken from the curve acros
 inline SVG, drawn in once, static under reduced motion) sits behind the home hero, page heroes and the CTA band, with a
 3px red rule at the top of the header (as on the Partner certificate) and short dashes beside section eyebrows. Rings and
 a dot grid were previewed and not chosen. Heavy 3D and scroll effects were left out on purpose (phone speed, focus on the CTA).
+
+## 2026-12-18: Reading received mail (designed view, pictures, attachments, scam warning)
+
+Asad could not read mail properly in the Mailbox (raw `&reg;` and `&#8203;`, blank gaps, base64 dumps) and asked what a
+"UPS payment" email was (a scam). He chose all four parts of the fix. The HTML is shown in an `iframe srcdoc` with
+`sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"`: never `allow-scripts`, so sharing the origin
+only lets the page measure the frame's height. The app's CSP is inherited by the frame, which is why remote pictures
+cannot load directly: they go through a signed, members-only proxy that fetches public addresses only (redirects
+re-checked, pictures only, no SVG, 5 MB) and off by default, which also hides the reader from tracking pixels. The HTML is
+also cleaned with a small regex cleaner (no new dependency): the sandbox and CSP are the real protection, the cleaner is
+a second layer. Attachments are not copied into Hifi One; they are fetched from Resend on demand (time-limited Resend
+links) and may stop working once Resend no longer keeps them. The scam warning only adds a notice; it never hides,
+moves or deletes mail, and it is deliberately narrow (failed SPF/DMARC, or a known brand's name from another domain with
+payment wording) to avoid crying wolf on ordinary sales email.

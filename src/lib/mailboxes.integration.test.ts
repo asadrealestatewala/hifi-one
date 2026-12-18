@@ -4,7 +4,7 @@ import { PrismaClient } from "@prisma/client";
 import { MailError, sendEmail, setTransportForTests, type Outgoing } from "./mailer";
 import { baseSubject, parseAddress } from "./mail-store";
 import {
-  USER_HOURLY_LIMIT, addMember, cleanLocalPart, createMailbox, mailboxFor, markThread, receiveInbound, removeMember, sendFromMailbox,
+  USER_HOURLY_LIMIT, addMember, checkOlderSenders, cleanLocalPart, messageFor, createMailbox, mailboxFor, markThread, receiveInbound, removeMember, sendFromMailbox,
   setupStandardMailboxes, threadFor, updateMailbox, verifyWebhook, type ReceivedEmail,
 } from "./mailboxes";
 
@@ -238,6 +238,35 @@ describe("receiving", () => {
     await updateMailbox(db, { organizationId: org, mailboxId: mb.id, active: false });
     expect((await receiveInbound(db, { type: "email.received", data: { email_id: "em_5" } }, fetcher({ to: [`finance@${D}`] }))).stored).toBe(0);
     expect((await receiveInbound(db, { type: "email.sent", data: { email_id: "em_6" } }, fetcher({}))).stored).toBe(0);
+  });
+
+  it("cleans the text of designed mail and warns about a fake sender, members only", async () => {
+    const mb = await db.mailbox.findFirstOrThrow({ where: { address: `sara.khan@${D}` } });
+    await receiveInbound(db, { type: "email.received", data: { email_id: "em_ups" } }, fetcher({
+      from: "support@ups.com", to: [`sara.khan@${D}`], subject: "Your Parcel Is Held at Facility", text: "UPS Payment Information\n\n\n\n   UPS Worldwide Express&reg;\n&#8203;\nFees to Pay: $79",
+      html: "<p>UPS Payment Information</p>", headers: { "Authentication-Results": "mx; spf=fail smtp.mailfrom=x@vps.test; dkim=none; dmarc=fail header.from=ups.com" },
+    }));
+    const msg = await db.mailMessage.findFirstOrThrow({ where: { providerId: `in:em_ups:${mb.id}` } });
+    expect(msg.text).toBe("UPS Payment Information\n\nUPS Worldwide Express®\n\nFees to Pay: $79");
+    expect(msg.senderWarning).toMatch(/ups\.com did not confirm/);
+    expect(msg.senderCheckedAt).not.toBeNull();
+    expect((await db.mailThread.findUniqueOrThrow({ where: { id: msg.threadId } })).snippet).toBe("UPS Payment Information UPS Worldwide Express® Fees to Pay: $79");
+    expect((await messageFor(db, sara, msg.id))?.id).toBe(msg.id);
+    expect(await messageFor(db, omar, msg.id)).toBeNull();
+    expect(await messageFor(db, outsider, msg.id)).toBeNull();
+  });
+
+  it("checks mail received before the sender check existed, once, reading the verdict back from the mail service", async () => {
+    const msg = await db.mailMessage.findFirstOrThrow({ where: { providerId: { startsWith: "in:em_ups:" } } });
+    await db.mailMessage.update({ where: { id: msg.id }, data: { senderWarning: null, senderCheckedAt: null } });
+    let calls = 0;
+    const f = async (id: string): Promise<ReceivedEmail> => { calls++; return { id, from: "support@ups.com", to: [], headers: { "authentication-results": "mx; dmarc=fail header.from=ups.com" } }; };
+    const first = await checkOlderSenders(db, [await db.mailMessage.findUniqueOrThrow({ where: { id: msg.id } })], f);
+    expect(first.get(msg.id)).toMatch(/did not confirm/);
+    expect(calls).toBe(1);
+    const second = await checkOlderSenders(db, [await db.mailMessage.findUniqueOrThrow({ where: { id: msg.id } })], f);
+    expect(second.size).toBe(0);
+    expect(calls).toBe(1);
   });
 
   it("only members can open or archive a conversation", async () => {
