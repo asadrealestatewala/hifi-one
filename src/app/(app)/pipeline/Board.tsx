@@ -45,8 +45,8 @@ export default function Board({ stages, cards: initial, canEdit, totals }: { sta
               onDragOver={(e) => { if (canEdit) { e.preventDefault(); setOver(s.id); } }} onDragLeave={() => setOver((o) => (o === s.id ? null : o))}
               onDrop={() => { setOver(null); if (dragId) move(dragId, s.id); }}>
               <header className="flex items-center justify-between px-2 pb-2 pt-1">
-                <h2 className="text-xs font-semibold uppercase tracking-wide">{s.name} <span className="ml-1 rounded-full bg-surface px-1.5 py-0.5 text-[10px] font-medium text-muted">{col.length}</span></h2>
-                <span className="text-[11px] text-muted">{s.probability}%{totals[s.id] ? ` · ${totals[s.id]}` : ""}</span>
+                <h2 className="text-xs font-semibold uppercase tracking-wide">{s.name} <span className="ml-1 rounded-full bg-surface px-1.5 py-0.5 text-xs font-medium text-muted">{col.length}</span></h2>
+                <span className="text-xs text-muted">{s.probability}%{totals[s.id] ? ` · ${totals[s.id]}` : ""}</span>
               </header>
               <div className="min-h-12 space-y-2">
                 {col.map((c) => (
@@ -54,11 +54,11 @@ export default function Board({ stages, cards: initial, canEdit, totals }: { sta
                     className="cursor-grab space-y-2 rounded-xl border border-border bg-surface p-3 text-sm shadow-sm transition hover:shadow-md active:cursor-grabbing">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0"><Link href={`/leads/${c.id}`} className="block truncate font-semibold hover:underline">{c.name}</Link>{c.company && <p className="truncate text-xs text-muted">{c.company}</p>}</div>
-                      {c.owner && <span title={c.owner} className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/15 text-[10px] font-semibold text-primary">{initials(c.owner)}</span>}
+                      {c.owner && <span title={c.owner} className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/15 text-xs font-semibold text-primary">{initials(c.owner)}</span>}
                     </div>
                     <p className="font-medium">{c.value ?? <span className="text-xs font-normal text-muted">No value set</span>}</p>
                     {(c.service || c.campaign) && <p className="truncate text-xs text-muted">{[c.service, c.campaign].filter(Boolean).join(" · ")}</p>}
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
                       <span>{c.days}d in stage</span>
                       <span className={c.overdue ? "font-medium text-brand" : ""}>{c.followUp ? `Follow-up ${c.followUp}` : "No follow-up"}</span>
                       <span title="Lead score">Score {c.score}</span>

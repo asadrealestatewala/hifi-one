@@ -6,5 +6,5 @@ const TONE: Record<string, string> = {
   danger: "bg-brand/10 text-brand", info: "bg-info/10 text-info", discovery: "bg-discovery/10 text-discovery", neutral: "bg-hover text-muted",
 };
 export default function LabelChip({ label }: { label: Pick<Label, "name" | "color"> }) {
-  return <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium ${TONE[label.color] ?? TONE.neutral}`}>{label.name}</span>;
+  return <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${TONE[label.color] ?? TONE.neutral}`}>{label.name}</span>;
 }

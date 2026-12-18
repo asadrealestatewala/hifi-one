@@ -195,11 +195,11 @@ export default function ChatApp({ meId, meName, initialRoom, canCall }: { meId: 
                 <span className="min-w-0 flex-1">
                   <span className="flex items-baseline justify-between gap-2">
                     <span className="truncate text-sm font-semibold">{r.name}</span>
-                    <span className="shrink-0 text-[11px] text-muted">{r.lastMessage ? timeOrDay(r.lastMessageAt) : ""}</span>
+                    <span className="shrink-0 text-xs text-muted">{r.lastMessage ? timeOrDay(r.lastMessageAt) : ""}</span>
                   </span>
                   <span className="flex items-center justify-between gap-2">
                     <span className="truncate text-xs text-muted">{preview(r, meName)}</span>
-                    {r.unread > 0 && <span className={`min-w-5 shrink-0 rounded-full px-1.5 text-center text-[11px] font-semibold leading-5 text-white ${r.muted ? "bg-muted" : "bg-brand"}`}>{r.unread > 99 ? "99+" : r.unread}</span>}
+                    {r.unread > 0 && <span className={`min-w-5 shrink-0 rounded-full px-1.5 text-center text-xs font-semibold leading-5 text-white ${r.muted ? "bg-muted" : "bg-brand"}`}>{r.unread > 99 ? "99+" : r.unread}</span>}
                   </span>
                 </span>
               </button>
@@ -264,7 +264,7 @@ function Messages({ msgs, room, meId, reads, onDelete, canJoin }: { msgs: Msg[];
   let lastDay = "";
   msgs.forEach((m, i) => {
     const day = new Date(m.createdAt).toDateString();
-    if (day !== lastDay) { lastDay = day; out.push(<div key={`d-${m.id}`} className="my-3 text-center"><span className="rounded-full bg-hover px-3 py-0.5 text-[11px] text-muted">{dayLabel(m.createdAt)}</span></div>); }
+    if (day !== lastDay) { lastDay = day; out.push(<div key={`d-${m.id}`} className="my-3 text-center"><span className="rounded-full bg-hover px-3 py-0.5 text-xs text-muted">{dayLabel(m.createdAt)}</span></div>); }
     if (m.kind === "SYSTEM") { out.push(<p key={m.id} className="my-2 text-center text-xs text-muted">{m.body}</p>); return; }
     if (m.kind === "CALL") { out.push(<CallNote key={m.id} m={m} meId={meId} joinable={canJoin && room.kind !== "DIRECT"} />); return; }
     const mine = m.senderId === meId;
@@ -287,7 +287,7 @@ function Messages({ msgs, room, meId, reads, onDelete, canJoin }: { msgs: Msg[];
               {m.body && <p className="whitespace-pre-wrap break-words">{m.body}</p>}
             </>
           )}
-          <p className={`mt-0.5 flex items-center justify-end gap-1.5 text-[10px] ${mine ? "text-white/70" : "text-muted"}`}>
+          <p className={`mt-0.5 flex items-center justify-end gap-1.5 text-xs ${mine ? "text-white/70" : "text-muted"}`}>
             {mine && !m.deleted && <button className="hidden underline group-hover:inline focus:inline" onClick={() => { if (confirm("Delete this message for everyone?")) onDelete(m.id); }}>Delete</button>}
             <span>{timeOf(m.createdAt)}</span>
             {mine && !m.deleted && <span title={tickTitle} className={mine && tickTone === "text-primary" ? "text-sky-200" : ""}>{tick}</span>}
@@ -341,7 +341,7 @@ function Attachment({ a, mine }: { a: Msg["attachments"][number]; mine: boolean 
   return (
     <a href={`${url}?dl=1`} className={`mb-1 flex items-center gap-2 rounded-lg border px-3 py-2 ${mine ? "border-white/30 hover:bg-white/10" : "border-border hover:bg-hover"}`}>
       <span aria-hidden className="text-xl">📄</span>
-      <span className="min-w-0"><span className="block truncate text-sm font-medium">{a.filename}</span><span className={`block text-[11px] ${mine ? "text-white/70" : "text-muted"}`}>{sizeLabel(a.size)} · Download</span></span>
+      <span className="min-w-0"><span className="block truncate text-sm font-medium">{a.filename}</span><span className={`block text-xs ${mine ? "text-white/70" : "text-muted"}`}>{sizeLabel(a.size)} · Download</span></span>
     </a>
   );
 }
@@ -436,7 +436,7 @@ function Composer({ roomId, onSent, onError }: { roomId: string; onSent: (m: Msg
         <div className="absolute bottom-full left-2 z-10 mb-1 max-h-64 w-72 overflow-y-auto rounded-xl border border-border bg-surface p-2 shadow-lg" role="dialog" aria-label="Emoji">
           {EMOJI.map((g) => (
             <div key={g.label} className="mb-2">
-              <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-muted">{g.label}</p>
+              <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted">{g.label}</p>
               <div className="grid grid-cols-8 gap-0.5">{g.items.map((e) => <button key={e} className="rounded p-1 text-lg hover:bg-hover" onClick={() => insert(e)} aria-label={e}>{e}</button>)}</div>
             </div>
           ))}
@@ -566,7 +566,7 @@ function RoomInfo({ room, meId, onClose, onChanged, onLeft }: { room: Room; meId
         {room.members.map((m) => (
           <li key={m.id} className="flex items-center gap-3 py-1.5">
             <Avatar name={m.name} userId={m.id} size={32} />
-            <span className="flex-1 text-sm">{m.name}{m.id === meId ? " (you)" : ""}{m.role === "ADMIN" && group ? <span className="ml-2 rounded bg-hover px-1.5 py-0.5 text-[11px] text-muted">Admin</span> : null}</span>
+            <span className="flex-1 text-sm">{m.name}{m.id === meId ? " (you)" : ""}{m.role === "ADMIN" && group ? <span className="ml-2 rounded bg-hover px-1.5 py-0.5 text-xs text-muted">Admin</span> : null}</span>
             {group && room.isAdmin && m.id !== meId && <button className="btn-ghost" onClick={() => { if (confirm(`Remove ${m.name} from this group?`)) void act({ action: "remove", userId: m.id }); }}>Remove</button>}
           </li>
         ))}

@@ -9,7 +9,7 @@ export default function PhaseTracker({ phase }: { phase: string | null }) {
         const state = at < 0 ? "todo" : i < at || (p === "LAUNCHED" && i === at) ? "done" : i === at ? "current" : "todo";
         return (
           <li key={p} aria-current={state === "current" ? "step" : undefined} className={`rounded-xl border px-3 py-2 text-xs ${state === "current" ? "border-primary bg-primary/10 font-semibold" : state === "done" ? "border-border bg-hover" : "border-border text-muted"}`}>
-            <span className="block text-[11px] text-muted">{state === "done" ? "Done" : state === "current" ? "Now" : `Step ${i + 1}`}</span>
+            <span className="block text-xs text-muted">{state === "done" ? "Done" : state === "current" ? "Now" : `Step ${i + 1}`}</span>
             {PHASE_LABEL[p]}
           </li>
         );

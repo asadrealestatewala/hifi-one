@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { withToast } from "@/lib/toast";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { audit, requirePermission } from "@/lib/auth";
@@ -44,7 +45,7 @@ async function createClient(formData: FormData) {
     data: { ...parsed.data, organizationId: user.organizationId, code: `C-${String(seq.next - 1).padStart(4, "0")}` },
   });
   await audit(user, { action: "client.create", entity: "Client", entityId: client.id, after: { name: client.name, code: client.code } });
-  redirect(`/clients/${client.id}`);
+  redirect(withToast(`/clients/${client.id}`, "client-added"));
 }
 
 type SP = { deleted?: string; error?: string; q?: string; show?: string; new?: string; page?: string; sort?: string; dir?: string; viewError?: string };

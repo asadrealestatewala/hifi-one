@@ -115,7 +115,7 @@ export default async function Services({ searchParams }: { searchParams: Promise
             const price = p.prices.find((x) => x.currency === currency);
             return (
               <article key={p.id} className={`card space-y-4 ${p.isPopular ? "ring-2 ring-brand" : ""}`}>
-                {p.isPopular && <span className="inline-block rounded-full bg-brand px-2 py-0.5 text-[11px] font-semibold text-white">Most Popular</span>}
+                {p.isPopular && <span className="inline-block rounded-full bg-brand px-2 py-0.5 text-xs font-semibold text-white">Most Popular</span>}
                 <h2 className="text-lg font-bold">{p.name}</h2>
                 <p className="text-3xl font-bold">
                   {price ? formatMoney(price.amount, currency) : <span className="text-base font-medium text-muted">Price not set</span>}

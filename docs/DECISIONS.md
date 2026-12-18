@@ -554,3 +554,22 @@ a second layer. Attachments are not copied into Hifi One; they are fetched from 
 links) and may stop working once Resend no longer keeps them. The scam warning only adds a notice; it never hides,
 moves or deletes mail, and it is deliberately narrow (failed SPF/DMARC, or a known brand's name from another domain with
 payment wording) to avoid crying wolf on ordinary sales email.
+
+## 2026-12-18: Friendliness Phase 1 (toasts, Create opens forms, empty-state buttons, 12px floor)
+
+Asad said the system did not feel friendly next to Flowlu and Bordio. A six-agent review (plan doc
+https://claude.ai/artifact/PJUy4cMxsXqofUgxE8jKFh) found three causes: too many menu doors, acting means leaving or reloading
+the page, and no reply when something is saved. He approved Phase 1 and the website fixes on 2026-12-18 and answered: keep the
+current task workflow (only `projects.manage` creates tasks), red primary later (Phase 3), My week for delivery staff, a 7-group
+menu, and that the CRM is in daily use, so no change may touch lead records, stages or addresses.
+
+- **Toasts** (`src/lib/toast.ts`, `src/components/ui/Toaster.tsx`, mounted in `Shell`): `toast()` in the browser, or
+  `withToast(href, key)` on a server redirect. The address carries a KEY from `TOAST_MESSAGES`, never free text, so a shared
+  link cannot show a made-up message; the key is removed from the address after showing. A toast never claims success the
+  server did not confirm: it fires only on `ok: true` or after the redirect that follows a completed save.
+- **Create menu** entries open the form (`?new=1`, `/finance/invoices/new`) and gain "New task", which asks for the project
+  first (`/projects?newtask=1`) and then opens that project's own New task panel, so assignees still come from its team.
+- `createTask` no longer returns silently on a short title or an assignee outside the team: the panel reopens with the reason.
+- `Empty` takes an optional `action` (the button that fixes the empty state). Text smaller than 12px was raised to 12px
+  everywhere except number badges on icons and keyboard hints. The projects list shows 50 rows a page (figures count all).
+- The Android app gets the same toasts as an automatic update (1.1.0, runtime "2"); no native change.

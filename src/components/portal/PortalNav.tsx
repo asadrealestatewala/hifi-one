@@ -23,7 +23,7 @@ export default function PortalNav({ items, home, label }: { items: PortalNavItem
                 <Icon name={i.icon} className="h-3.5 w-3.5" />
               </span>
               {i.label}
-              {!!i.count && <span className="rounded-full bg-brand px-1.5 text-[11px] font-semibold leading-5 text-white" aria-label={`${i.count} waiting`}>{i.count}</span>}
+              {!!i.count && <span className="rounded-full bg-brand px-1.5 text-xs font-semibold leading-5 text-white" aria-label={`${i.count} waiting`}>{i.count}</span>}
               <span aria-hidden className={`absolute inset-x-2 bottom-0 h-0.5 rounded-full ${on ? "bg-primary" : "bg-transparent group-hover:bg-border"}`} />
             </Link>
           );

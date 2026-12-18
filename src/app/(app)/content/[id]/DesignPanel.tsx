@@ -116,7 +116,7 @@ export default async function DesignPanel({ user, item, claudeOn, imagesOn, flas
               <label key={p.id} title={`${p.name} (${p.from})`} className="relative h-24 w-24 cursor-pointer overflow-hidden rounded-lg border border-border has-[:checked]:border-primary has-[:checked]:ring-2 has-[:checked]:ring-primary">
                 <input type="radio" name="photo" value={p.id} defaultChecked={chosen === p.id} className="sr-only" />
                 <img src={link(p.id)} alt={p.name} className="h-full w-full object-cover" />
-                <span className="absolute inset-x-0 bottom-0 truncate bg-black/55 px-1 text-[10px] text-white">{p.from}</span>
+                <span className="absolute inset-x-0 bottom-0 truncate bg-black/55 px-1 text-xs text-white">{p.from}</span>
               </label>
             ))}
           </div>

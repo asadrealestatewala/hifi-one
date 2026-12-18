@@ -61,7 +61,7 @@ const OUTCOME_OPTION: Record<string, string> = { CONTACTED: "Contacted, still wo
 type OutreachProspect = { id: string; name: string; status: string; assignedToId: string | null; origin: string; addedById: string | null };
 type LastOutreach = { outcome: string; channel?: string | null; result?: string | null; note: string | null; createdAt: Date } | null;
 function LastContact({ last, author }: { last: LastOutreach; author?: string }) {
-  return last ? <p className="text-[11px] text-muted"><span className="font-medium text-text">{OUTCOME_LABEL[last.outcome] ?? last.outcome}</span>{last.channel ? ` · ${CHANNEL_LABEL[last.channel] ?? last.channel}` : ""}{last.result ? ` · ${RESULT_LABEL[last.result] ?? last.result}` : ""} {last.createdAt.toISOString().slice(0, 10)}{author ? ` · ${author}` : ""}{last.note ? `: ${last.note.slice(0, 120)}` : ""}</p> : <p className="text-xs text-muted">Not contacted</p>;
+  return last ? <p className="text-xs text-muted"><span className="font-medium text-text">{OUTCOME_LABEL[last.outcome] ?? last.outcome}</span>{last.channel ? ` · ${CHANNEL_LABEL[last.channel] ?? last.channel}` : ""}{last.result ? ` · ${RESULT_LABEL[last.result] ?? last.result}` : ""} {last.createdAt.toISOString().slice(0, 10)}{author ? ` · ${author}` : ""}{last.note ? `: ${last.note.slice(0, 120)}` : ""}</p> : <p className="text-xs text-muted">Not contacted</p>;
 }
 // Log contact, Delete (a hand-added prospect nobody has contacted yet) and, for a manager, Restore of a dismissed one
 function RowActions({ p, last, who, manager, back, stacked = false }: { back: string; p: OutreachProspect; last: LastOutreach; who: string; manager: boolean; stacked?: boolean }) {
@@ -137,7 +137,7 @@ function SocialCell({ s, prospectId, name, canEdit }: { s: Social | null; prospe
   return (
     <div className="max-w-[16rem] space-y-1">
       <a className="break-all text-xs text-primary hover:underline" href={s.facebookUrl} target="_blank" rel="noopener noreferrer">{s.facebookUrl.replace(/^https:\/\/www\./, "").slice(0, 40)}</a>
-      <p className="text-[11px] text-muted">{s.source === "MANUAL" ? "Added by a person" : "Found on their website"}</p>
+      <p className="text-xs text-muted">{s.source === "MANUAL" ? "Added by a person" : "Found on their website"}</p>
       {s.followers != null || s.lastPostAt || s.likes != null ? (
         <div className="flex flex-wrap gap-1">
           {s.followers != null && <Badge tone="primary">{num(s.followers)} followers</Badge>}

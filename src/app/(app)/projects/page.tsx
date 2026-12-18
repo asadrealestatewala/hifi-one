@@ -5,8 +5,9 @@ import { db } from "@/lib/db";
 import { projectScope } from "@/lib/projects";
 import { projectProgress } from "@/lib/project-rules";
 import { createProject } from "./actions";
-import { AppliedFilters, Avatar, Badge, Chips, Empty, NewButton, Notice, PageHeader, PanelForm, SearchBox, Stat, StatusBadge, ListToolbar } from "@/components/ui";
+import { AppliedFilters, Avatar, Badge, Chips, Empty, NewButton, Notice, PageHeader, Pager, PanelForm, SearchBox, Stat, StatusBadge, ListToolbar } from "@/components/ui";
 import Drawer from "@/components/ui/Drawer";
+import Icon from "@/components/shell/Icon";
 import { isOverdue } from "@/lib/project-rules";
 import TasksView from "./TasksView";
 import WorkloadView from "./WorkloadView";
@@ -20,7 +21,9 @@ import { dateInZone } from "@/lib/hr-rules";
 export const dynamic = "force-dynamic";
 
 const STATUSES = ["ACTIVE", "ON_HOLD", "COMPLETED", "CANCELLED"];
-type SP = { deleted?: string; error?: string; status?: string; q?: string; new?: string; client?: string; campaign?: string; from?: string; view?: string; who?: string; tstatus?: string; priority?: string; project?: string; due?: string; page?: string; person?: string; template?: string; ok?: string; week?: string; report?: string; period?: string; at?: string; plan?: string };
+type SP = { newtask?: string; deleted?: string; error?: string; status?: string; q?: string; new?: string; client?: string; campaign?: string; from?: string; view?: string; who?: string; tstatus?: string; priority?: string; project?: string; due?: string; page?: string; person?: string; template?: string; ok?: string; week?: string; report?: string; period?: string; at?: string; plan?: string };
+
+const PROJECTS_PAGE = 50;
 
 export default async function Projects({ searchParams }: { searchParams: Promise<SP> }) {
   const user = await requirePermission("projects.view");
@@ -63,6 +66,8 @@ export default async function Projects({ searchParams }: { searchParams: Promise
   const campaignName = camp && camp !== "linked" ? (await db.campaign.findFirst({ where: { id: camp, organizationId: user.organizationId }, select: { name: true } }))?.name ?? "unknown" : null;
   const projects = (status === "ARCHIVED" ? archived : status === "ATTENTION" ? [...attention].sort((a, b) => rank(a.id) - rank(b.id)) : all).filter((p) => (!camp || (camp === "linked" ? p.campaignId !== null : p.campaignId === camp)) && (status === "all" || status === "ARCHIVED" || status === "ATTENTION" || p.status === status) && (!q || `${p.name} ${p.number} ${p.clientId ? clientName.get(p.clientId) ?? "" : "internal"}`.toLowerCase().includes(q.toLowerCase())));
   const href = (over: Record<string, string | undefined>) => { const p = new URLSearchParams(); for (const [k, v] of Object.entries({ status: status === "all" ? undefined : status, q, campaign: camp, from: sp.from, ...over })) if (v) p.set(k, v); const t = p.toString(); return `/projects${t ? `?${t}` : ""}`; };
+  // Figures and chips above count every project; the table shows 50 at a time
+  const page = Math.min(Math.max(1, Number.parseInt(sp.page ?? "1", 10) || 1), Math.max(1, Math.ceil(projects.length / PROJECTS_PAGE)));
   return (
     <div className="space-y-5">
       <PageHeader title="Projects" subtitle="Delivery work, progress and deadlines in one place." actions={canManage ? <NewButton href={href({ new: "1" })}>New project</NewButton> : undefined} />
@@ -79,12 +84,12 @@ export default async function Projects({ searchParams }: { searchParams: Promise
         <SearchBox q={q} placeholder="Search project, number or client" hidden={{ status: status === "all" ? undefined : status, campaign: camp, from: sp.from }} />
         <Chips current={status} items={[{ key: "all", label: "All", count: all.length, href: href({ status: undefined }) }, { key: "ATTENTION", label: "Needs attention", count: attention.length, href: href({ status: "ATTENTION" }) }, ...STATUSES.map((s) => ({ key: s, label: s.toLowerCase().replace("_", " ").replace(/^./, (c) => c.toUpperCase()), count: count(s), href: href({ status: s }) })), ...(archived.length ? [{ key: "ARCHIVED", label: "Archived", count: archived.length, href: href({ status: "ARCHIVED" }) }] : [])]} />
       </ListToolbar>
-      {projects.length === 0 ? (status === "ATTENTION" && !q && !camp ? <Empty title="Every open project is on track">Nothing is overdue, near its deadline, over budget or quiet for {STALE_UPDATE_DAYS} days.</Empty> : <Empty title={q || status !== "all" ? "No projects match" : "No projects yet"}>{canManage ? "Start one with New project." : "Projects you work on will appear here."}</Empty>) : (
+      {projects.length === 0 ? (status === "ATTENTION" && !q && !camp ? <Empty title="Every open project is on track">Nothing is overdue, near its deadline, over budget or quiet for {STALE_UPDATE_DAYS} days.</Empty> : <Empty title={q || status !== "all" ? "No projects match" : "No projects yet"} action={canManage && !q && status === "all" ? { href: href({ new: "1" }), label: "New project" } : undefined}>{q || status !== "all" ? "Try another search or filter." : canManage ? "Projects hold the tasks, files and deadlines for each piece of Client work." : "Projects you work on will appear here."}</Empty>) : (
         <div className="card overflow-x-auto !p-0">
           <table className="w-full text-sm">
             <thead className="bg-hover/60 text-left text-xs text-muted"><tr><th className="px-4 py-2.5">Project</th><th className="pr-4">Client</th><th className="pr-4">Status</th><th className="pr-4">Health</th><th className="pr-4">Deadline</th><th className="pr-4">Progress</th></tr></thead>
             <tbody>
-              {projects.map((p) => {
+              {projects.slice((page - 1) * PROJECTS_PAGE, page * PROJECTS_PAGE).map((p) => {
                 const h = health.get(p.id);
                 const pct = projectProgress(p.tasks), late = p.status === "ACTIVE" && p.deadline && p.deadline < new Date();
                 return (
@@ -100,8 +105,32 @@ export default async function Projects({ searchParams }: { searchParams: Promise
               })}
             </tbody>
           </table>
+          {projects.length > PROJECTS_PAGE && <div className="border-t border-border px-4 py-2"><Pager page={page} size={PROJECTS_PAGE} total={projects.length} href={(n) => href({ page: n > 1 ? String(n) : undefined })} /></div>}
         </div>
       )}
+      {canManage && sp.newtask && (() => {
+        // "New task" from the Create menu: pick the project first, then its own New task panel opens (assignees come from that project's team)
+        const open = all.filter((p) => p.status === "ACTIVE" || p.status === "ON_HOLD");
+        return (
+          <Drawer title="New task: choose the project" closeTo={href({ newtask: undefined })}>
+            {open.length === 0 ? (
+              <Empty title="No open projects" action={{ href: href({ newtask: undefined, new: "1" }), label: "New project" }}>A task belongs to a project. Create the project first.</Empty>
+            ) : (
+              <ul className="divide-y divide-border">
+                {open.map((p) => (
+                  <li key={p.id}>
+                    <Link href={`/projects/${p.id}?new=task`} className="flex items-center gap-3 rounded-lg px-2 py-2.5 hover:bg-hover">
+                      <Avatar name={p.name} />
+                      <span className="min-w-0 flex-1"><span className="block truncate font-medium">{p.name}</span><span className="text-xs text-muted">{p.number} · {p.clientId ? clientName.get(p.clientId) : "Internal"}</span></span>
+                      <Icon name="plus" className="h-4 w-4 text-muted" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Drawer>
+        );
+      })()}
       {canManage && sp.new && (
         <Drawer title="New project" closeTo={href({ new: undefined })}>
           <PanelForm action={createProject} closeTo={href({ new: undefined })} submit="Create project" error={sp.error}>

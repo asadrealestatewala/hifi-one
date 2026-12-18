@@ -38,7 +38,7 @@ export default async function FieldVisitsPanel({ user, leadId, zone }: { user: S
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           {image ? <img src={link} alt={f.category === "VISITING_CARD" ? "Visiting card" : "Business premises"} className="h-24 w-24 object-cover" loading="lazy" /> : <span className="flex h-24 w-24 items-center justify-center px-2 text-center text-xs">{f.filename}</span>}
                         </a>
-                        <p className="mt-0.5 text-center text-[11px] text-muted">{f.category === "VISITING_CARD" ? "Visiting card" : "Premises"}</p>
+                        <p className="mt-0.5 text-center text-xs text-muted">{f.category === "VISITING_CARD" ? "Visiting card" : "Premises"}</p>
                       </li>
                     );
                   })}

@@ -63,7 +63,7 @@ export default async function Contacts({ searchParams }: { searchParams: Promise
           <input name="q" defaultValue={sp.q} placeholder="Search name, email, phone, tag…" aria-label="Search contacts" className="input !pl-9" />
         </form>
         <details className="relative">
-          <summary className={`btn-ghost cursor-pointer list-none ${filtersOn ? "!border-primary !text-primary" : ""}`}><Icon name="chart" className="h-4 w-4" />Filters{filtersOn > 0 && <span className="ml-1 rounded-full bg-primary px-1.5 text-[10px] text-white">{filtersOn}</span>}</summary>
+          <summary className={`btn-ghost cursor-pointer list-none ${filtersOn ? "!border-primary !text-primary" : ""}`}><Icon name="chart" className="h-4 w-4" />Filters{filtersOn > 0 && <span className="ml-1 rounded-full bg-primary px-1.5 text-xs text-white">{filtersOn}</span>}</summary>
           <form action="/contacts" className="absolute left-0 z-20 mt-2 grid w-80 gap-3 rounded-2xl border border-border bg-surface p-4 shadow-xl">
             {tab !== "all" && <input type="hidden" name="tab" value={tab} />}{sp.q && <input type="hidden" name="q" value={sp.q} />}
             <div><label className="label" htmlFor="fc">Category</label><select id="fc" name="category" defaultValue={sp.category ?? ""} className="input"><option value="">Any</option>{CATS.map((c) => <option key={c} value={c}>{categoryLabel(c)}</option>)}</select></div>

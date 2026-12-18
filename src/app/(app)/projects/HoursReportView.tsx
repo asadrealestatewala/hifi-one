@@ -71,8 +71,8 @@ function Row({ x, current }: { x: HoursRow; current: boolean }) {
     <tr className="border-t border-border">
       <td className="px-4 py-2.5 font-medium">{x.name}</td>
       <td className="pr-4 text-right">{current && x.availableSoFar !== x.availableHours ? <>{h(x.availableSoFar)} <span className="text-xs text-muted">of {h(x.availableHours)}</span></> : h(x.availableHours)}</td>
-      <td className="pr-4 text-right">{h(x.plannedHours)}{x.unestimated > 0 && <span className="block text-[11px] text-muted">{x.unestimated} without estimate</span>}</td>
-      <td className="pr-4 text-right font-medium">{h(x.loggedHours)}{x.pendingHours > 0 && <span className="block text-[11px] font-normal text-muted">{h(x.pendingHours)} awaiting approval</span>}</td>
+      <td className="pr-4 text-right">{h(x.plannedHours)}{x.unestimated > 0 && <span className="block text-xs text-muted">{x.unestimated} without estimate</span>}</td>
+      <td className="pr-4 text-right font-medium">{h(x.loggedHours)}{x.pendingHours > 0 && <span className="block text-xs font-normal text-muted">{h(x.pendingHours)} awaiting approval</span>}</td>
       <td className="pr-4 text-right">{h(x.clientHours)}</td>
       <td className="pr-4 text-right">{h(x.internalHours)}</td>
       <td className="pr-4">

@@ -120,7 +120,7 @@ export default function TaskListTable({ rows, members, people, selectable, label
                 <td className={`${selectable ? "" : "px-4"} py-2 pr-4`}>
                   <Link href={`/projects/${t.projectId}?task=${t.id}`} className="font-medium hover:underline">{t.title}</Link>
                   {t.labels.length > 0 && <span className="mt-1 flex flex-wrap gap-1">{t.labels.map((l) => <LabelChip key={l.id} label={l} />)}</span>}
-                  {rowError[t.id] && <p role="alert" className="mt-0.5 text-[11px] text-brand">{rowError[t.id]}</p>}
+                  {rowError[t.id] && <p role="alert" className="mt-0.5 text-xs text-brand">{rowError[t.id]}</p>}
                 </td>
                 <td className="max-w-48 truncate pr-4 text-muted"><Link className="hover:underline" href={`/projects/${t.projectId}`} title={t.projectName}>{t.projectName}</Link></td>
                 <td className="pr-4">

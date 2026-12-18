@@ -8,7 +8,7 @@ function Ring({ pct, children, color }: { pct: number; children: React.ReactNode
   return (
     <div className="relative h-14 w-14 shrink-0">
       <svg viewBox="0 0 56 56" className="h-14 w-14 -rotate-90" aria-hidden="true"><circle cx="28" cy="28" r={r} fill="none" stroke="var(--hover)" strokeWidth="6" /><circle cx="28" cy="28" r={r} fill="none" stroke={color} strokeWidth="6" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - Math.min(1, pct))} className="transition-all duration-700" /></svg>
-      <span className="absolute inset-0 flex items-center justify-center text-[11px] font-semibold">{children}</span>
+      <span className="absolute inset-0 flex items-center justify-center text-xs font-semibold">{children}</span>
     </div>
   );
 }
@@ -37,15 +37,15 @@ export default function QuestCard({ name, goals, xp, level, levelName, levelStar
             return (
               <li key={g.id} className="flex flex-col items-center gap-1.5 text-center">
                 <Ring pct={g.value / g.target} color={done ? "var(--success)" : "var(--primary)"}>{done ? <Icon name="check" className="h-5 w-5 text-success" /> : `${g.value}/${g.target}`}</Ring>
-                <span className="text-[11px] font-medium leading-tight">{g.label}</span>
-                {g.detail && <span className="text-[10px] text-muted">{g.detail}</span>}
+                <span className="text-xs font-medium leading-tight">{g.label}</span>
+                {g.detail && <span className="text-xs text-muted">{g.detail}</span>}
               </li>
             );
           })}
         </ul>
         <div className="space-y-2">
           <p className="flex items-center gap-1.5 text-sm font-semibold"><span aria-hidden>🔥</span>{streak} day{streak === 1 ? "" : "s"} streak</p>
-          <ul className="flex flex-wrap gap-1.5">{badges.map((b) => <li key={b.id} title={b.earned ? `Earned: ${b.label}` : `Locked: ${b.label}`} className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${b.earned ? "bg-warning/15 text-warning" : "bg-hover text-muted opacity-60"}`}>{b.earned ? "★ " : "☆ "}{b.label}</li>)}</ul>
+          <ul className="flex flex-wrap gap-1.5">{badges.map((b) => <li key={b.id} title={b.earned ? `Earned: ${b.label}` : `Locked: ${b.label}`} className={`rounded-full px-2 py-0.5 text-xs font-medium ${b.earned ? "bg-warning/15 text-warning" : "bg-hover text-muted opacity-60"}`}>{b.earned ? "★ " : "☆ "}{b.label}</li>)}</ul>
         </div>
       </div>
     </section>

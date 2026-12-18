@@ -56,7 +56,7 @@ export default async function Onboarding({ params, searchParams }: { params: Pro
           <p className="text-sm text-muted">This link is no longer valid: it was already used, a newer code was sent, or it expired. Use the button in your newest email, or ask HR to send a new code.</p>
         ) : (
           <>
-            <ol className="grid grid-cols-4 gap-1 text-center text-[11px] text-muted" aria-label="Progress">
+            <ol className="grid grid-cols-4 gap-1 text-center text-xs text-muted" aria-label="Progress">
               {["Verify email", "Password", "Approval", "Sign in"].map((s, i) => (
                 <li key={s}><span className={`mb-1 block h-1.5 rounded-full ${i === 0 ? "bg-primary" : "bg-border"}`} />{s}</li>
               ))}

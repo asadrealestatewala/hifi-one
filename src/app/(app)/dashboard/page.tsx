@@ -145,7 +145,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           <section className="card space-y-3"><div className="flex items-center justify-between"><h3 className="font-semibold">Collected and spent</h3>{flow.length > 1 && <span className="flex gap-1">{flow.map((f) => <Link key={f.currency} href={href({ cur: f.currency })} className={`rounded-full border px-2.5 py-0.5 text-xs ${f.currency === cur.currency ? "border-primary bg-primary text-white" : "border-border"}`}>{f.currency}</Link>)}</span>}</div>
             {cur ? <FlowChart data={cur.data} currency={cur.currency} /> : <p className="py-8 text-center text-sm text-muted">No payments or expenses yet.</p>}</section>
           <section className="card space-y-3"><h3 className="font-semibold">Position today</h3>
-            {ex.money.length === 0 ? <p className="text-sm text-muted">No postings yet.</p> : ex.money.map((m) => <div key={m.currency}><p className="mb-1 text-xs font-medium text-muted">{m.currency}</p><dl className="grid grid-cols-3 gap-2 text-sm">{[["Cash and bank", m.cash], ["Owed by clients", m.receivables], ["Accounts payable", m.payables]].map(([l, v]) => <div key={l} className="rounded-xl bg-hover p-2.5"><dt className="text-[11px] text-muted">{l}</dt><dd className="mt-0.5 font-semibold tabular-nums">{formatMoney(v, m.currency)}</dd></div>)}</dl></div>)}
+            {ex.money.length === 0 ? <p className="text-sm text-muted">No postings yet.</p> : ex.money.map((m) => <div key={m.currency}><p className="mb-1 text-xs font-medium text-muted">{m.currency}</p><dl className="grid grid-cols-3 gap-2 text-sm">{[["Cash and bank", m.cash], ["Owed by clients", m.receivables], ["Accounts payable", m.payables]].map(([l, v]) => <div key={l} className="rounded-xl bg-hover p-2.5"><dt className="text-xs text-muted">{l}</dt><dd className="mt-0.5 font-semibold tabular-nums">{formatMoney(v, m.currency)}</dd></div>)}</dl></div>)}
             <Link href="/finance/reports?type=aging" className="text-sm text-primary hover:underline">Receivables aging</Link></section>
         </div>
         {att.overdue && att.overdue.rows.length > 0 && <section className="card"><h3 className="mb-1 font-semibold">Most overdue invoices</h3>{att.overdue.rows.map((r) => <Row key={r.id} href={`/finance/invoices/${r.id}`} title={`${r.number} · ${r.client}`} sub={r.due ? `due ${r.due}` : undefined} right={formatMoney(r.outstanding, r.currency)} />)}</section>}
@@ -284,7 +284,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         <div className="relative mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {heroCards.filter((c): c is HeroCard => c !== null).map((c) => (
             <Link key={c.label} href={c.href} className="block rounded-2xl border border-white/20 bg-white/10 p-4 backdrop-blur transition hover:bg-white/20 focus-visible:outline-white">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-white/70">{c.label}</p>
+              <p className="text-xs font-semibold uppercase tracking-wider text-white/70">{c.label}</p>
               <p className="mt-1 text-2xl font-semibold tabular-nums">{c.value}</p>
               <p className="truncate text-xs text-white/70">{c.sub}</p>
             </Link>

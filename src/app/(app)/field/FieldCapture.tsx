@@ -248,7 +248,7 @@ function VisitSheet({ countries, defaultCountry, productName, businessLabel, rev
                 <li key={i} className="relative">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={previews[i]} alt={p.category === "VISITING_CARD" ? "Visiting card" : "Premises"} className="h-20 w-20 rounded-lg object-cover" />
-                  <span className="absolute bottom-1 left-1 rounded bg-black/60 px-1 text-[10px] text-white">{p.category === "VISITING_CARD" ? "Card" : "Premises"}</span>
+                  <span className="absolute bottom-1 left-1 rounded bg-black/60 px-1 text-xs text-white">{p.category === "VISITING_CARD" ? "Card" : "Premises"}</span>
                   <button type="button" aria-label="Remove photo" onClick={() => setPhotos(photos.filter((_, j) => j !== i))} className="absolute -right-1.5 -top-1.5 rounded-full bg-surface p-0.5 shadow"><Icon name="close" /></button>
                 </li>
               ))}</ul>
