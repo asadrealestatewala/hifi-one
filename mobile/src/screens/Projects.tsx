@@ -1,4 +1,4 @@
-// The Projects section: my projects with progress and what is waiting, a project's open tasks (reassign to someone on the team),
+// The Projects section: my projects with progress and what is waiting, a project's open tasks (hand to someone on the team),
 // client requests to accept as a task or decline, deliverables with the client, and client support requests. The server applies
 // the website's rules: project scope, only the project manager decides requests, support.manage to reply.
 import { useState } from "react";
@@ -6,6 +6,7 @@ import { Alert, Pressable, RefreshControl, ScrollView, Text, TextInput, View } f
 import { api, type Approvals, type Me, type ProjectDetail, type Projects as Data, type SupportDetail, type SupportList } from "../api";
 import { Back, Button, C, Card, Chips, Empty, ErrorText, Failed, H, Loading, Muted, OkText, Pill, fmtDate, fmtTime, input } from "../ui";
 import { useLoad } from "../useLoad";
+import { showToast } from "../toast";
 
 type Part = "projects" | "support";
 
@@ -71,8 +72,13 @@ function ProjectPage({ id, onBack }: { id: string; onBack: () => void }) {
 
   async function assign(taskId: string, userId: string | null) {
     setBusy(taskId); setMsg({});
-    try { const r = await api<ProjectDetail>(`projects/${id}`, { method: "POST", body: { action: "assign", taskId, userId } }); setData(r); setMsg({ ok: r.message }); setPicking(null); }
-    catch (e) { setMsg({ error: e instanceof Error ? e.message : "Could not save." }); }
+    try {
+      const r = await api<ProjectDetail>(`projects/${id}`, { method: "POST", body: { action: "assign", taskId, userId } });
+      setData(r); setPicking(null);
+      const who = data?.team.find((m) => m.id === userId)?.name;
+      showToast(who ? `Handed to ${who}` : r.message ?? "Saved");
+    }
+    catch (e) { const m = e instanceof Error ? e.message : "Could not save."; setMsg({ error: m }); showToast(m, "error"); }
     setBusy("");
   }
   async function decide(reqId: string, decision: "approve" | "reject") {
@@ -133,14 +139,14 @@ function ProjectPage({ id, onBack }: { id: string; onBack: () => void }) {
           </View>
           {data.canReassign && (picking === t.id ? (
             <View style={{ gap: 6 }}>
-              <Muted>Give it to:</Muted>
+              <Muted>Hand to:</Muted>
               {data.team.filter((m) => m.id !== t.assigneeId).map((m) => (
                 <Button key={m.id} title={`${m.name}${m.role ? ` (${m.role})` : ""}`} kind="ghost" busy={busy === t.id} disabled={!!busy} onPress={() => assign(t.id, m.id)} />
               ))}
               {data.team.length === 0 && <Muted>Add people to the project team on the website first.</Muted>}
               <Button title="Cancel" kind="ghost" onPress={() => setPicking(null)} />
             </View>
-          ) : <Button title="Reassign" kind="ghost" onPress={() => setPicking(t.id)} />)}
+          ) : <Button title="Hand to…" kind="ghost" onPress={() => setPicking(t.id)} />)}
         </Card>
       ))}
     </ScrollView>

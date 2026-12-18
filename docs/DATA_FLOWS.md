@@ -116,3 +116,11 @@ Owner: `src/lib/partner-resale.ts`. Resale terms (`PartnerResaleTerm`) and schoo
 ## Client request to task (2026-11-18)
 
 Client portal → `raiseRequest` (project must be the session client's, open) → notice to the project manager → project page Overview and Approvals list it → the project manager or `projects.manage` calls `approveRequest` (one transaction: claim the request, create the client-visible task, link it; then `taskAssigned` and a portal notice) or `declineRequest` (reason required, portal notice). `ClientRequest` owns the ask and the decision; `Task` owns the work from then on. No financial effect.
+
+
+## Hand a task to a team member (2026-12-18)
+
+Owner: `src/lib/tasks.ts` `handTask`. Who: the project's manager or `projects.manage`. Writes `Task.assigneeId` and `Task.assignedAt`
+only. Then: audit `task.hand`, notification to the new assignee (`taskAssigned`), board and `/me/tasks` revalidated. Reads:
+`/me/tasks?show=team` (`src/lib/team-work.ts`) lists open tasks held by others in projects the person manages or tasks they created.
+No portal, money or report effect beyond what assignment already feeds (deadline countdown starts from `assignedAt`).

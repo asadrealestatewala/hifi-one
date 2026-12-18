@@ -10,6 +10,7 @@ import QuickDone from "./QuickDone";
 import TaskCountdown from "@/components/ui/TaskCountdown";
 import { deadlineView, type DeadlineCalendar } from "@/lib/task-deadline";
 import { getCalendar } from "@/lib/working-calendar";
+import { heldFor, loadTeamWork, type TeamWorkRow } from "@/lib/team-work";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +26,8 @@ const label = (s: string) => s.toLowerCase().replace(/_/g, " ").replace(/^./, (c
 // Everything assigned to the signed-in person, across projects, grouped by when it is due, with one tick to finish a
 // task. It is their own list, scoped by assignee and organization. It opens on today (overdue and due today, HR's
 // Required Changes item 4); ?range=week adds the rest of the week and ?range=all everything open. ?group=<key> shows one
-// group in full, page by page; ?show=done is everything they have finished.
+// group in full, page by page; ?show=done is everything they have finished. ?show=team ("Waiting on my team") lists open
+// tasks the person has passed to others (projects they manage, or tasks they created), longest held first.
 export default async function MyTasks({ searchParams }: { searchParams: Promise<{ show?: string; group?: string; page?: string; range?: string }> }) {
   const user = await requireUser();
   const sp = await searchParams;
@@ -35,18 +37,20 @@ export default async function MyTasks({ searchParams }: { searchParams: Promise<
   const today = dateInZone(new Date(), tz);
   const canMove = user.permissions.has("tasks.edit");
   const showDone = sp.show === "done";
+  const showTeam = sp.show === "team";
   const group = (WORK_GROUPS as readonly string[]).includes(sp.group ?? "") ? (sp.group as WorkGroup) : null;
   const pg = paging(sp.page);
   const range: Range = sp.range === "week" || sp.range === "all" ? sp.range : "today";
   const mine = { assigneeId: user.id, project: { organizationId: user.organizationId, status: { not: "CANCELLED" as const }, archivedAt: null } };
 
-  const [summary, focus, doneRows, doneCount, myCampaigns] = await Promise.all([
+  const [summary, focus, doneRows, doneCount, myCampaigns, team] = await Promise.all([
     loadMyWork(db, { organizationId: user.organizationId, userId: user.id, today, timeZone: tz, perGroup: PER_GROUP }),
     group ? loadMyWork(db, { organizationId: user.organizationId, userId: user.id, today, timeZone: tz, only: { group, skip: pg.skip, take: pg.take } }) : null,
     showDone ? db.task.findMany({ where: { ...mine, status: "DONE" }, include: { project: { select: { id: true, name: true, number: true, status: true } } }, orderBy: [{ completedAt: { sort: "desc", nulls: "last" } }, { id: "asc" }], skip: pg.skip, take: pg.take }) : [],
     db.task.count({ where: { ...mine, status: "DONE" } }),
     // Campaigns the person is on are part of their workload, whether or not they can open the campaign list
     db.campaignMember.findMany({ where: { userId: user.id, campaign: { organizationId: user.organizationId, archivedAt: null } }, include: { campaign: { select: { id: true, name: true, code: true, status: true, endDate: true } } }, orderBy: { addedAt: "desc" } }),
+    loadTeamWork(db, { organizationId: user.organizationId, userId: user.id, skip: showTeam ? pg.skip : 0, take: showTeam ? pg.take : 1 }),
   ]);
   const count = (k: WorkSection["key"]) => summary.sections.find((s) => s.key === k)?.count ?? 0;
   const canOpenCampaigns = user.permissions.has("campaigns.view");
@@ -65,15 +69,20 @@ export default async function MyTasks({ searchParams }: { searchParams: Promise<
         <Stat label="Next 7 days" value={count("week")} href="/me/tasks?group=week" />
         <Stat label="Done today" value={count("done")} hint={`${summary.open} still open`} icon="check" />
       </div>
-      <Chips current={showDone ? "done" : group ?? range} items={[
+      <Chips current={showDone ? "done" : showTeam ? "team" : group ?? range} items={[
         { key: "today", label: "Today", count: todayCount, href: "/me/tasks" },
         { key: "week", label: "This week", count: weekCount, href: "/me/tasks?range=week" },
         { key: "all", label: "All open", count: summary.open, href: "/me/tasks?range=all" },
         ...(group ? [{ key: group, label: WORK_GROUP_LABEL[group], count: count(group), href: `/me/tasks?group=${group}` }] : []),
         { key: "done", label: "Done", count: doneCount, href: "/me/tasks?show=done" },
+        ...(team.count > 0 || showTeam ? [{ key: "team", label: "Waiting on my team", count: team.count, href: "/me/tasks?show=team" }] : []),
       ]} />
 
-      {showDone ? (
+      {showTeam ? (
+        team.count === 0 ? <Empty title="Nothing waiting on your team">Tasks you hand to your team, in projects you manage or tasks you created, appear here until they are done.</Empty> : (
+          <TeamTable rows={team.rows} footer={<Pager page={pg.page} size={pg.size} total={team.count} href={(n) => `/me/tasks?show=team${n > 1 ? `&page=${n}` : ""}`} />} />
+        )
+      ) : showDone ? (
         doneRows.length === 0 ? <Empty title="Nothing finished yet">Tasks you tick as done will appear here.</Empty> : (
           <TaskTable cal={cal} rows={doneRows.map((t) => ({ id: t.id, title: t.title, status: t.status, priority: t.priority, dueDate: t.dueDate, dueTime: t.dueTime, assignedAt: t.assignedAt, createdAt: t.createdAt, completedAt: t.completedAt, project: t.project, parentTitle: null, openSubtasks: 0, waiting: 0 }))} today={today} canMove={false}
             footer={<Pager page={pg.page} size={pg.size} total={doneCount} href={(n) => `/me/tasks?show=done${n > 1 ? `&page=${n}` : ""}`} />} />
@@ -160,6 +169,35 @@ function TaskTable({ rows, canMove, done = false, footer, cal }: { rows: WorkRow
                   {dv ? <span className="flex flex-col items-start gap-1"><TaskCountdown deadline={dv.deadline} from={dv.from} completedAt={dv.completedAt} title={dv.title} /><span className="whitespace-nowrap">{dv.title}</span></span> : due ?? ""}
                 </td>
                 <td className="pr-4">{editable && !done ? <MyTaskStatus id={t.id} status={t.status} title={t.title} /> : <StatusBadge status={t.status} />}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      {footer}
+    </div>
+  );
+}
+
+// Read-only: the person holding the task moves it; the manager chases it from here or opens it on the project.
+function TeamTable({ rows, footer }: { rows: TeamWorkRow[]; footer?: React.ReactNode }) {
+  const now = new Date();
+  return (
+    <div className="card overflow-x-auto !p-0">
+      <table className="w-full min-w-[640px] table-fixed text-sm">
+        <colgroup><col /><col className="w-[20%]" /><col className="w-[22%]" /><col className="w-32" /><col className="w-32" /></colgroup>
+        <thead className="bg-hover/60 text-left text-xs text-muted"><tr><th className="px-4 py-2.5">Task</th><th className="pr-4">With</th><th className="pr-4">Project</th><th className="pr-4">Held for</th><th className="pr-4">Status</th></tr></thead>
+        <tbody>
+          {rows.map((t) => {
+            const days = (now.getTime() - t.heldSince.getTime()) / 86_400_000;
+            return (
+              <tr key={t.id} className="border-t border-border transition hover:bg-hover/50">
+                <td className="px-4 py-2.5"><Link href={`/projects/${t.project.id}?task=${t.id}`} className="font-medium hover:underline">{t.title}</Link>
+                  {t.dueDate && <span className="mt-0.5 block text-xs text-muted">Due {t.dueDate.toISOString().slice(0, 10)}</span>}</td>
+                <td className="truncate pr-4">{t.assignee.name}</td>
+                <td className="truncate pr-4 text-muted"><Link className="hover:underline" href={`/projects/${t.project.id}?tab=tasks`} title={t.project.name}>{t.project.name}</Link></td>
+                <td className={`pr-4 text-xs ${days >= 3 ? "font-medium text-brand" : "text-muted"}`}>{heldFor(t.heldSince, now)}</td>
+                <td className="pr-4"><StatusBadge status={t.status} /></td>
               </tr>
             );
           })}

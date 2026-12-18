@@ -22,6 +22,9 @@ import { currentTimer } from "@/lib/task-timer";
 import ProjectTabs, { type ProjectTab } from "./ProjectTabs";
 import { resolveTab } from "./tabs";
 import TaskBoard from "./TaskBoard";
+import TaskViews from "./TaskViews";
+import { TASK_VIEW_COOKIE, readTaskView } from "./task-view";
+import { cookies } from "next/headers";
 import TaskDetail from "./TaskDetail";
 import TaskChecklist from "./TaskChecklist";
 import { listChecklist, listSavedChecklists } from "@/lib/task-checklists";
@@ -74,11 +77,13 @@ export default async function ProjectPage({
   const canMeet = can("meetings.use");
   const canRemove = can("records.delete");
   const closed = project.status === "COMPLETED" || project.status === "CANCELLED";
+  const taskView = readTaskView((await cookies()).get(TASK_VIEW_COOKIE)?.value);
   const base = `/projects/${project.id}`;
   const now = new Date();
   const todayIso = now.toISOString().slice(0, 10);
 
-  const [projectCampaign, orgUsers, client, milestonesRaw, latest, waitingOnClient, nextMeeting, assetRights] = await Promise.all([
+  // One round of independent reads (labels, time zone and working calendar used to wait for each other in turn)
+  const [projectCampaign, orgUsers, client, milestonesRaw, latest, waitingOnClient, nextMeeting, assetRights, labels, profile, cal] = await Promise.all([
     project.campaignId ? db.campaign.findFirst({ where: { id: project.campaignId, organizationId: org }, select: { id: true, name: true } }) : null,
     db.user.findMany({ where: { organizationId: org, active: true, userType: "EMPLOYEE" }, orderBy: { name: "asc" }, select: { id: true, name: true } }),
     project.clientId ? db.client.findUnique({ where: { id: project.clientId } }) : null,
@@ -87,9 +92,10 @@ export default async function ProjectPage({
     db.deliverable.count({ where: { projectId: project.id, organizationId: org, status: "PENDING" } }),
     canMeet ? db.meeting.findFirst({ where: { organizationId: org, projectId: project.id, status: { in: ["SCHEDULED", "LIVE"] }, OR: [{ scheduledAt: null }, { scheduledAt: { gte: now } }] }, orderBy: { scheduledAt: "asc" }, select: { id: true, title: true, scheduledAt: true, status: true } }) : null,
     projectAssetRights(db, toFileActor(user), project.id),
+    listLabels(db, user.organizationId),
+    db.companyProfile.findFirst({ where: { organizationId: org, isDefault: true }, select: { timezone: true } }),
+    getCalendar(db, user.organizationId),
   ]);
-  const labels = await listLabels(db, user.organizationId);
-  const profile = await db.companyProfile.findFirst({ where: { organizationId: org, isDefault: true }, select: { timezone: true } });
   const canDecide = canManage || project.managerId === user.id;
   const [fin, fileCount, removalBlockers, healthMap, requests] = await Promise.all([
     canCosts ? projectProfitability(db, org, project.id) : null,
@@ -120,7 +126,6 @@ export default async function ProjectPage({
   const milestones = milestonesRaw.map((m) => ({ name: m.name, dueDate: m.dueDate ? String(m.dueDate).slice(0, 10) : null }));
   const nextMilestone = milestonesRaw.filter((m) => m.status !== "DONE").sort((a, b) => String(a.dueDate ?? "9999").localeCompare(String(b.dueDate ?? "9999")))[0] ?? null;
   const openTasks = top.filter((t) => t.status !== "DONE");
-  const cal = await getCalendar(db, user.organizationId);
   // Issues and reviews: open ones for the board and the overview, every one for the open task's panel
   const [openIssues, openReviews, taskReviews, taskIssues] = await Promise.all([
     db.taskIssue.findMany({ where: { status: "OPEN", task: { projectId: project.id } }, orderBy: { createdAt: "asc" }, select: { id: true, taskId: true, body: true, reportedById: true, createdAt: true } }),
@@ -304,27 +309,36 @@ export default async function ProjectPage({
     </div>
   );
 
+  const boardProps = {
+    reviewLimit: cal.reviewResponseMinutes,
+    canMove: canMove && !closed,
+    userId: user.id,
+    isManager: canManage || project.managerId === user.id,
+    quickAddProjectId: canManage && !closed ? project.id : null,
+    team: project.members.map((m) => ({ id: m.userId, name: nameOf.get(m.userId) ?? "Unknown", role: m.role })),
+    tasks: top.map((t) => ({
+            id: t.id, title: t.title, status: t.status, priority: t.priority,
+            assignee: t.assigneeId ? nameOf.get(t.assigneeId) ?? "Unknown" : null, assigneeId: t.assigneeId,
+            due: t.dueDate ? t.dueDate.toISOString().slice(0, 10) : null,
+            overdue: isOverdue(t), deadline: deadlineView(t, cal, now),
+            openIssues: issuesOn.get(t.id) ?? 0, waitingSince: t.status === "REVIEW" ? waitingSince.get(t.id) ?? null : null, revisions: t.revisionCount,
+            subDone: project.tasks.filter((x) => x.parentId === t.id && x.status === "DONE").length, subTotal: project.tasks.filter((x) => x.parentId === t.id).length,
+            checkDone: checkDone.get(t.id) ?? 0, checkTotal: checkTotal.get(t.id) ?? 0,
+            waitingFor: openBlockers(t.blockedBy, byId).map((x) => x.title), recurrence: t.recurrence, href: taskHref(t.id), labelIds: t.labelIds,
+          })),
+    labels: labels,
+  };
+  const boardKey = project.tasks.map((t) => `${t.id}:${t.status}:${t.blockedBy.join("")}:${t.labelIds.join("")}:${checkDone.get(t.id) ?? 0}/${checkTotal.get(t.id) ?? 0}`).join(",") + labels.map((l) => l.name + l.color).join("");
   const tasks = (
     <div key="tasks" className="space-y-6">
-      <TaskBoard reviewLimit={cal.reviewResponseMinutes}
-        key={project.tasks.map((t) => `${t.id}:${t.status}:${t.blockedBy.join("")}:${t.labelIds.join("")}:${checkDone.get(t.id) ?? 0}/${checkTotal.get(t.id) ?? 0}`).join(",") + labels.map((l) => l.name + l.color).join("")}
-        canMove={canMove && !closed}
-        userId={user.id}
-        isManager={canManage || project.managerId === user.id}
-        tasks={top.map((t) => ({
-          id: t.id, title: t.title, status: t.status, priority: t.priority,
-          assignee: t.assigneeId ? nameOf.get(t.assigneeId) ?? "Unknown" : null, assigneeId: t.assigneeId,
-          due: t.dueDate ? t.dueDate.toISOString().slice(0, 10) : null,
-          overdue: isOverdue(t), deadline: deadlineView(t, cal, now),
-          openIssues: issuesOn.get(t.id) ?? 0, waitingSince: t.status === "REVIEW" ? waitingSince.get(t.id) ?? null : null, revisions: t.revisionCount,
-          subDone: project.tasks.filter((x) => x.parentId === t.id && x.status === "DONE").length, subTotal: project.tasks.filter((x) => x.parentId === t.id).length,
-          checkDone: checkDone.get(t.id) ?? 0, checkTotal: checkTotal.get(t.id) ?? 0,
-          waitingFor: openBlockers(t.blockedBy, byId).map((x) => x.title), recurrence: t.recurrence, href: taskHref(t.id), labelIds: t.labelIds,
-        }))}
-        labels={labels}
+      <TaskViews initial={taskView}
+        board={<TaskBoard key={boardKey} {...boardProps} />}
+        list={<TaskBoard key={`list-${boardKey}`} mode="list" {...boardProps} />}
+        timeline={
+          <ProjectTimeline projectId={project.id} canEdit={(canManage || project.managerId === user.id) && !closed} today={todayIso} projectStart={project.startDate} deadline={project.deadline} milestones={milestones}
+            tasks={top.map((t) => ({ id: t.id, title: t.title, status: t.status, createdAt: t.createdAt, startDate: t.startDate, dueDate: t.dueDate, completedAt: t.completedAt, assignee: t.assigneeId ? nameOf.get(t.assigneeId) ?? null : null, blockedBy: t.blockedBy }))} />
+        }
       />
-      <ProjectTimeline projectId={project.id} canEdit={(canManage || project.managerId === user.id) && !closed} today={todayIso} projectStart={project.startDate} deadline={project.deadline} milestones={milestones}
-        tasks={top.map((t) => ({ id: t.id, title: t.title, status: t.status, createdAt: t.createdAt, startDate: t.startDate, dueDate: t.dueDate, completedAt: t.completedAt, assignee: t.assigneeId ? nameOf.get(t.assigneeId) ?? null : null, blockedBy: t.blockedBy }))} />
       <ProjectDepth user={user} projectId={project.id} closed={closed} part="milestones" />
     </div>
   );

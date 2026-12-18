@@ -10,7 +10,9 @@ import { notify } from "@/lib/notifications";
 // HR or the person's manager decides. The rule itself lives in decideLeave, which is also what My leave calls,
 // so a decision made here and a decision made there can never differ.
 async function decide(user: SessionUser, formData: FormData, approve: boolean): Promise<void> {
-  const back = String(formData.get("back") ?? "/hr/leave");
+  // Back to the screen the decision was made on (HR leave, My team, Approvals); only paths inside the app
+  const asked = String(formData.get("back") ?? "/hr/leave");
+  const back = asked.startsWith("/") && !asked.startsWith("//") ? asked : "/hr/leave";
   try {
     const decided = await decideLeave(db, {
       requestId: String(formData.get("id")), approverId: user.id, approve, note: String(formData.get("note") ?? ""),
@@ -26,6 +28,7 @@ async function decide(user: SessionUser, formData: FormData, approve: boolean): 
     throw e;
   }
   revalidatePath("/hr/leave");
+  revalidatePath("/approvals");
   redirect(`${back}${back.includes("?") ? "&" : "?"}ok=${encodeURIComponent(approve ? "Approved." : "Rejected.")}`);
 }
 

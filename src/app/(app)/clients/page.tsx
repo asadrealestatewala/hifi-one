@@ -109,7 +109,7 @@ export default async function Clients({ searchParams }: { searchParams: Promise<
         <Drawer title="Add client" closeTo={href({ new: undefined })}>
           <PanelForm action={createClient} closeTo={href({ new: undefined })} submit="Add client" error={sp.error} hint="You can add contacts and a portal login afterwards.">
             <div className="grid gap-3 sm:grid-cols-2">
-              {[["name", "Client name", true], ["email", "Email", false], ["phone", "Phone", false], ["country", "Country", false], ["taxId", "Tax ID", false]].map(([n, l, r]) => (
+              {[["name", "Client name", true], ["email", "Email", false], ["phone", "Phone", false]].map(([n, l, r]) => (
                 <div key={String(n)} className={n === "name" ? "sm:col-span-2" : ""}>
                   <label className="label" htmlFor={String(n)}>{String(l)}</label>
                   <input id={String(n)} name={String(n)} required={Boolean(r)} className="input" />
@@ -119,19 +119,28 @@ export default async function Clients({ searchParams }: { searchParams: Promise<
                 <label className="label" htmlFor="clientType">Client type</label>
                 <select id="clientType" name="clientType" className="input" defaultValue="MARKETING">{CLIENT_TYPES.map((t) => <option key={t} value={t}>{CLIENT_TYPE_LABEL[t]}</option>)}</select>
               </div>
-              <div>
-                <label className="label" htmlFor="currency">Billing currency</label>
-                <select id="currency" name="currency" className="input" defaultValue="USD">{["PKR", "USD", "AED", "GBP"].map((c) => <option key={c}>{c}</option>)}</select>
-              </div>
-              <div>
-                <label className="label" htmlFor="paymentTermsDays">Payment terms (days)</label>
-                <input id="paymentTermsDays" name="paymentTermsDays" type="number" defaultValue={14} min={0} max={365} className="input" />
-              </div>
-              <div className="sm:col-span-2">
-                <label className="label" htmlFor="billingAddress">Billing address</label>
-                <textarea id="billingAddress" name="billingAddress" rows={2} className="input" />
-              </div>
             </div>
+            {/* Name, contact and type are enough to start; billing details are optional and folded away */}
+            <details className="rounded-xl border border-border px-3 py-2 [&[open]>summary]:mb-3">
+              <summary className="cursor-pointer text-sm font-medium text-primary">More details: country, tax ID, billing</summary>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {[["country", "Country"], ["taxId", "Tax ID"]].map(([n, l]) => (
+                  <div key={n}><label className="label" htmlFor={n}>{l}</label><input id={n} name={n} className="input" /></div>
+                ))}
+                <div>
+                  <label className="label" htmlFor="currency">Billing currency</label>
+                  <select id="currency" name="currency" className="input" defaultValue="USD">{["PKR", "USD", "AED", "GBP"].map((c) => <option key={c}>{c}</option>)}</select>
+                </div>
+                <div>
+                  <label className="label" htmlFor="paymentTermsDays">Payment terms (days)</label>
+                  <input id="paymentTermsDays" name="paymentTermsDays" type="number" defaultValue={14} min={0} max={365} className="input" />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="label" htmlFor="billingAddress">Billing address</label>
+                  <textarea id="billingAddress" name="billingAddress" rows={2} className="input" />
+                </div>
+              </div>
+            </details>
           </PanelForm>
         </Drawer>
       )}

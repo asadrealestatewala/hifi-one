@@ -101,3 +101,25 @@ export async function addComment(db: Db, p: { projectId: string; taskId: string;
   if (body.length > 4000) throw new TaskError("The comment is too long.");
   return db.taskComment.create({ data: { taskId: p.taskId, authorId: p.authorId, body, internal: p.internal ?? true } });
 }
+
+// "Hand to": a project manager passes an open task to a team member (designer, editor, ads expert). Only the assignee and
+// the hand-over time change; the caller has checked that the person may manage the project, audits and notifies.
+export async function handTask(db: Db, p: { projectId: string; taskId: string; toUserId: string; now?: Date }): Promise<{ task: Task; fromUserId: string | null }> {
+  const task = await load(db, p.projectId, p.taskId);
+  if (task.status === "DONE") throw new TaskError("This task is done. Reopen it before handing it on.");
+  if (task.assigneeId === p.toUserId) throw new TaskError("The task is already with that person.");
+  const member = await db.projectMember.findUnique({ where: { projectId_userId: { projectId: p.projectId, userId: p.toUserId } } });
+  if (!member) throw new TaskError("Hand tasks only to people on this project's team.");
+  const updated = await db.task.update({ where: { id: task.id }, data: { assigneeId: p.toUserId, assignedAt: p.now ?? new Date() } });
+  return { task: updated, fromUserId: task.assigneeId };
+}
+
+// Quick add at the foot of a board column: a title alone, into To do or In progress. Details (assignee, due date) follow
+// with "Hand to" or the task panel. The caller has checked project management rights, audits and revalidates.
+export const QUICK_ADD_STATUSES = ["TODO", "IN_PROGRESS"] as const;
+export async function quickAddTask(db: Db, p: { projectId: string; title: string; status: string; actorId: string }): Promise<Task> {
+  const title = p.title.trim().replace(/\s+/g, " ").slice(0, 200);
+  if (title.length < 2) throw new TaskError("Give the task a title of at least 2 characters.");
+  if (!(QUICK_ADD_STATUSES as readonly string[]).includes(p.status)) throw new TaskError("Add new tasks to To do or In progress.");
+  return db.task.create({ data: { projectId: p.projectId, title, status: p.status, createdById: p.actorId, startedAt: p.status === "IN_PROGRESS" ? new Date() : null } });
+}

@@ -573,3 +573,27 @@ menu, and that the CRM is in daily use, so no change may touch lead records, sta
 - `Empty` takes an optional `action` (the button that fixes the empty state). Text smaller than 12px was raised to 12px
   everywhere except number badges on icons and keyboard hints. The projects list shows 50 rows a page (figures count all).
 - The Android app gets the same toasts as an automatic update (1.1.0, runtime "2"); no native change.
+
+
+## 2026-12-18: Friendliness Phase 2 (act where you are)
+
+Asad's main daily flow: the CMO or COO assigns design, video editing and ad campaign tasks to a project manager, who runs them or
+hands them to the designer, editor or ads expert. Phase 2 makes that flow one tap and keeps people on the page.
+
+- **Hand to** (`handTask` in `src/lib/tasks.ts`, `handTaskAction`): the project manager (or anyone with `projects.manage`) passes an
+  open task to a project team member from the board or list. Only the assignee and `assignedAt` change; audited as `task.hand`
+  and the new assignee is notified (`taskAssigned`). Done tasks and people outside the team are refused. Staff still cannot
+  create or hand on tasks themselves (Asad, 2026-12-18: keep the existing workflow).
+- **Waiting on my team** (`src/lib/team-work.ts`, `/me/tasks?show=team`): open tasks held by someone else in projects the person
+  manages or tasks they created, longest held first. Read-only; no schema change.
+- **Quick add** (`quickAddTask`, `quickAddTaskAction`): a title at the foot of To do or In progress. Same rule as the full form:
+  `projects.manage` only. Details follow with Hand to or the task panel.
+- **List / Board / Timeline** on the Tasks tab, remembered in the plain cookie `hifi_task_view` (no personal data).
+- **Approvals**: leave and off-site days are approved or declined on `/approvals` through the same actions HR uses
+  (`approveLeaveRequest`, `rejectLeaveRequest`, `decideSiteVisitAction`), so there is still one writer per fact. Money items
+  (vouchers, commissions), lead wins and new staff keep linking to their own screens. The leave action's `back` now only accepts
+  in-app paths.
+- **Shorter forms**: New project shows name, Client, manager and deadline; New Client shows name, email, phone and type. The rest
+  sits under "More details" and is still submitted. The CRM lead form is untouched (Asad: "make sure no leads get disturbed").
+- Not done in this phase: clock in from My day (it carries the monitoring consent step, so it stays on My attendance) and loading
+  project tabs only when opened (the page now reads labels, time zone and calendar in one round instead of three).
