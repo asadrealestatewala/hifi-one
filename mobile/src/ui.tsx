@@ -1,7 +1,7 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text, View, type TextStyle, type ViewStyle } from "react-native";
 import type { ReactNode } from "react";
 
-export const C = { bg: "#f6f7fb", fg: "#161a33", surface: "#ffffff", border: "#e5e7f0", muted: "#6b7189", primary: "#d4141b", navy: "#12163a", danger: "#9f1239", hover: "#f0f1f8", success: "#1e7a46" };
+export const C = { bg: "#f6f7fb", fg: "#161a33", surface: "#ffffff", border: "#e5e7f0", muted: "#6b7189", primary: "#d4141b", navy: "#12163a", danger: "#9f1239", warning: "#8a5a00", hover: "#f0f1f8", success: "#1e7a46" };
 
 export function Button({ title, onPress, busy, kind = "primary", disabled }: { title: string; onPress: () => void; busy?: boolean; kind?: "primary" | "ghost"; disabled?: boolean }) {
   const ghost = kind === "ghost";
@@ -42,7 +42,7 @@ export function Chips<K extends string>({ items, value, onChange }: { items: [K,
 // A small coloured label; the words always carry the meaning, the colour only helps.
 export function Pill({ text, tone = "neutral" }: { text: string; tone?: "neutral" | "warning" | "danger" | "success" | "primary" }) {
   const bg = { neutral: C.hover, warning: "#fdf3e1", danger: "#fbe9e7", success: "#e6f5ec", primary: "#ecebfd" }[tone];
-  const fg = { neutral: C.muted, warning: "#8a5a00", danger: C.danger, success: "#1e7a46", primary: C.primary }[tone];
+  const fg = { neutral: C.muted, warning: C.warning, danger: C.danger, success: "#1e7a46", primary: C.primary }[tone];
   return <Text style={{ backgroundColor: bg, color: fg, fontSize: 12, fontWeight: "600", paddingHorizontal: 8, paddingVertical: 2, borderRadius: 99, overflow: "hidden", alignSelf: "flex-start" }}>{text}</Text>;
 }
 export const input: TextStyle = { borderWidth: 1, borderColor: C.border, borderRadius: 10, padding: 10, fontSize: 15, color: C.fg, backgroundColor: C.bg };
@@ -55,7 +55,7 @@ const s = StyleSheet.create({
   btn: { backgroundColor: C.primary, borderRadius: 10, paddingVertical: 12, paddingHorizontal: 18, alignItems: "center", minHeight: 46, justifyContent: "center" },
   btnGhost: { backgroundColor: "transparent", borderWidth: 1, borderColor: C.primary },
   btnText: { color: "#fff", fontWeight: "600", fontSize: 15 },
-  card: { backgroundColor: C.surface, borderRadius: 14, borderWidth: 1, borderColor: C.border, padding: 14, gap: 8 },
+  card: { backgroundColor: C.surface, borderRadius: 16, borderWidth: 1, borderColor: C.border, padding: 14, gap: 8 },
   h: { fontSize: 20, fontWeight: "700", color: C.fg },
 });
 // Money with its currency, never added across currencies. Digits grouped by hand so it reads the same on every phone.

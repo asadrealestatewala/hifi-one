@@ -183,7 +183,7 @@ export default async function ProjectPage({
           <div className={`h-full rounded-full ${progress >= 100 ? "bg-success" : "bg-primary"}`} style={{ width: `${progress}%` }} />
         </div>
       </div>
-      <Stat label="Open tasks" href="#tasks" value={openTasks.length} hint={overdue.length > 0 ? <span className="text-brand font-medium">{overdue.length} overdue</span> : "None overdue"} />
+      <Stat label="Open tasks" href="#tasks" value={openTasks.length} hint={overdue.length > 0 ? <span className="text-warning font-medium">{overdue.length} overdue</span> : "None overdue"} />
       <Stat label="Next milestone" href="#milestones" value={<span className="text-base">{nextMilestone ? nextMilestone.name : "None set"}</span>} hint={nextMilestone?.dueDate ? `Due ${nextMilestone.dueDate}` : undefined} />
       <Stat label="Waiting on client" href="#deliverables" value={waitingOnClient} hint={waitingOnClient === 1 ? "deliverable to approve" : "deliverables to approve"} />
       {fin && <Stat label="Profit to date" href="#money" value={<span className="text-xl">{formatMoney(fin.profit.toString(), fin.currency)}</span>} hint={fin.budgetUsedPct !== null ? `${fin.budgetUsedPct.toString()}% of budget used` : "Restricted"} />}
@@ -201,7 +201,7 @@ export default async function ProjectPage({
               {attention.map((t) => (
                 <li key={t.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                   <Link href={taskHref(t.id)} className="hover:underline">{t.title}<span className="text-muted"> · {t.assigneeId ? nameOf.get(t.assigneeId) ?? "Unknown" : "Unassigned"}</span></Link>
-                  <span className={isOverdue(t) ? "text-brand font-medium" : "text-muted"}>{isOverdue(t) ? "Overdue" : "Due"} {t.dueDate!.toISOString().slice(0, 10)}</span>
+                  <span className={isOverdue(t) ? "text-warning font-medium" : "text-muted"}>{isOverdue(t) ? "Overdue" : "Due"} {t.dueDate!.toISOString().slice(0, 10)}</span>
                 </li>
               ))}
             </ul>

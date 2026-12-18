@@ -133,12 +133,12 @@ function Card({ t, days, people, today, onDrag, onMove, busy, showWho }: {
   const who = people.find((p) => p.id === t.assigneeId)?.name;
   return (
     <li draggable={t.canMove} onDragStart={(e) => { e.dataTransfer.setData(MIME, t.id); e.dataTransfer.setData("text/plain", t.title); e.dataTransfer.effectAllowed = "move"; onDrag(t.id); }} onDragEnd={() => onDrag(null)}
-      className={`rounded-lg border bg-surface p-1.5 text-xs shadow-sm ${t.canMove ? "cursor-grab active:cursor-grabbing" : ""} ${t.overdue ? "border-brand/50" : "border-border"} ${t.priority === "HIGH" ? "border-l-4 border-l-brand" : ""}`}>
+      className={`rounded-lg border bg-surface p-1.5 text-xs shadow-sm ${t.canMove ? "cursor-grab active:cursor-grabbing" : ""} ${t.overdue ? "border-warning/60" : "border-border"} ${t.priority === "HIGH" ? "border-l-4 border-l-brand" : ""}`}>
       <Link draggable={false} href={`/projects/${t.projectId}?task=${t.id}`} className="line-clamp-2 font-medium hover:underline" title={t.title}>{t.title}</Link>
       <p className="truncate text-xs text-muted" title={t.project}>
         {t.project}{t.hours !== null ? ` · ${h(t.hours)}` : " · no estimate"}{t.status === "IN_PROGRESS" ? " · in progress" : t.status === "REVIEW" ? " · in review" : ""}
       </p>
-      {(showWho || t.overdue) && <p className={`text-xs ${t.overdue ? "text-brand" : "text-muted"}`}>{showWho ? (who ?? "Unassigned") : ""}{showWho && t.due ? " · " : ""}{t.due ? (t.overdue ? `overdue, was due ${t.due}` : `due ${t.due}`) : showWho ? " · no date" : ""}</p>}
+      {(showWho || t.overdue) && <p className={`text-xs ${t.overdue ? "font-medium text-warning" : "text-muted"}`}>{showWho ? (who ?? "Unassigned") : ""}{showWho && t.due ? " · " : ""}{t.due ? (t.overdue ? `overdue, was due ${t.due}` : `due ${t.due}`) : showWho ? " · no date" : ""}</p>}
       {t.canMove && (
         <>
           <button type="button" className="mt-1 text-xs text-primary hover:underline" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "Close" : "Move"}</button>
@@ -172,7 +172,7 @@ function WeekCounts({ p }: { p: WeekProgress }) {
   return (
     <span className="mt-1 block text-xs font-normal leading-snug text-muted" title={`${p.total} task${p.total === 1 ? "" : "s"} due this week`}>
       <span className="text-success">{p.done}/{p.total} done</span>
-      {p.late > 0 && <span className="block font-medium text-brand">{p.late} late</span>}
+      {p.late > 0 && <span className="block font-medium text-warning">{p.late} late</span>}
       {p.notStarted > 0 && <span className="block">{p.notStarted} not started</span>}
     </span>
   );

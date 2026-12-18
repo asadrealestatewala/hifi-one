@@ -105,7 +105,7 @@ export default async function MyTasks({ searchParams }: { searchParams: Promise<
           {summary.sections.filter((s) => s.count > 0 && shown(s.key)).map((s) => (
             <section key={s.key} className="space-y-2" aria-labelledby={`g-${s.key}`}>
               <div className="flex items-baseline justify-between gap-3">
-                <h2 id={`g-${s.key}`} className={`font-semibold ${s.key === "overdue" ? "text-brand" : ""}`}>{WORK_GROUP_LABEL[s.key]} <span className="text-sm font-normal text-muted">· {s.count}</span></h2>
+                <h2 id={`g-${s.key}`} className={`font-semibold ${s.key === "overdue" ? "text-warning" : ""}`}>{WORK_GROUP_LABEL[s.key]} <span className="text-sm font-normal text-muted">· {s.count}</span></h2>
                 {s.key !== "done" && s.count > s.rows.length && <Link className="text-sm text-primary hover:underline" href={`/me/tasks?group=${s.key}`}>Show all {s.count}</Link>}
               </div>
               <TaskTable cal={cal} rows={s.rows} today={today} canMove={canMove} done={s.key === "done"}
@@ -166,7 +166,7 @@ function TaskTable({ rows, canMove, done = false, footer, cal }: { rows: WorkRow
                 </td>
                 <td className="truncate pr-4 text-muted"><Link className="inline-flex max-w-full items-center gap-1.5 hover:underline" href={`/projects/${t.project.id}`} title={t.project.name}><ProjectDot project={t.project} /><span className="truncate">{t.project.name}</span></Link></td>
                 <td className="pr-4"><span className={t.priority === "HIGH" ? "font-medium text-brand" : "text-muted"}>{label(t.priority)}</span></td>
-                <td className={`py-2 pr-4 text-xs ${late ? "font-medium text-brand" : "text-muted"}`}>
+                <td className={`py-2 pr-4 text-xs ${late ? "font-medium text-warning" : "text-muted"}`}>
                   {dv ? <span className="flex flex-col items-start gap-1"><TaskCountdown deadline={dv.deadline} from={dv.from} completedAt={dv.completedAt} title={dv.title} /><span className="whitespace-nowrap">{dv.title}</span></span> : due ?? ""}
                 </td>
                 <td className="pr-4">{editable && !done ? <MyTaskStatus id={t.id} status={t.status} title={t.title} /> : <StatusBadge status={t.status} />}</td>

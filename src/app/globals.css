@@ -142,10 +142,13 @@ input.input[type="date"], input.input[type="datetime-local"] { min-width: 0; max
 .card {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 0.75rem;
+  border-radius: 1rem; /* softer since 2026-12-18 (Phase 3) */
   padding: 1.25rem;
   box-shadow: var(--shadow);
 }
+/* Task board columns: a pale wash of the status colour, so a board reads at a glance (Phase 3). */
+.task-col { background: color-mix(in srgb, var(--col, var(--border)) 9%, transparent); }
+.task-col-dot { background: var(--col, var(--muted)); }
 
 /* Tables: quiet headers, comfortable rows, row highlight. Applies to every table inside a card. */
 .card table { border-collapse: collapse; }

@@ -142,7 +142,7 @@ export default function ProjectTimeline({ projectId, tasks: initial, today, proj
                         aria-label={can ? `${label}. Arrow keys move it a day; Shift with an arrow changes the due date; Alt with an arrow changes the start.` : undefined}
                         aria-valuetext={can ? `${b.start} to ${b.end}` : undefined}
                         onPointerDown={down(raw, "move")} onPointerMove={moveP} onPointerUp={up} onPointerCancel={up} onKeyDown={key(raw)}
-                        className={`group absolute inset-y-0.5 select-none rounded px-1 text-xs leading-5 text-white outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 ${b.done ? "bg-success" : b.overdue ? "bg-brand" : "bg-primary"} ${can ? "cursor-grab touch-none" : ""} ${dragging ? "cursor-grabbing opacity-90 shadow-lg" : ""}`}
+                        className={`group absolute inset-y-0.5 select-none rounded px-1 text-xs leading-5 text-white outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 ${b.done ? "bg-success" : b.overdue ? "bg-warning" : "bg-primary"} ${can ? "cursor-grab touch-none" : ""} ${dragging ? "cursor-grabbing opacity-90 shadow-lg" : ""}`}
                         style={{ left: `${b.left}%`, width: `${b.width}%` }} title={can ? `${label}. Drag to move, or drag an end to change a date.` : label}>
                         {can && <span aria-hidden onPointerDown={down(raw, "start")} onPointerMove={moveP} onPointerUp={up} onPointerCancel={up} className="absolute inset-y-0 left-0 w-2 cursor-ew-resize rounded-l bg-white/0 group-hover:bg-white/40" />}
                         {can && <span aria-hidden onPointerDown={down(raw, "end")} onPointerMove={moveP} onPointerUp={up} onPointerCancel={up} className="absolute inset-y-0 right-0 w-2 cursor-ew-resize rounded-r bg-white/0 group-hover:bg-white/40" />}
@@ -158,13 +158,13 @@ export default function ProjectTimeline({ projectId, tasks: initial, today, proj
               <svg aria-hidden className="pointer-events-none absolute top-0 overflow-visible" style={{ left: LABEL, right: 0, height: drawn.length * ROW - 4, width: `calc(100% - ${LABEL}px)` }}>
                 <defs>
                   <marker id="tl-arrow" viewBox="0 0 6 6" refX="6" refY="3" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L6,3 L0,6 z" className="fill-muted" /></marker>
-                  <marker id="tl-arrow-late" viewBox="0 0 6 6" refX="6" refY="3" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L6,3 L0,6 z" className="fill-brand" /></marker>
+                  <marker id="tl-arrow-late" viewBox="0 0 6 6" refX="6" refY="3" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L6,3 L0,6 z" className="fill-warning" /></marker>
                 </defs>
                 {links.map((l) => {
                   const f = drawn[row.get(l.from)!], to = drawn[row.get(l.to)!];
                   const x1 = `${f.left + f.width}%`, x2 = `${to.left}%`;
                   const y1 = row.get(l.from)! * ROW + 12, y2 = row.get(l.to)! * ROW + 12;
-                  const cls = l.late ? "stroke-brand" : "stroke-muted";
+                  const cls = l.late ? "stroke-warning" : "stroke-muted";
                   return (
                     <g key={l.from + l.to} className={cls} strokeWidth={1.25} fill="none" strokeDasharray={l.late ? "3 2" : undefined} opacity={0.8}>
                       <line x1={x1} y1={y1} x2={x1} y2={y2} />
@@ -185,10 +185,10 @@ export default function ProjectTimeline({ projectId, tasks: initial, today, proj
       )}
       <p className="text-xs text-muted">
         {t.bars.length > MAX_ROWS ? `Showing the first ${MAX_ROWS} of ${t.bars.length} dated tasks. ` : ""}
-        Bars run from a task&apos;s start date (or the day it was created, when no start is set) to its due date, or to the completion day once done. <span className="text-brand">Red</span> is overdue, <span className="text-success">green</span> is done. The thin line is today.{links.length > 0 ? " Arrows run from a task to the one waiting for it; a dashed red arrow means the waiting task starts too early." : ""}
+        Bars run from a task&apos;s start date (or the day it was created, when no start is set) to its due date, or to the completion day once done. <span className="text-warning">Amber</span> is overdue, <span className="text-success">green</span> is done. The thin line is today.{links.length > 0 ? " Arrows run from a task to the one waiting for it; a dashed amber arrow means the waiting task starts too early." : ""}
         {canEdit ? " Drag a bar to move the task, or drag either end to change its start or due date. With the keyboard, focus a bar and use the arrow keys." : ""}
       </p>
-      {late.length > 0 && <p className="text-xs text-brand">Starts before the work it waits for is due: {late.slice(0, 6).map((l) => `${titleOf(l.to)} (waits for ${titleOf(l.from)})`).join(", ")}{late.length > 6 ? ` and ${late.length - 6} more` : ""}.</p>}
+      {late.length > 0 && <p className="text-xs text-warning">Starts before the work it waits for is due: {late.slice(0, 6).map((l) => `${titleOf(l.to)} (waits for ${titleOf(l.from)})`).join(", ")}{late.length > 6 ? ` and ${late.length - 6} more` : ""}.</p>}
       {t.undated.length > 0 && <p className="text-xs text-muted">No due date: {t.undated.slice(0, 8).map((u) => u.title).join(", ")}{t.undated.length > 8 ? ` and ${t.undated.length - 8} more` : ""}.</p>}
     </section>
   );

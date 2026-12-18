@@ -612,5 +612,6 @@ hands them to the designer, editor or ads expert. Phase 2 makes that flow one ta
   names are accepted; empty means a fixed colour from the project id, so existing projects get colours without a backfill.
   Changed by the project manager or whoever may manage all projects (`mayRecolor`), audited as `project.color`.
 - **Avatars**: deep hues that never read as the red primary; avatar stacks show up to 4 then "+N".
-- **App 1.3.0** (runtime "2", automatic update): same colours and project colours.
-- Left for later: rounder cards, pastel task cards, amber for overdue.
+- **Late is amber**: overdue and late tasks, projects, timeline bars and countdowns use `--warning` (amber) with words ("Overdue", "late"), because red is now the main colour. The last half hour of a countdown is a stronger amber. Money (overdue invoices), HR (absent) and CRM screens keep their colours.
+- **Softer cards**: `.card` radius 1rem. Task board columns get a pale wash of their status colour (`.task-col`, `--col`: grey, blue, violet, green) with a dot by the title.
+- **App 1.3.1** (runtime "2", automatic update): same colours, project colours, amber for late, rounder cards.

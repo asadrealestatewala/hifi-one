@@ -114,7 +114,7 @@ export default function TaskDetail({ task, subtasks, candidates, members, labels
             </select>
           </Field>
           <Field label="Due">
-            <DateField name="dueDate" label="Due date" value={v.due} disabled={!canManage} onChange={(d) => set({ due: d })} tone={overdue ? "text-brand font-medium" : ""} empty="No due date" />
+            <DateField name="dueDate" label="Due date" value={v.due} disabled={!canManage} onChange={(d) => set({ due: d })} tone={overdue ? "text-warning font-medium" : ""} empty="No due date" />
             {v.due ? (
               <input type="time" form={FORM} name="dueTime" aria-label="Due time (empty means the end of the office day)" value={v.dueTime} disabled={!canManage}
                 title={`Empty means the end of the office day (${task.workEnd})`} onChange={(e) => setV((x) => ({ ...x, dueTime: e.target.value }))}

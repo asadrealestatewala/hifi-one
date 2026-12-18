@@ -52,7 +52,7 @@ export default async function PlannerView({ user, sp, tabs, canPlan }: { user: S
         <Stat label="To plan" value={pw.trayTotal} hint="no date yet, or overdue" />
         <Stat label="No estimate" value={noEstimate} hint="tasks this week without hours" />
       </div>
-      <p className="text-sm text-muted">This week: <span className="font-medium text-foreground">{weekTotals.done} of {weekTotals.total}</span> tasks done{weekTotals.late > 0 ? <>, <span className="font-medium text-brand">{weekTotals.late} late</span></> : ""}. Each person&apos;s counts are under their name.</p>
+      <p className="text-sm text-muted">This week: <span className="font-medium text-foreground">{weekTotals.done} of {weekTotals.total}</span> tasks done{weekTotals.late > 0 ? <>, <span className="font-medium text-warning">{weekTotals.late} late</span></> : ""}. Each person&apos;s counts are under their name.</p>
       {plan && plan.ctx.projects.length > 0 && (
         <WeekPlan key={week} week={plan.ctx.week} weekText={`${fmt(pw.from)} to ${fmt(pw.to)}`} days={plan.ctx.days} projects={plan.ctx.projects} people={plan.ctx.people} startOpen={sp.plan === "1"} />
       )}

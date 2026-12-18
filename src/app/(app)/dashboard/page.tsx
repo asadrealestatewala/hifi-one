@@ -238,7 +238,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       att.attendance && att.attendance.count > 0 ? { icon: "clock", tone: "warning" as const, n: att.attendance.count, text: "attendance not marked today", sub: att.attendance.rows[0]?.name, href: "/hr/attendance" } : null,
       att.leave && att.leave.count > 0 ? { icon: "calendar", tone: "primary" as const, n: att.leave.count, text: "leave requests to decide", href: "/hr/leave" } : null,
       att.posts && att.posts.count > 0 ? { icon: "calendar", tone: "primary" as const, n: att.posts.count, text: "posts to publish today", sub: att.posts.rows[0]?.title, href: "/content" } : null,
-      att.myOverdueTasks > 0 ? { icon: "check", tone: "danger" as const, n: att.myOverdueTasks, text: "of your tasks are overdue", href: "/me/tasks" } : null,
+      att.myOverdueTasks > 0 ? { icon: "check", tone: "warning" as const, n: att.myOverdueTasks, text: "of your tasks are overdue", href: "/me/tasks" } : null,
     ].filter((x): x is NonNullable<typeof x> => x !== null);
     const tone = { primary: "bg-primary/10 text-primary", danger: "bg-brand/10 text-brand", warning: "bg-warning/10 text-warning" };
 

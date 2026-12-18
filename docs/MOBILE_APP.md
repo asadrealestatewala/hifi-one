@@ -245,9 +245,9 @@ manage or tasks they created, `src/lib/team-work.ts`), longest held first, with 
 `/tasks` response now carries `teamWaiting`. No native change, so it ships as `hifi-one-update-1.2.0.zip` (runtime "2"); older
 app versions ignore the new field.
 
-## Hifi red and project colours (v1.3.0, 2026-12-18)
+## Hifi red and project colours (v1.3.1, 2026-12-18)
 
 Friendliness Phase 3 in the app. The app's primary is Hifi red (#d4141b) and errors a deeper crimson (#9f1239), the same as the
-website. Projects show a dot and progress bar in the project's colour (`color` on `GET /api/mobile/v1/projects`, from
-`src/lib/project-color.ts`). No native change, so it ships as `hifi-one-update-1.3.0.zip` (runtime "2"). The notification
+website. Late tasks and projects are amber, not red, and cards are a little rounder. Projects show a dot and progress bar in the project's colour (`color` on `GET /api/mobile/v1/projects`, from
+`src/lib/project-color.ts`). No native change, so it ships as `hifi-one-update-1.3.1.zip` (1.3.0 was an earlier pack of the same change; upload 1.3.1) (runtime "2"). The notification
 colour in `app.json` is native and changes only with the next store build.

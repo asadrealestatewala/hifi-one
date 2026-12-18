@@ -104,7 +104,7 @@ export default async function Projects({ searchParams }: { searchParams: Promise
                     <td className="pr-4"><StatusBadge status={p.status} /></td>
                     <td className="max-w-64 py-2 pr-4">{h ? <><Badge tone={HEALTH_TONE[h.health]}>{HEALTH_LABEL[h.health]}</Badge>{h.health !== "PAUSED" && h.reasons.length > 0 && <span className="mt-0.5 block truncate text-xs text-muted" title={h.reasons.join(" · ")}>{h.reasons.join(" · ")}</span>}</> : <span className="text-muted">—</span>}</td>
                     <td className="pr-4"><AvatarStack people={p.members.map((m) => ({ id: m.userId, name: memberName.get(m.userId) ?? "Unknown" }))} /></td>
-                    <td className={`pr-4 ${late ? "font-medium text-brand" : "text-muted"}`}>{p.deadline ? p.deadline.toLocaleDateString() : ""}{late ? " · late" : ""}</td>
+                    <td className={`pr-4 ${late ? "font-medium text-warning" : "text-muted"}`}>{p.deadline ? p.deadline.toLocaleDateString() : ""}{late ? " · late" : ""}</td>
                     <td className="pr-4"><div className="flex w-32 items-center gap-2"><div className="h-1.5 flex-1 overflow-hidden rounded-full bg-hover" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><div className={`h-full rounded-full ${pct === 100 ? "bg-success" : "bg-primary"}`} style={{ width: `${pct}%` }} /></div><span className="w-9 text-right text-xs text-muted">{pct}%</span></div></td>
                   </tr>
                 );

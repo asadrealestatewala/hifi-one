@@ -138,9 +138,9 @@ export default function TaskListTable({ rows, members, people, selectable, label
                     </select>
                   ) : <span className={t.priority === "HIGH" ? "font-medium text-brand" : "text-muted"}>{label(t.priority)}</span>}
                 </td>
-                <td className={`whitespace-nowrap pr-4 ${t.late ? "font-medium text-brand" : "text-muted"}`}>
+                <td className={`whitespace-nowrap pr-4 ${t.late ? "font-medium text-warning" : "text-muted"}`}>
                   {t.canManage ? (
-                    <input type="date" aria-label={`Due date of ${t.title}`} className={`input !w-36 !py-1 !text-xs ${t.late ? "!border-brand/50 text-brand" : ""}`} disabled={pending} defaultValue={t.due ?? ""} key={t.due ?? "none"}
+                    <input type="date" aria-label={`Due date of ${t.title}`} className={`input !w-36 !py-1 !text-xs ${t.late ? "!border-warning/60 text-warning" : ""}`} disabled={pending} defaultValue={t.due ?? ""} key={t.due ?? "none"}
                       onBlur={(e) => { const v = e.target.value || null; if (v !== t.due) applyOne(t.id, { kind: "due", date: v }); }} />
                   ) : <>{t.due ? shortDate(t.due) : ""}</>}
                   {t.deadline && (t.status !== "DONE" || t.deadline.completedAt) && <span className="mt-1 block"><TaskCountdown deadline={t.deadline.deadline} from={t.deadline.from} completedAt={t.status === "DONE" ? t.deadline.completedAt : null} title={t.deadline.title} /></span>}

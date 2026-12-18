@@ -52,7 +52,7 @@ function ProjectList({ onOpen }: { onOpen: (id: string) => void }) {
             </View>
             <Muted>{p.done} of {p.tasks} tasks done ({p.progress}%)</Muted>
             <View style={{ flexDirection: "row", gap: 6, flexWrap: "wrap" }}>
-              {p.overdue > 0 && <Pill text={`${p.overdue} late`} tone="danger" />}
+              {p.overdue > 0 && <Pill text={`${p.overdue} late`} tone="warning" />}
               {p.requests > 0 && <Pill text={`${p.requests} request${p.requests === 1 ? "" : "s"}`} tone="warning" />}
               {p.deliverables > 0 && <Pill text={`${p.deliverables} with client`} tone="primary" />}
             </View>
@@ -134,7 +134,7 @@ function ProjectPage({ id, onBack }: { id: string; onBack: () => void }) {
           <Text style={{ fontWeight: "600", color: C.fg }}>{t.title}</Text>
           <Muted>{[t.assignee ?? "Not assigned", t.due ? `due ${fmtDate(t.due)}` : null, t.status.replace("_", " ").toLowerCase()].filter(Boolean).join(" · ")}</Muted>
           <View style={{ flexDirection: "row", gap: 6, flexWrap: "wrap" }}>
-            {t.overdue && <Pill text="Late" tone="danger" />}
+            {t.overdue && <Pill text="Late" tone="warning" />}
             {t.blocked && <Pill text="Blocked" tone="warning" />}
             {t.priority === "HIGH" && <Pill text="High priority" tone="warning" />}
           </View>

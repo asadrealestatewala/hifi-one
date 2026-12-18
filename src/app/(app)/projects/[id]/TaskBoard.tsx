@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import Avatar from "@/components/ui/Avatar";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useState, useTransition, type CSSProperties } from "react";
 import { handTaskAction, moveTask, quickAddTaskAction } from "../actions";
 import { STATUS_LABEL, TASK_STATUSES } from "@/lib/project-rules";
 import { toast } from "@/lib/toast";
@@ -11,6 +11,9 @@ import LabelChip from "../LabelChip";
 import TaskCountdown from "@/components/ui/TaskCountdown";
 import WaitClock from "@/components/ui/WaitClock";
 import type { DeadlineView } from "@/lib/task-deadline";
+
+// A pale wash per status column (Phase 3): grey to do, blue in progress, violet in review, green done.
+const STATUS_TINT: Record<string, string> = { TODO: "var(--tint-slate)", IN_PROGRESS: "var(--tint-blue)", REVIEW: "var(--tint-violet)", DONE: "var(--tint-green)" };
 
 type T = {
   id: string; title: string; status: string; priority: string; assignee: string | null; assigneeId: string | null;
@@ -178,9 +181,9 @@ export default function TaskBoard({ tasks: initial, canMove, userId, isManager, 
           : [...used.map((l) => ({ key: l.id, title: l.name, col: tasks.filter((t) => t.labelIds.includes(l.id)), drop: null })), { key: "none", title: "No label", col: tasks.filter((t) => !t.labelIds.some((id) => labelOf.has(id))), drop: null }]
         ).map(({ key, title, col, drop }) => {
           return (
-            <section key={key} aria-label={title} className="rounded-xl bg-border/40 p-2 min-h-24"
+            <section key={key} aria-label={title} className="task-col rounded-2xl p-2 min-h-24" style={groupBy === "status" ? ({ "--col": STATUS_TINT[key] } as CSSProperties) : undefined}
               onDragOver={(e) => canMove && drop && e.preventDefault()} onDrop={() => dragId && drop && move(dragId, drop)}>
-              <h2 className="px-1 py-1 text-xs font-semibold text-muted">{title} · {col.length}</h2>
+              <h2 className="flex items-center gap-1.5 px-1 py-1 text-xs font-semibold text-muted">{groupBy === "status" && <span aria-hidden className="task-col-dot size-2 rounded-full" />}{title} · {col.length}</h2>
               <div className="space-y-2">
                 {col.map((t) => (
                   <article key={t.id} draggable={groupBy === "status" && mayMove(t)} onDragStart={() => setDragId(t.id)} onDragEnd={() => setDragId(null)}

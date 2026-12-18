@@ -14,7 +14,7 @@ export default function WaitClock({ since, limitMinutes, prefix = "Waiting", cla
   const late = ms >= limitMinutes * 60_000;
   return (
     <span suppressHydrationWarning title={`The project manager has ${limitMinutes} office minutes to answer`}
-      className={`inline-flex items-center whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-medium tabular-nums ${late ? "border-danger bg-danger text-white" : "border-warning/40 bg-warning/10 text-warning"} ${className}`}>
+      className={`inline-flex items-center whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-medium tabular-nums ${late ? "border-warning bg-warning text-white" : "border-warning/40 bg-warning/10 text-warning"} ${className}`}>
       <span suppressHydrationWarning>{prefix} {spanText(ms)}</span>
     </span>
   );
