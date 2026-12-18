@@ -9,7 +9,7 @@ export default function AvatarStack({ people, max = 4, size = 24 }: { people: { 
   return (
     <span className="inline-flex items-center" title={all}>
       <span className="sr-only">Team: {all}</span>
-      <span aria-hidden className="flex -space-x-2">
+      <span aria-hidden className="flex -space-x-1.5">
         {shown.map((p) => <span key={p.id} className="rounded-full ring-2 ring-surface"><Avatar name={p.name} userId={p.id} size={size} /></span>)}
         {more > 0 && <span className="inline-flex items-center justify-center rounded-full bg-hover font-semibold text-muted ring-2 ring-surface" style={{ width: size, height: size, fontSize: size * 0.38 }}>+{more}</span>}
       </span>

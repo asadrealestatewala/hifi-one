@@ -6,8 +6,10 @@ Source of truth for colours is `src/app/globals.css` (light default, dark by cho
 
 | Token | Light | Use |
 |---|---|---|
-| `--primary` | #5648e8 | Buttons, links, active chips, progress |
-| `--accent` | #a89cff | Highlights on the dark sidebar |
+| `--primary` / `--primary-dark` | #d4141b / #a80d12 (dark mode #ef4449) | Hifi red since 2026-12-18 (Phase 3): buttons, links, active chips, progress. White text on it is 5.4:1 |
+| `--accent` | #f4a3a6 | Highlights on the dark sidebar |
+| `--danger` | #9f1239 (dark #fb7185) | Errors: deeper crimson than the primary, always with an icon and words, never colour alone |
+| `--nav` / `--nav-fg` / `--nav-strong` | sidebar colours | The staff menu's own colours. `[data-nav="light"]` (the default theme "Light") turns them into surface, grey and ink; "Midnight" keeps the navy. The sign-in page keeps `--sidebar` |
 | `--sidebar` | #0f1230 | Dark navy sidebar |
 | `--brand` | #e11d1d | The logo red, also errors and alerts |
 | `--success` / `--warning` | #15803d / #b45309 | Status |
@@ -41,6 +43,7 @@ Lists and keyboard (2026-11-15): `ListToolbar` (search, filters, actions on the 
 
 `src/components/ui.tsx`: `PageHeader`, `Stat` (KPI card), `Badge`, `StatusBadge`, `Progress`, `Empty`, `Notice`, `Chips` (filter links with counts), `SearchBox`, `NewButton`, `ExportLink` ("Export CSV" link to a list's export route), `Pager`, `SortTh`, `Avatar`, `PanelForm` (body of a slide-over form; its Save button is a `SubmitButton`), `likeEscape`.
 `Toaster.tsx` (2026-12-18): short messages bottom centre for a few seconds; `toast(message, kind)` from `src/lib/toast.ts` in the browser, or `redirect(withToast(href, key))` from a server action (keys only, see `TOAST_MESSAGES`). Use it for confirmations instead of a `?ok=` banner; keep `Notice` for errors that belong to a form. `Empty` takes `action={{ href, label }}` for the button that fills the empty state. `PageSkeleton` variants: `list`, `board`, `detail` (project page), `home` (dashboard, My day). Type floor: 12px (`text-xs`); only number badges on icons and keyboard hints go smaller. Task board (Phase 2): one meta line per card (assignee, High priority, countdown, at most one warning: open issues, then revision, then waiting), status and "Hand to" menus side by side, "+ Add task" at the foot of To do and In progress, and a List mode (`<TaskBoard mode="list">`) behind the `TaskViews` switch. Optional form fields go under `<details>` "More details: …" rather than a second page.
+Phase 3 pieces (2026-12-18): `ProjectBadge` (initials tile in the project's colour) and `ProjectDot` (small dot beside a project name), both from `src/lib/project-color.ts` (12 colours, each 4.5:1 with white; no choice = a fixed colour from the id). `ProjectColorField` (radio swatches plus Automatic) for forms. `AvatarStack` (up to 4 faces then "+N", names for screen readers) for a project's team. Avatar hues are deep tones that never clash with the red.
 `src/components/ui/SubmitButton.tsx` (pending "Saving…" state via `useFormStatus`, no double submit; also used by `FilesPanel` and `PhotoForm`), `ConfirmButton.tsx`, `ErrorView.tsx` (used by every `error.tsx`), `NotFoundView.tsx` (used by every `not-found.tsx`), `PageSkeleton.tsx` (`list` or `board` skeleton for section `loading.tsx`). `TaskCountdown.tsx` (a task's live time left as a pill: green, orange, red, solid Overdue; "Done on time" or "Done 2 h late" once finished; rules in `src/lib/task-deadline.ts`; used by My tasks, the board, the task list and the task panel).
 `src/components/FilesPanel.tsx` `layout="gallery"` (2026-12-18): files as previews (picture thumbnails, videos with a play badge, PDF/XLSX/DOCX tiles) via the client `FileGallery.tsx`, a full-screen viewer (Previous/Next, arrow keys, Esc, "3 of 11", thumbnail strip, Download), a Download button on each tile and "Download all (.zip)" from 2 files up (`zipHref` in `src/lib/files-zip.ts`, route `/api/files/zip`, same read rule as one file, 300 MB ceiling). `zipName` names the zip. Use it wherever staff receive work files (task panel, content posts); the default `layout="list"` stays for documents.
 `WaitClock.tsx` (how long work has waited for its project manager: amber, then solid red past the limit; used on the board and the task panel's Review box).
@@ -107,7 +110,7 @@ These are the standards new and touched screens must meet. Components marked *pl
 
 Added 2026-10-17: `SortTh` (sortable table header with `aria-sort`, address-driven, `src/lib/sort.ts`), `SavedViews` (personal saved filters on a list), `CommandPalette` (Ctrl K, in the shell), `ProjectTimeline` (Gantt bars with text alternatives). The `SIGNED` status uses the success tone.
 
-Tokens stay as listed at the top (brand red, violet primary, navy sidebar). If a tone is missing (for example an info blue or tinted backgrounds for status), add a token to `globals.css` and record it in `docs/DECISIONS.md`; do not adopt the reference's teal palette or font.
+Tokens stay as listed at the top (Hifi red primary, crimson errors, light menu by default). If a tone is missing (for example an info blue or tinted backgrounds for status), add a token to `globals.css` and record it in `docs/DECISIONS.md`; do not adopt the reference's teal palette or font.
 
 ## Naming screens (added 2026-11-12)
 
