@@ -103,7 +103,7 @@ export default function CommandPalette({ destinations, quick, canSearch }: {
           {rows.map((r, i) => (
             <Fragment key={r.section + r.href + r.label}>
               {(i === 0 || rows[i - 1].section !== r.section) && (
-                <li role="presentation" className="px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wide text-muted">{r.section}</li>
+                <li role="presentation" className="px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-wide text-muted">{r.section}</li>
               )}
               <li id={`palette-${i}`} role="option" aria-selected={i === active} onMouseEnter={() => setActive(i)} onClick={() => go(i)}
                 className={`flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-sm ${i === active ? "bg-hover" : ""}`}>
@@ -119,7 +119,7 @@ export default function CommandPalette({ destinations, quick, canSearch }: {
           {waiting && <li role="presentation" className="px-3 py-2 text-xs text-muted">Looking through records…</li>}
           {rows.length === 0 && !waiting && <li role="presentation" className="px-3 py-6 text-center text-sm text-muted">Nothing matches “{term}”. Try another word, like “leave”, “invoice” or “holidays”.</li>}
         </ul>
-        <p className="border-t border-border px-3 py-2 text-[11px] text-muted">↑ ↓ to move · Enter to open · Esc to close</p>
+        <p className="border-t border-border px-3 py-2 text-xs text-muted">↑ ↓ to move · Enter to open · Esc to close</p>
       </div>
     </div>
   );

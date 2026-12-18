@@ -105,7 +105,7 @@ function PersonRow({ p, active, href }: { p: PersonLoad; active: boolean; href: 
           </div>
           <span className="whitespace-nowrap text-xs text-muted">{h(p.plannedHours)} of {h(p.capacityHours)}</span>
         </div>
-        {p.unestimated > 0 && <span className="text-[11px] text-muted">{p.unestimated} without estimate</span>}
+        {p.unestimated > 0 && <span className="text-xs text-muted">{p.unestimated} without estimate</span>}
       </td>
       <td className="pr-4 text-right">{p.open}</td>
       <td className={`pr-4 text-right ${p.overdue ? "font-medium text-brand" : "text-muted"}`}>{p.overdue}</td>

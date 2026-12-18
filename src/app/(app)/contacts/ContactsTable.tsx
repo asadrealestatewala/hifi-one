@@ -76,13 +76,13 @@ export default function ContactsTable({ rows: initial, staff, canEdit, canAssign
                 <td className="py-3 pr-4">
                   <Link href={`/contacts/${r.id}`} className="flex items-center gap-3">
                     <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-white" style={{ background: hue(r.name) }}>{r.kind === "ORGANIZATION" ? <Icon name="building" className="h-4 w-4" /> : initials(r.name)}</span>
-                    <span className="min-w-0"><span className="block truncate font-medium hover:underline">{r.name}</span><span className="flex items-center gap-1.5 text-xs"><span className={`rounded-full px-1.5 py-px text-[10px] font-medium ${TONE[r.category] ?? TONE.OTHER}`}>{categoryLabel(r.category)}</span>{r.parentName && <span className="truncate text-muted">{r.parentName}</span>}</span></span>
+                    <span className="min-w-0"><span className="block truncate font-medium hover:underline">{r.name}</span><span className="flex items-center gap-1.5 text-xs"><span className={`rounded-full px-1.5 py-px text-xs font-medium ${TONE[r.category] ?? TONE.OTHER}`}>{categoryLabel(r.category)}</span>{r.parentName && <span className="truncate text-muted">{r.parentName}</span>}</span></span>
                   </Link>
                 </td>
                 <td className="max-w-48 pr-4"><Inline id={r.id} field="phone" value={r.phone} canEdit={canEdit} onSaved={(v) => patch(r.id, { phone: v || null })} onError={flash} /></td>
                 <td className="max-w-56 pr-4"><Inline id={r.id} field="email" value={r.email} canEdit={canEdit} onSaved={(v) => patch(r.id, { email: v || null })} onError={flash} /></td>
-                <td className="pr-4">{r.ownerName ? <span className="flex items-center gap-2"><span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/15 text-[10px] font-semibold text-primary">{initials(r.ownerName)}</span><span className="hidden xl:inline">{r.ownerName}</span></span> : <span className="text-muted">Not set</span>}</td>
-                <td className="pr-4"><span className="flex flex-wrap gap-1">{r.tags.slice(0, 3).map((t) => <span key={t} className="rounded-full bg-hover px-1.5 py-px text-[10px] text-muted">{t}</span>)}{r.tags.length > 3 && <span className="text-[10px] text-muted">+{r.tags.length - 3}</span>}</span></td>
+                <td className="pr-4">{r.ownerName ? <span className="flex items-center gap-2"><span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/15 text-xs font-semibold text-primary">{initials(r.ownerName)}</span><span className="hidden xl:inline">{r.ownerName}</span></span> : <span className="text-muted">Not set</span>}</td>
+                <td className="pr-4"><span className="flex flex-wrap gap-1">{r.tags.slice(0, 3).map((t) => <span key={t} className="rounded-full bg-hover px-1.5 py-px text-xs text-muted">{t}</span>)}{r.tags.length > 3 && <span className="text-xs text-muted">+{r.tags.length - 3}</span>}</span></td>
                 <td className="pr-4 text-xs text-muted">{ago(r.lastActivity)}</td>
               </tr>
             ))}

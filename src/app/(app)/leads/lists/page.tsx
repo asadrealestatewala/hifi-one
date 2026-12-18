@@ -51,11 +51,11 @@ export default async function SmartLists({ searchParams }: { searchParams: Promi
       <div className="grid gap-6 lg:grid-cols-[18rem_1fr]">
         <aside className="space-y-4">
           <section className="card !p-3">
-            <p className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-wide text-muted">Built-in</p>
+            <p className="px-2 pb-1 text-xs font-semibold uppercase tracking-wide text-muted">Built-in</p>
             <ul className="text-sm">{SYSTEM_LISTS.map((l) => <li key={l.id}><Link href={`/leads/lists?list=${l.id}`} className={`block rounded-lg px-2 py-1.5 hover:bg-hover ${l.id === listId ? "bg-primary/10 font-medium text-primary" : ""}`} title={l.description}>{l.name}</Link></li>)}</ul>
           </section>
           <section className="card !p-3">
-            <p className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-wide text-muted">Saved</p>
+            <p className="px-2 pb-1 text-xs font-semibold uppercase tracking-wide text-muted">Saved</p>
             {saved.length === 0 ? <p className="px-2 text-xs text-muted">None yet.</p> : (
               <ul className="text-sm">{saved.map((l) => (
                 <li key={l.id} className="flex items-center justify-between rounded-lg hover:bg-hover">

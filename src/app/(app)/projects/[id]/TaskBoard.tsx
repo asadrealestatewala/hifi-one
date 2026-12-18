@@ -5,7 +5,7 @@ import Avatar from "@/components/ui/Avatar";
 import { useState, useTransition } from "react";
 import { moveTask } from "../actions";
 import { STATUS_LABEL, TASK_STATUSES } from "@/lib/project-rules";
-import { Notice } from "@/components/ui";
+import { toast } from "@/lib/toast";
 import type { Label } from "@/lib/task-labels";
 import LabelChip from "../LabelChip";
 import TaskCountdown from "@/components/ui/TaskCountdown";
@@ -25,7 +25,6 @@ export default function TaskBoard({ tasks: initial, canMove, userId, isManager, 
   const [groupBy, setGroupBy] = useState<"status" | "label">("status");
   const labelOf = new Map(labels.map((l) => [l.id, l]));
   const used = labels.filter((l) => tasks.some((t) => t.labelIds.includes(l.id)));
-  const [error, setError] = useState<string | null>(null);
   const [dragId, setDragId] = useState<string | null>(null);
   const [, start] = useTransition();
   const mayMove = (t: T) => canMove && (isManager || t.assigneeId === userId);
@@ -37,13 +36,12 @@ export default function TaskBoard({ tasks: initial, canMove, userId, isManager, 
     setTasks(tasks.map((x) => (x.id === id ? { ...x, status, overdue: status !== "DONE" && x.overdue } : x)));
     start(async () => {
       const r = await moveTask(id, status);
-      if (!r.ok) { setTasks(prev); setError(r.error); } else setError(null);
+      if (!r.ok) { setTasks(prev); toast(r.error, "error"); } else toast(`${t.title} moved to ${STATUS_LABEL[status as keyof typeof STATUS_LABEL] ?? status}`);
     });
   }
 
   return (
     <div className="space-y-2">
-      {error && <Notice kind="error">{error}</Notice>}
       {labels.length > 0 && (
         <div className="flex items-center gap-2 text-xs" role="group" aria-label="Board columns">
           <span className="text-muted">Columns:</span>
@@ -68,7 +66,7 @@ export default function TaskBoard({ tasks: initial, canMove, userId, isManager, 
                     <p className="font-semibold"><Link href={t.href} className="hover:underline">{t.title}</Link></p>
                     {t.labelIds.some((id) => labelOf.has(id)) && <p className="flex flex-wrap gap-1">{t.labelIds.map((id) => labelOf.get(id)).filter((l): l is Label => Boolean(l)).map((l) => <LabelChip key={l.id} label={l} />)}</p>}
                     {(t.subTotal > 0 || t.checkTotal > 0 || t.waitingFor.length > 0 || t.recurrence) && (
-                      <p className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                      <p className="flex flex-wrap items-center gap-1.5 text-xs">
                         {t.subTotal > 0 && <span className="rounded-full bg-hover px-2 py-0.5 text-muted" title="Subtasks done">{t.subDone}/{t.subTotal} subtasks</span>}
                         {t.checkTotal > 0 && <span className={`rounded-full px-2 py-0.5 ${t.checkDone === t.checkTotal ? "bg-success/10 text-success" : "bg-hover text-muted"}`} title="Checklist items ticked">✓ {t.checkDone}/{t.checkTotal}</span>}
                         {t.waitingFor.length > 0 && <span className="rounded-full bg-warning/10 px-2 py-0.5 font-medium text-warning" title={`Waiting for: ${t.waitingFor.join(", ")}`}>waiting for {t.waitingFor.length}</span>}
@@ -77,7 +75,7 @@ export default function TaskBoard({ tasks: initial, canMove, userId, isManager, 
                     )}
                     <p className="flex items-center gap-1.5 text-xs text-muted">{t.assignee ? <Avatar name={t.assignee} userId={t.assigneeId} size={20} /> : null}{t.assignee ?? "Unassigned"} · {t.priority}</p>
                     {(t.openIssues > 0 || (t.status === "REVIEW" && t.waitingSince) || t.revisions > 0) && (
-                      <p className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                      <p className="flex flex-wrap items-center gap-1.5 text-xs">
                         {t.openIssues > 0 && <span className="rounded-full bg-danger px-2 py-0.5 font-medium text-white">{t.openIssues} open issue{t.openIssues === 1 ? "" : "s"}</span>}
                         {t.status === "REVIEW" && t.waitingSince && <WaitClock since={t.waitingSince} limitMinutes={reviewLimit} />}
                         {t.revisions > 0 && <span className="rounded-full border border-danger/30 px-2 py-0.5 font-medium text-danger">Revision {t.revisions}</span>}

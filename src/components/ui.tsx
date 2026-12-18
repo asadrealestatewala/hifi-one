@@ -37,7 +37,7 @@ const TONES = {
   discovery: "bg-discovery/10 text-discovery",
 } as const;
 export function Badge({ children, tone = "neutral" }: { children: ReactNode; tone?: keyof typeof TONES }) {
-  return <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium ${TONES[tone]}`}>{children}</span>;
+  return <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${TONES[tone]}`}>{children}</span>;
 }
 
 export function Progress({ value, max, label }: { value: number; max: number | null; label?: string }) {
@@ -45,7 +45,7 @@ export function Progress({ value, max, label }: { value: number; max: number | n
   const pct = Math.min(100, Math.round((value / max) * 100));
   return (
     <div className="min-w-24" title={label ?? `${value} of ${max}`}>
-      <div className="mb-1 flex justify-between text-[11px]"><span className="font-medium">{value}</span><span className="text-muted">/ {max}</span></div>
+      <div className="mb-1 flex justify-between text-xs"><span className="font-medium">{value}</span><span className="text-muted">/ {max}</span></div>
       <div className="h-1.5 overflow-hidden rounded-full bg-hover" role="progressbar" aria-valuenow={value} aria-valuemin={0} aria-valuemax={max}>
         <div className={`h-full rounded-full ${pct >= 100 ? "bg-success" : "bg-primary"}`} style={{ width: `${pct}%` }} />
       </div>
@@ -90,11 +90,15 @@ export function AppliedFilters({ items, clearHref, backHref, backLabel = "Back t
   );
 }
 
-export function Empty({ title, children }: { title: string; children?: ReactNode }) {
+// An empty list or panel: what is missing, one line on what to do, and (when the person may do it) the button that does it,
+// so nobody has to hunt for the "New" button elsewhere on the page.
+export function Empty({ title, children, action }: { title: string; children?: ReactNode; action?: { href: string; label: string } }) {
   return (
     <div className="card flex flex-col items-center gap-1 py-10 text-center">
+      <span aria-hidden className="mb-2 grid h-11 w-11 place-items-center rounded-full bg-primary/10 text-primary"><Icon name={action ? "plus" : "check"} className="h-5 w-5" /></span>
       <p className="font-medium">{title}</p>
       {children && <p className="max-w-md text-sm text-muted">{children}</p>}
+      {action && <Link href={action.href} className="btn mt-3"><Icon name="plus" className="h-4 w-4" />{action.label}</Link>}
     </div>
   );
 }
@@ -120,7 +124,7 @@ export function Chips({ items, current }: { items: { key: string; label: string;
       {items.map((i) => (
         <Link key={i.key} href={i.href} aria-current={current === i.key ? "page" : undefined}
           className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[13px] font-medium transition ${current === i.key ? "border-primary bg-primary text-white" : "border-border bg-surface text-muted hover:border-primary/40 hover:text-foreground"}`}>
-          {i.label}{i.count !== undefined && <span className={`rounded-full px-1.5 text-[11px] ${current === i.key ? "bg-white/20" : "bg-hover"}`}>{i.count}</span>}
+          {i.label}{i.count !== undefined && <span className={`rounded-full px-1.5 text-xs ${current === i.key ? "bg-white/20" : "bg-hover"}`}>{i.count}</span>}
         </Link>
       ))}
     </nav>

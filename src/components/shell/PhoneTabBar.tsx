@@ -21,7 +21,7 @@ export default function PhoneTabBar({ tabs, sections = [], counts = {}, label }:
     return () => document.removeEventListener("keydown", key);
   }, [workOpen]);
   const on = activeTab(tabs, path);
-  const item = "relative flex min-w-0 flex-1 flex-col items-center gap-0.5 pt-2 pb-1.5 text-[11px] font-medium";
+  const item = "relative flex min-w-0 flex-1 flex-col items-center gap-0.5 pt-2 pb-1.5 text-xs font-medium";
 
   return (
     <>

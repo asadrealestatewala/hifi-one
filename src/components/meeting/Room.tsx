@@ -433,7 +433,7 @@ export default function Room({ meetingId, title, kind, me, inviteUrl, fake, canR
             ) : (
               <div className="flex-1 space-y-4 overflow-y-auto p-4 text-sm">
                 {isHost && waiting.length > 0 && (<div><p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted">Waiting to join</p><ul className="space-y-2">{waiting.map((w) => <li key={w.id} className="flex items-center justify-between gap-2"><span>{w.name}</span><span className="flex gap-1"><button type="button" className="btn !py-1 text-xs" onClick={() => decide("admit", w.id)}>Admit</button><button type="button" className="btn-ghost !py-1 text-xs" onClick={() => decide("deny", w.id)}>Deny</button></span></li>)}</ul></div>)}
-                <div><p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted">In the call</p><ul className="space-y-2">{(people.length ? people : [{ id: myId, name: me.name, isHost, online: true }]).map((p) => <li key={p.id} className="flex items-center justify-between gap-2"><span className="flex items-center gap-2"><span className={`h-2 w-2 rounded-full ${p.online ? "bg-success" : "bg-muted"}`} />{p.id === myId ? `${p.name} (you)` : p.name}{p.isHost && <span className="rounded-full bg-primary/10 px-1.5 text-[10px] text-primary">host</span>}</span>{isHost && p.id !== myId && <button type="button" className="text-xs text-muted underline hover:text-brand" onClick={() => decide("remove", p.id)}>Remove</button>}</li>)}</ul></div>
+                <div><p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted">In the call</p><ul className="space-y-2">{(people.length ? people : [{ id: myId, name: me.name, isHost, online: true }]).map((p) => <li key={p.id} className="flex items-center justify-between gap-2"><span className="flex items-center gap-2"><span className={`h-2 w-2 rounded-full ${p.online ? "bg-success" : "bg-muted"}`} />{p.id === myId ? `${p.name} (you)` : p.name}{p.isHost && <span className="rounded-full bg-primary/10 px-1.5 text-xs text-primary">host</span>}</span>{isHost && p.id !== myId && <button type="button" className="text-xs text-muted underline hover:text-brand" onClick={() => decide("remove", p.id)}>Remove</button>}</li>)}</ul></div>
               </div>
             )}
           </aside>
@@ -459,7 +459,7 @@ function Ctl({ icon, label, onClick, on, danger, accent, badge }: { icon: string
     <button type="button" onClick={onClick} aria-label={label} title={label} aria-pressed={!on}
       className={`relative flex h-11 w-11 items-center justify-center rounded-full transition ${danger ? "bg-red-500/90 hover:bg-red-500" : accent ? "bg-primary hover:bg-primary-dark" : "bg-white/12 hover:bg-white/20"}`}>
       <Icon name={icon} className="h-5 w-5" />
-      {!!badge && badge > 0 && <span className="absolute -right-1 -top-1 min-w-[18px] rounded-full bg-brand px-1 text-center text-[10px] font-semibold leading-[18px]">{badge}</span>}
+      {!!badge && badge > 0 && <span className="absolute -right-1 -top-1 min-w-[18px] rounded-full bg-brand px-1 text-center text-xs font-semibold leading-[18px]">{badge}</span>}
     </button>
   );
 }

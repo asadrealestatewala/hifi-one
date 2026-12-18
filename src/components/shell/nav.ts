@@ -89,11 +89,13 @@ export const NAV: NavGroup[] = [
 
 export type QuickCreate = { href: string; label: string; permission: PermissionKey; icon: string };
 export const QUICK_CREATE: QuickCreate[] = [
-  { href: "/leads", label: "New lead", permission: "crm.edit", icon: "target" },
-  { href: "/clients", label: "New client", permission: "clients.edit", icon: "building" },
+  // Each entry opens the form itself (?new=1 opens the list's side panel), not the list behind it
+  { href: "/projects?newtask=1", label: "New task", permission: "projects.manage", icon: "check" },
+  { href: "/leads?new=1", label: "New lead", permission: "crm.edit", icon: "target" },
+  { href: "/clients?new=1", label: "New client", permission: "clients.edit", icon: "building" },
   { href: "/quotes/new", label: "New proposal or quotation", permission: "quotes.manage", icon: "file" },
-  { href: "/finance/invoices", label: "New invoice", permission: "finance.post", icon: "receipt" },
-  { href: "/projects", label: "New project", permission: "projects.manage", icon: "briefcase" },
+  { href: "/finance/invoices/new", label: "New invoice", permission: "finance.post", icon: "receipt" },
+  { href: "/projects?new=1", label: "New project", permission: "projects.manage", icon: "briefcase" },
   { href: "/meetings", label: "New meeting", permission: "meetings.use", icon: "video" },
   { href: "/expenses", label: "New expense voucher", permission: "self.expense", icon: "wallet" },
   { href: "/me/leave", label: "Request leave", permission: "self.leave", icon: "calendar" },

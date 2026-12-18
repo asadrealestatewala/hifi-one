@@ -57,7 +57,7 @@ export default async function Accounts({ searchParams }: { searchParams: Promise
           <tbody>
             {accounts.map((a) => (
               <tr key={a.id} className={`border-t border-border ${a.active ? "" : "text-muted"}`}>
-                <td className="py-2 pr-4">{a.code}</td><td className="pr-4">{a.name}{a.systemKey && <span className="ml-2 text-[11px] rounded bg-border px-1.5 py-0.5">system</span>}</td>
+                <td className="py-2 pr-4">{a.code}</td><td className="pr-4">{a.name}{a.systemKey && <span className="ml-2 text-xs rounded bg-border px-1.5 py-0.5">system</span>}</td>
                 <td className="pr-4">{a.type.replace("_", " ").toLowerCase()}</td>
                 <td className="pr-4">{balances.get(a.id)?.map((b) => `${b.currency} ${b.balance}`).join(", ")}</td><td>{a.active ? "active" : "inactive"}</td>
                 {canManage && (

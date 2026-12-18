@@ -32,11 +32,11 @@ export default function FileGallery({ files, label = "Files" }: { files: Gallery
             <button type="button" onClick={(e) => show(i, e.currentTarget)} aria-label={`View ${f.filename}`} title={f.filename}
               className="group relative block aspect-[4/5] w-full overflow-hidden bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
               <Thumb f={f} />
-              <span className="absolute left-2 top-2 rounded bg-black/60 px-1.5 py-0.5 text-[10px] font-medium text-white">{i + 1}</span>
+              <span className="absolute left-2 top-2 rounded bg-black/60 px-1.5 py-0.5 text-xs font-medium text-white">{i + 1}</span>
             </button>
             <div className="min-w-0 space-y-1 p-2">
               <p className="truncate text-xs font-medium" title={f.filename}>{f.filename}</p>
-              <p className="truncate text-[11px] text-muted">{kb(f.size)}{f.note ? ` · ${f.note}` : ""}</p>
+              <p className="truncate text-xs text-muted">{kb(f.size)}{f.note ? ` · ${f.note}` : ""}</p>
               <div className="flex flex-wrap items-center gap-1 [&_button]:!px-2 [&_button]:!py-1 [&_button]:text-xs">
                 <a href={f.downloadHref} download={f.filename} className="btn-ghost !px-2 !py-1 text-xs">Download</a>
                 {f.actions}
@@ -58,13 +58,13 @@ function Thumb({ f }: { f: GalleryFile }) {
     <>
       <video src={`${f.href}#t=0.5`} preload="metadata" muted playsInline className="h-full w-full object-cover" />
       <span aria-hidden className="absolute inset-0 flex items-center justify-center"><span className="flex h-10 w-10 items-center justify-center rounded-full bg-black/60 text-white">▶</span></span>
-      <span className="absolute bottom-2 right-2 rounded bg-black/60 px-1.5 py-0.5 text-[10px] font-medium text-white">Video</span>
+      <span className="absolute bottom-2 right-2 rounded bg-black/60 px-1.5 py-0.5 text-xs font-medium text-white">Video</span>
     </>
   );
   return (
     <span className="flex h-full w-full flex-col items-center justify-center gap-2 text-muted">
       <span className={`rounded-lg border px-2.5 py-1.5 text-sm font-semibold ${k === "pdf" ? "border-brand/30 bg-brand/10 text-brand" : "border-primary/30 bg-primary/10 text-primary"}`}>{ext(f.filename)}</span>
-      <span className="text-[11px]">Click to view</span>
+      <span className="text-xs">Click to view</span>
     </span>
   );
 }

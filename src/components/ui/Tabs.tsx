@@ -24,7 +24,7 @@ export default function Tabs({ items, current, label = "Sections" }: { items: It
               <Icon name={i.icon ?? gi} className="h-3.5 w-3.5" />
             </span>
             {i.label}
-            {i.count !== undefined && <span className={`rounded-full px-1.5 text-[11px] ${on ? "bg-primary/10 text-primary" : "bg-hover"}`}>{i.count}</span>}
+            {i.count !== undefined && <span className={`rounded-full px-1.5 text-xs ${on ? "bg-primary/10 text-primary" : "bg-hover"}`}>{i.count}</span>}
             <span className={`absolute inset-x-2 -bottom-px h-0.5 rounded-full transition ${on ? "bg-primary" : "bg-transparent group-hover:bg-border"}`} />
           </Link>
         );

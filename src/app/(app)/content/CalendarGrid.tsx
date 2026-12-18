@@ -68,7 +68,7 @@ export default function CalendarGrid({ month, today, items: initial, canManage, 
                       const st = STATUS_STYLE[it.status] ?? STATUS_STYLE.DRAFT;
                       return (
                         <li key={it.id} draggable={canManage && it.status !== "PUBLISHED"} onDragStart={() => setDragId(it.id)} onDragEnd={() => { setDragId(null); setOver(null); }} className={dragId === it.id ? "opacity-40" : ""}>
-                          <Link href={`/content/${it.id}`} title={`${it.title} · ${st.label}${it.client ? ` · ${it.client}` : ""} · ${POST_TYPE_LABEL[it.postType] ?? ""}`} className={`flex items-center gap-1 rounded-md border px-1.5 py-1 text-[11px] leading-tight transition hover:shadow-sm ${st.chip}`}>
+                          <Link href={`/content/${it.id}`} title={`${it.title} · ${st.label}${it.client ? ` · ${it.client}` : ""} · ${POST_TYPE_LABEL[it.postType] ?? ""}`} className={`flex items-center gap-1 rounded-md border px-1.5 py-1 text-xs leading-tight transition hover:shadow-sm ${st.chip}`}>
                             <span className="flex -space-x-1">{it.platforms.slice(0, 3).map((p) => <PlatformDot key={p} code={PLATFORM_META[p]?.code ?? "?"} color={PLATFORM_META[p]?.color ?? "#6b7280"} size={14} />)}</span>
                             <span className="min-w-0 flex-1 truncate font-medium">{it.time ? `${it.time} ` : ""}{it.title}</span>
                             {it.assignee && <Avatar name={it.assignee} userId={it.assigneeId} size={14} />}
@@ -77,14 +77,14 @@ export default function CalendarGrid({ month, today, items: initial, canManage, 
                       );
                     })}
                   </ul>
-                  {list.length > MAX_SHOWN && <button type="button" onClick={() => setExpanded(all ? null : key)} className="mt-1 w-full rounded px-1 text-left text-[11px] font-medium text-primary hover:underline">{all ? "Show fewer" : `+${list.length - MAX_SHOWN} more`}</button>}
+                  {list.length > MAX_SHOWN && <button type="button" onClick={() => setExpanded(all ? null : key)} className="mt-1 w-full rounded px-1 text-left text-xs font-medium text-primary hover:underline">{all ? "Show fewer" : `+${list.length - MAX_SHOWN} more`}</button>}
                 </div>
               );
             })}
           </div>
         </div>
       </div>
-      <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted">{Object.entries(STATUS_STYLE).map(([k, v]) => <span key={k} className="inline-flex items-center gap-1.5"><span className={`h-2.5 w-2.5 rounded-sm border ${v.chip}`} />{v.label}</span>)}{canManage && <span>Drag a post to another day to move it. Published posts stay put.</span>}</div>
+      <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">{Object.entries(STATUS_STYLE).map(([k, v]) => <span key={k} className="inline-flex items-center gap-1.5"><span className={`h-2.5 w-2.5 rounded-sm border ${v.chip}`} />{v.label}</span>)}{canManage && <span>Drag a post to another day to move it. Published posts stay put.</span>}</div>
     </div>
   );
 }

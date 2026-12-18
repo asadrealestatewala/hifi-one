@@ -44,7 +44,7 @@ export default function TaskChecklist({ taskId, items, saved, canWork, canSave, 
               <input type="checkbox" aria-label={i.text} checked={isDone(i)} disabled={!editable || pending}
                 onChange={(e) => { const v = e.target.checked; setOptimistic((o) => ({ ...o, [i.id]: v })); run(() => tickChecklistItemAction(taskId, i.id, v), () => setOptimistic({})); }} />
               <span className={`min-w-0 flex-1 ${isDone(i) ? "text-muted line-through" : ""}`}>{i.text}</span>
-              {i.done && i.by && <span className="hidden text-[11px] text-muted sm:inline" title={i.at ?? undefined}>{i.by}</span>}
+              {i.done && i.by && <span className="hidden text-xs text-muted sm:inline" title={i.at ?? undefined}>{i.by}</span>}
               {editable && <button type="button" className="text-xs text-muted opacity-60 hover:text-brand group-hover:opacity-100" aria-label={`Remove ${i.text}`} disabled={pending} onClick={() => run(() => removeChecklistItemAction(taskId, i.id))}>Remove</button>}
             </li>
           ))}

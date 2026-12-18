@@ -215,7 +215,7 @@ export default async function ContentPage({ params, searchParams }: { params: Pr
       <Link href="/content" className="text-sm text-muted hover:underline">← Content calendar</Link>
       <h1 className="text-2xl font-semibold tracking-tight">{item.title} <span className="text-base font-normal text-muted">{LABEL(item.status)} · version {item.version}</span></h1>
       <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
-        <span className={`inline-flex rounded-full border px-2 py-0.5 text-[11px] font-medium ${(STATUS_STYLE[item.status] ?? STATUS_STYLE.DRAFT).chip}`}>{(STATUS_STYLE[item.status] ?? STATUS_STYLE.DRAFT).label}</span>
+        <span className={`inline-flex rounded-full border px-2 py-0.5 text-xs font-medium ${(STATUS_STYLE[item.status] ?? STATUS_STYLE.DRAFT).chip}`}>{(STATUS_STYLE[item.status] ?? STATUS_STYLE.DRAFT).label}</span>
         <span>{client?.name ?? "Our own account"}</span><span>·</span><span>{POST_TYPE_LABEL[item.postType] ?? item.postType}</span><span>·</span>
         <span className="inline-flex items-center gap-1">{(item.platforms.length ? item.platforms : [item.platform]).map((p) => <PlatformDot key={p} code={PLATFORM_META[p]?.code ?? "?"} color={PLATFORM_META[p]?.color ?? "#6b7280"} size={20} />)}</span>
         {item.plannedDate && <span>· {item.plannedDate}{item.plannedTime ? ` at ${item.plannedTime}` : ""}</span>}

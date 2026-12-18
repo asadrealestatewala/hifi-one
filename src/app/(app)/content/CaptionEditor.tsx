@@ -32,7 +32,7 @@ export default function CaptionEditor({ platforms, copy, hashtags, firstComment,
                   className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium ${open === p ? "bg-primary/10 text-foreground" : "text-muted hover:bg-hover"}`}>
                   <PlatformDot code={PLATFORM_META[p]?.code ?? "?"} color={PLATFORM_META[p]?.color ?? "#6b7280"} size={18} />{PLATFORM_META[p]?.label ?? p}
                   <span className={over ? "text-brand" : "text-muted"}>{len}/{limit > 9999 ? "∞" : limit}</span>
-                  {own[p]?.trim() ? <span className="rounded bg-primary/15 px-1 text-[10px]">own</span> : null}
+                  {own[p]?.trim() ? <span className="rounded bg-primary/15 px-1 text-xs">own</span> : null}
                 </button>
               );
             })}

@@ -116,7 +116,7 @@ export default function Sidebar({ groups: arranged, allGroups, menuPrefs, stats,
                   >
                     <Chip color={colorOf(g.id)} on={holdsActive}><Icon name={g.icon} className="h-4 w-4" /></Chip>
                     <span className="flex-1 text-left">{g.title}</span>
-                    {stats.badges[g.id] ? <span title={g.id === "crm" ? "Follow-ups due" : "Overdue tasks"} className="min-w-5 rounded-full bg-brand px-1.5 text-center text-[11px] font-semibold leading-5 text-white [animation:pop_.3s_ease-out]">{stats.badges[g.id]}</span> : null}
+                    {stats.badges[g.id] ? <span title={g.id === "crm" ? "Follow-ups due" : "Overdue tasks"} className="min-w-5 rounded-full bg-brand px-1.5 text-center text-xs font-semibold leading-5 text-white [animation:pop_.3s_ease-out]">{stats.badges[g.id]}</span> : null}
                     <Icon name="chevron" className={`h-3.5 w-3.5 opacity-60 transition-transform ${isOpen ? "rotate-90" : ""}`} />
                   </button>
                 )}
@@ -144,7 +144,7 @@ export default function Sidebar({ groups: arranged, allGroups, menuPrefs, stats,
           })}
         </nav>
 
-        {saveError && !collapsed && <p role="alert" className="mx-3 mb-1 rounded-md bg-brand/20 px-2 py-1 text-[11px] text-white">The new order was not saved. Try again.</p>}
+        {saveError && !collapsed && <p role="alert" className="mx-3 mb-1 rounded-md bg-brand/20 px-2 py-1 text-xs text-white">The new order was not saved. Try again.</p>}
         {!collapsed && <ArrangeMenu groups={allGroups} prefs={menuPrefs} />}
         <AccountBlock name={name} roles={roles} userId={userId} signOut={signOut} collapsed={collapsed} onNavigate={onClose} />
         <div className="hidden shrink-0 border-t border-white/10 p-2 md:block">
@@ -191,7 +191,7 @@ function AccountBlock({ name, roles, userId, signOut, collapsed, onNavigate }: {
       <div className={`flex items-center gap-2 ${collapsed ? "md:flex-col" : ""}`}>
         <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="menu" aria-label={`Account menu for ${name}`} className="flex min-w-0 flex-1 items-center gap-3 rounded-lg p-1.5 text-left transition hover:bg-white/10">
           <Avatar name={name} userId={userId} size={36} />
-          {!collapsed && <span className="min-w-0 leading-tight"><span className="block truncate text-[13px] font-semibold text-white">{name}</span><span className="block truncate text-[11px] text-sidebar-fg">{roles}</span></span>}
+          {!collapsed && <span className="min-w-0 leading-tight"><span className="block truncate text-[13px] font-semibold text-white">{name}</span><span className="block truncate text-xs text-sidebar-fg">{roles}</span></span>}
         </button>
         <form action={signOut}><button title="Sign out" aria-label="Sign out" className="rounded-lg p-2 text-sidebar-fg transition hover:bg-white/10 hover:text-white"><Icon name="logout" className="h-[18px] w-[18px]" /></button></form>
       </div>

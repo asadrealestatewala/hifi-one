@@ -81,7 +81,7 @@ export default function AssistantPanel({ floating, onClose }: { floating?: boole
           <div key={m.id} className={m.role === "USER" ? "flex justify-end" : "flex justify-start"}>
             <div className={(m.role === "USER" ? "bg-primary text-white" : "bg-black/5 dark:bg-white/10") + " max-w-[85%] whitespace-pre-line rounded-2xl px-3 py-2 text-sm"}>
               {m.role === "USER" ? m.content : <Linked text={m.content} onNavigate={nav} />}
-              {m.role === "ASSISTANT" && m.tools.length > 0 && <p className="mt-1 text-[11px] text-muted">Based on: {m.tools.map((t) => LABEL[t] ?? t).join(", ")}</p>}
+              {m.role === "ASSISTANT" && m.tools.length > 0 && <p className="mt-1 text-xs text-muted">Based on: {m.tools.map((t) => LABEL[t] ?? t).join(", ")}</p>}
             </div>
           </div>
         ))}

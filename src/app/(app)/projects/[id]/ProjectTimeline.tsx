@@ -122,7 +122,7 @@ export default function ProjectTimeline({ projectId, tasks: initial, today, proj
       {shown.length === 0 ? <p className="text-sm text-muted">No task has a due date yet, so there is nothing to draw. Set due dates on the tasks below.</p> : (
         <div className="overflow-x-auto">
           <div className="min-w-[640px]">
-            <div className="relative ml-44 h-5 text-[10px] text-muted">
+            <div className="relative ml-44 h-5 text-xs text-muted">
               {t.weeks.map((w) => <span key={w.label} className="absolute" style={{ left: `${w.left}%` }}>{w.label}</span>)}
             </div>
             <div className="relative">
@@ -142,11 +142,11 @@ export default function ProjectTimeline({ projectId, tasks: initial, today, proj
                         aria-label={can ? `${label}. Arrow keys move it a day; Shift with an arrow changes the due date; Alt with an arrow changes the start.` : undefined}
                         aria-valuetext={can ? `${b.start} to ${b.end}` : undefined}
                         onPointerDown={down(raw, "move")} onPointerMove={moveP} onPointerUp={up} onPointerCancel={up} onKeyDown={key(raw)}
-                        className={`group absolute inset-y-0.5 select-none rounded px-1 text-[10px] leading-5 text-white outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 ${b.done ? "bg-success" : b.overdue ? "bg-brand" : "bg-primary"} ${can ? "cursor-grab touch-none" : ""} ${dragging ? "cursor-grabbing opacity-90 shadow-lg" : ""}`}
+                        className={`group absolute inset-y-0.5 select-none rounded px-1 text-xs leading-5 text-white outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 ${b.done ? "bg-success" : b.overdue ? "bg-brand" : "bg-primary"} ${can ? "cursor-grab touch-none" : ""} ${dragging ? "cursor-grabbing opacity-90 shadow-lg" : ""}`}
                         style={{ left: `${b.left}%`, width: `${b.width}%` }} title={can ? `${label}. Drag to move, or drag an end to change a date.` : label}>
                         {can && <span aria-hidden onPointerDown={down(raw, "start")} onPointerMove={moveP} onPointerUp={up} onPointerCancel={up} className="absolute inset-y-0 left-0 w-2 cursor-ew-resize rounded-l bg-white/0 group-hover:bg-white/40" />}
                         {can && <span aria-hidden onPointerDown={down(raw, "end")} onPointerMove={moveP} onPointerUp={up} onPointerCancel={up} className="absolute inset-y-0 right-0 w-2 cursor-ew-resize rounded-r bg-white/0 group-hover:bg-white/40" />}
-                        {dragging && drag.days !== 0 ? <span className="pointer-events-none absolute -top-5 left-0 whitespace-nowrap rounded bg-foreground px-1 text-[10px] text-background">{b.start.slice(5)} → {b.end.slice(5)}</span> : null}
+                        {dragging && drag.days !== 0 ? <span className="pointer-events-none absolute -top-5 left-0 whitespace-nowrap rounded bg-foreground px-1 text-xs text-background">{b.start.slice(5)} → {b.end.slice(5)}</span> : null}
                         <span className="sr-only">{label}</span>
                       </span>
                     </div>
@@ -176,7 +176,7 @@ export default function ProjectTimeline({ projectId, tasks: initial, today, proj
             )}
             </div>
             {t.markers.length > 0 && (
-              <div className="relative ml-44 mt-2 h-4 text-[10px] text-muted">
+              <div className="relative ml-44 mt-2 h-4 text-xs text-muted">
                 {t.markers.map((m) => <span key={m.label + m.date} className="absolute -translate-x-1/2 whitespace-nowrap" style={{ left: `${m.left}%` }}>◆ {m.label} {m.date.slice(5)}</span>)}
               </div>
             )}

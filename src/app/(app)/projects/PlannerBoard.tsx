@@ -69,7 +69,7 @@ export default function PlannerBoard({ days, rows, tasks: initial, people, today
                 {days.map((d) => (
                   <th key={d.date} className={`px-2 py-2 font-medium ${d.today ? "text-primary" : ""}`} aria-current={d.today ? "date" : undefined}>
                     {weekday(d.date)} {dayMonth(d.date)}
-                    {d.holiday ? <span className="block truncate text-[10px] font-normal" title={d.holiday}>{d.holiday}</span> : !d.working ? <span className="block text-[10px] font-normal">Day off</span> : null}
+                    {d.holiday ? <span className="block truncate text-xs font-normal" title={d.holiday}>{d.holiday}</span> : !d.working ? <span className="block text-xs font-normal">Day off</span> : null}
                   </th>
                 ))}
               </tr>
@@ -81,7 +81,7 @@ export default function PlannerBoard({ days, rows, tasks: initial, people, today
                   <tr key={r.userId ?? "none"} className="border-t border-border align-top">
                     <th scope="row" className="px-3 py-2 text-left font-medium">
                       {r.name}
-                      {r.userId && <span className={`block text-[11px] font-normal ${week.plan > week.cap ? "text-brand" : "text-muted"}`}>{h(Math.round(week.plan * 10) / 10)} of {h(week.cap)}</span>}
+                      {r.userId && <span className={`block text-xs font-normal ${week.plan > week.cap ? "text-brand" : "text-muted"}`}>{h(Math.round(week.plan * 10) / 10)} of {h(week.cap)}</span>}
                       {r.userId && progress[r.userId] && <WeekCounts p={progress[r.userId]} />}
                     </th>
                     {days.map((d) => {
@@ -97,7 +97,7 @@ export default function PlannerBoard({ days, rows, tasks: initial, people, today
                           onDragOver={(e) => { if (canDrop && (dragId || e.dataTransfer.types.includes(MIME))) { e.preventDefault(); setOver(key); } }} onDragLeave={() => setOver((o) => (o === key ? null : o))}
                           onDrop={canDrop ? drop(d.date, r.userId) : undefined} aria-label={`${r.name}, ${weekday(d.date)} ${dayMonth(d.date)}`}>
                           {r.userId && (cap > 0 || plan > 0 || away) && (
-                            <p className={`mb-1 text-[10px] ${plan > cap ? "font-medium text-brand" : "text-muted"}`}>{away ? "On leave" : `${h(plan)} of ${h(cap)}`}{away && plan > 0 ? `, ${h(plan)} due` : ""}</p>
+                            <p className={`mb-1 text-xs ${plan > cap ? "font-medium text-brand" : "text-muted"}`}>{away ? "On leave" : `${h(plan)} of ${h(cap)}`}{away && plan > 0 ? `, ${h(plan)} due` : ""}</p>
                           )}
                           <ul className="space-y-1">
                             {list.map((t) => <Card key={t.id} t={t} days={days} people={people} today={today} onDrag={setDragId} onMove={move} busy={pending} />)}
@@ -135,13 +135,13 @@ function Card({ t, days, people, today, onDrag, onMove, busy, showWho }: {
     <li draggable={t.canMove} onDragStart={(e) => { e.dataTransfer.setData(MIME, t.id); e.dataTransfer.setData("text/plain", t.title); e.dataTransfer.effectAllowed = "move"; onDrag(t.id); }} onDragEnd={() => onDrag(null)}
       className={`rounded-lg border bg-surface p-1.5 text-xs shadow-sm ${t.canMove ? "cursor-grab active:cursor-grabbing" : ""} ${t.overdue ? "border-brand/50" : "border-border"} ${t.priority === "HIGH" ? "border-l-4 border-l-brand" : ""}`}>
       <Link draggable={false} href={`/projects/${t.projectId}?task=${t.id}`} className="line-clamp-2 font-medium hover:underline" title={t.title}>{t.title}</Link>
-      <p className="truncate text-[10px] text-muted" title={t.project}>
+      <p className="truncate text-xs text-muted" title={t.project}>
         {t.project}{t.hours !== null ? ` · ${h(t.hours)}` : " · no estimate"}{t.status === "IN_PROGRESS" ? " · in progress" : t.status === "REVIEW" ? " · in review" : ""}
       </p>
-      {(showWho || t.overdue) && <p className={`text-[10px] ${t.overdue ? "text-brand" : "text-muted"}`}>{showWho ? (who ?? "Unassigned") : ""}{showWho && t.due ? " · " : ""}{t.due ? (t.overdue ? `overdue, was due ${t.due}` : `due ${t.due}`) : showWho ? " · no date" : ""}</p>}
+      {(showWho || t.overdue) && <p className={`text-xs ${t.overdue ? "text-brand" : "text-muted"}`}>{showWho ? (who ?? "Unassigned") : ""}{showWho && t.due ? " · " : ""}{t.due ? (t.overdue ? `overdue, was due ${t.due}` : `due ${t.due}`) : showWho ? " · no date" : ""}</p>}
       {t.canMove && (
         <>
-          <button type="button" className="mt-1 text-[10px] text-primary hover:underline" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "Close" : "Move"}</button>
+          <button type="button" className="mt-1 text-xs text-primary hover:underline" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "Close" : "Move"}</button>
           {open && (
             <form className="mt-1 space-y-1" onSubmit={(e) => {
               e.preventDefault();
@@ -170,7 +170,7 @@ function Card({ t, days, people, today, onDrag, onMove, busy, showWho }: {
 // The person's week in three numbers: done, late (past the deadline, open or finished after it) and not started.
 function WeekCounts({ p }: { p: WeekProgress }) {
   return (
-    <span className="mt-1 block text-[11px] font-normal leading-snug text-muted" title={`${p.total} task${p.total === 1 ? "" : "s"} due this week`}>
+    <span className="mt-1 block text-xs font-normal leading-snug text-muted" title={`${p.total} task${p.total === 1 ? "" : "s"} due this week`}>
       <span className="text-success">{p.done}/{p.total} done</span>
       {p.late > 0 && <span className="block font-medium text-brand">{p.late} late</span>}
       {p.notStarted > 0 && <span className="block">{p.notStarted} not started</span>}

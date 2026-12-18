@@ -63,7 +63,7 @@ export default function ProofViewer({ src, kind, name, comments, hidden, comment
             {comments.map((c) => (
               <li key={c.id} id={`c-${c.id}`} className={`space-y-1 py-3 ${active === c.id ? "bg-primary/5" : ""}`}>
                 <div className="flex items-start gap-2">
-                  {c.pin !== null ? <button type="button" onClick={() => setActive(c.id)} className={`flex size-6 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold text-white ${c.resolved ? "bg-success" : "bg-primary"}`} aria-label={`Show pin ${c.pin}`}>{c.pin}</button> : <span className="size-6 shrink-0" />}
+                  {c.pin !== null ? <button type="button" onClick={() => setActive(c.id)} className={`flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-white ${c.resolved ? "bg-success" : "bg-primary"}`} aria-label={`Show pin ${c.pin}`}>{c.pin}</button> : <span className="size-6 shrink-0" />}
                   <div className="min-w-0 flex-1">
                     <p className="text-xs text-muted"><span className="font-medium text-foreground">{c.author}</span>{c.fromClient ? " · client" : " · team"}{c.page ? ` · page ${c.page}` : ""} · {new Date(c.at).toLocaleString()}</p>
                     <p className={`whitespace-pre-wrap ${c.resolved ? "text-muted line-through" : ""}`}>{c.body}</p>

@@ -25,7 +25,7 @@ export default function LeadsReport({ r, owners, from, to }: { r: Report; owners
         </section>
         <section className="card space-y-3"><h2 className="font-semibold">New leads per week</h2>
           {r.weeks.length === 0 ? null : (
-            <div className="flex h-36 items-end gap-1.5" role="img" aria-label="New leads per week">{r.weeks.map((w) => <div key={w.start} className="flex flex-1 flex-col items-center justify-end gap-1" title={`Week of ${w.start}: ${w.count}`}><span className="text-[10px] text-muted">{w.count || ""}</span><div className="w-full rounded-t bg-primary transition-all duration-700" style={{ height: `${Math.max(w.count ? 6 : 2, (w.count / maxWeek) * 100)}%`, opacity: w.count ? 1 : 0.2 }} /><span className="text-[9px] text-muted">{w.start.slice(5)}</span></div>)}</div>
+            <div className="flex h-36 items-end gap-1.5" role="img" aria-label="New leads per week">{r.weeks.map((w) => <div key={w.start} className="flex flex-1 flex-col items-center justify-end gap-1" title={`Week of ${w.start}: ${w.count}`}><span className="text-xs text-muted">{w.count || ""}</span><div className="w-full rounded-t bg-primary transition-all duration-700" style={{ height: `${Math.max(w.count ? 6 : 2, (w.count / maxWeek) * 100)}%`, opacity: w.count ? 1 : 0.2 }} /><span className="text-[9px] text-muted">{w.start.slice(5)}</span></div>)}</div>
           )}
         </section>
         <section className="card !p-0"><h2 className="border-b border-border px-4 py-3 font-semibold">Where leads came from</h2>

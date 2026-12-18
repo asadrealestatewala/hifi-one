@@ -1,5 +1,6 @@
 "use server";
 
+import { withToast } from "@/lib/toast";
 import { readDueTime } from "@/lib/task-deadline";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -87,7 +88,7 @@ export async function createProject(formData: FormData) {
     for (const [uid, role] of done.joined) await projectMemberAdded(db, { organizationId: user.organizationId, projectId: project.id, userId: uid, byUserId: user.id, role });
     for (const [uid, n] of done.assigned) if (uid !== user.id) await notify(db, uid, { kind: "task.assigned", title: `${n} task${n === 1 ? "" : "s"} assigned to you in ${project.name}`, body: project.number, link: "/me/tasks" });
   }
-  redirect(`/projects/${project.id}`);
+  redirect(withToast(`/projects/${project.id}`, "project-created"));
 }
 
 async function loadProject(projectId: string, user: Awaited<ReturnType<typeof requireUser>>) {
@@ -156,9 +157,12 @@ export async function createTask(formData: FormData) {
   const dueRaw = String(formData.get("dueDate") ?? "");
   const dueTime = readDueTime(formData.get("dueTime"));
   const project = await loadProject(projectId, user);
-  if (!project || title.length < 2) return;
-  if (!dueTime.ok) redirect(`/projects/${projectId}?new=task&error=${encodeURIComponent("Enter the due time as hours and minutes, for example 15:00.")}`);
-  if (assigneeId && !(await db.projectMember.findUnique({ where: { projectId_userId: { projectId, userId: assigneeId } } }))) return;
+  if (!project) redirect("/projects");
+  // A refused save reopens the panel with the reason, instead of closing it as if the task had been added
+  function refuse(why: string): never { redirect(`/projects/${projectId}?new=task&error=${encodeURIComponent(why)}`); }
+  if (title.length < 2) refuse("Give the task a title of at least 2 characters.");
+  if (!dueTime.ok) refuse("Enter the due time as hours and minutes, for example 15:00.");
+  if (assigneeId && !(await db.projectMember.findUnique({ where: { projectId_userId: { projectId, userId: assigneeId } } }))) refuse("Only people on the project team can be assigned. Add them to the team first.");
   const estimate = parseEstimate(formData.get("estimatedHours"));
   const task = await db.task.create({
     data: {
@@ -175,7 +179,7 @@ export async function createTask(formData: FormData) {
   await taskAssigned(db, { organizationId: user.organizationId, taskId: task.id, toUserId: assigneeId, byUserId: user.id });
   revalidatePath(`/projects/${projectId}`);
   // The form sits in a side panel on the Tasks tab; close it and show the board with the new task
-  redirect(`/projects/${projectId}?tab=tasks`);
+  redirect(withToast(`/projects/${projectId}?tab=tasks`, "task-added"));
 }
 
 export type MoveResult = { ok: true } | { ok: false; error: string };

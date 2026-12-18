@@ -22,6 +22,7 @@ import ViewAsBanner from "./ViewAsBanner";
 import ViewAsMenu from "./ViewAsMenu";
 import PhoneTabBar from "./PhoneTabBar";
 import WebPushPrompt from "./WebPushPrompt";
+import Toaster from "@/components/ui/Toaster";
 import type { WebSection, WebTab } from "@/lib/mobile-web-nav";
 
 type ViewAs = { roles: { key: string; name: string }[]; active: { key: string; name: string } | null; start: (key: string) => Promise<{ error?: string }>; stop: () => Promise<{ error?: string }> };
@@ -38,6 +39,7 @@ export default function Shell({ timer, canTrack, groups, allGroups, destinations
   return (
     <div className="min-h-screen md:flex">
       <Suspense fallback={null}><NavProgress /></Suspense>
+      <Suspense fallback={null}><Toaster /></Suspense>
       <CommandPalette destinations={destinations} quick={quick} canSearch={canSearch} />
       <Sidebar stats={stats} groups={groups} allGroups={allGroups} menuPrefs={menuPrefs} name={name} roles={roles} userId={userId} signOut={signOut} mobileOpen={mobile} onClose={() => setMobile(false)} />
       <div className="min-w-0 flex-1">

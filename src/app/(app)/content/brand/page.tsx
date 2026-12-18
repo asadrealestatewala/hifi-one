@@ -185,8 +185,8 @@ export default async function BrandKitPage({ searchParams }: { searchParams: Pro
               {media.map((m) => { const f = files.find((x) => x.id === m.fileId); const url = src(m.fileId); return (
                 <li key={m.id} className="card space-y-2 !p-2">
                   <a href={url ?? "#"} target="_blank" rel="noopener" className="flex aspect-square items-center justify-center overflow-hidden rounded-lg bg-hover">{url ? <img src={url} alt={m.title ?? f?.filename ?? "Library image"} loading="lazy" className="max-h-full max-w-full object-contain" /> : <span className="text-xs text-muted">Missing</span>}</a>
-                  <p className="truncate text-xs"><span className="font-medium">{m.title ?? f?.filename}</span>{m.byClient && <span className="ml-1 rounded bg-primary/15 px-1 text-[10px]">from client</span>}</p>
-                  <p className="truncate text-[11px] text-muted">{m.folder}{m.tags.length ? ` · ${m.tags.map((t) => `#${t}`).join(" ")}` : ""}</p>
+                  <p className="truncate text-xs"><span className="font-medium">{m.title ?? f?.filename}</span>{m.byClient && <span className="ml-1 rounded bg-primary/15 px-1 text-xs">from client</span>}</p>
+                  <p className="truncate text-xs text-muted">{m.folder}{m.tags.length ? ` · ${m.tags.map((t) => `#${t}`).join(" ")}` : ""}</p>
                   {canEdit && (
                     <details className="text-xs"><summary className="cursor-pointer text-muted">Edit</summary>
                       <form action={updateMediaAction} className="mt-1 space-y-1">{hidden}<input type="hidden" name="id" value={m.id} />
@@ -215,7 +215,7 @@ export default async function BrandKitPage({ searchParams }: { searchParams: Pro
                 {creatives.map(({ file, post }) => (
                   <li key={file.id}><Link href={`/content/${post.id}`} className="block space-y-1">
                     <span className="flex aspect-square items-center justify-center overflow-hidden rounded-lg bg-hover"><img src={`/api/files/${file.id}?t=${signDownload(file.id, user.id, secret, 3600)}`} alt={post.title} loading="lazy" className="max-h-full max-w-full object-contain" /></span>
-                    <span className="block truncate text-[11px] text-muted">{post.title}</span>
+                    <span className="block truncate text-xs text-muted">{post.title}</span>
                   </Link></li>
                 ))}
               </ul>

@@ -143,10 +143,10 @@ export default async function ContentCalendar({ searchParams }: { searchParams: 
                       <p className="line-clamp-3 text-xs text-muted">{r.copy}</p>
                       <div className="flex flex-wrap items-center gap-1">
                         {plats.map((p) => <PlatformDot key={p} code={PLATFORM_META[p]?.code ?? "?"} color={PLATFORM_META[p]?.color ?? "#6b7280"} size={16} />)}
-                        <span className={`inline-flex rounded-full border px-1.5 py-0.5 text-[10px] font-medium ${st.chip}`}>{st.label}</span>
-                        {r.aiRunId && r.status === "DRAFT" && <span className="rounded-full border border-primary/30 bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary">AI</span>}
+                        <span className={`inline-flex rounded-full border px-1.5 py-0.5 text-xs font-medium ${st.chip}`}>{st.label}</span>
+                        {r.aiRunId && r.status === "DRAFT" && <span className="rounded-full border border-primary/30 bg-primary/10 px-1.5 py-0.5 text-xs font-medium text-primary">AI</span>}
                       </div>
-                      <p className="text-[11px] text-muted">{r.clientId ? clientName.get(r.clientId) : "Our own"}{r.plannedTime ? ` · ${r.plannedTime}` : ""}</p>
+                      <p className="text-xs text-muted">{r.clientId ? clientName.get(r.clientId) : "Our own"}{r.plannedTime ? ` · ${r.plannedTime}` : ""}</p>
                     </article>
                   );
                 })}
@@ -169,11 +169,11 @@ export default async function ContentCalendar({ searchParams }: { searchParams: 
                   <tr key={r.id} className="border-t border-border transition hover:bg-hover/50">
                     {canManage && <td className="pl-4"><input type="checkbox" form="bulk" name="ids" value={r.id} aria-label={`Select ${r.title}`} /></td>}
                     <td className="whitespace-nowrap px-4 py-2.5 text-muted">{r.plannedDate ?? "No date"}{r.plannedTime ? ` · ${r.plannedTime}` : ""}</td>
-                    <td className="pr-4"><Link href={`/content/${r.id}`} className="font-medium hover:underline">{r.title}</Link>{r.aiRunId && r.status === "DRAFT" && <span className="ml-2 rounded-full border border-primary/30 bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary">AI draft</span>}</td>
+                    <td className="pr-4"><Link href={`/content/${r.id}`} className="font-medium hover:underline">{r.title}</Link>{r.aiRunId && r.status === "DRAFT" && <span className="ml-2 rounded-full border border-primary/30 bg-primary/10 px-1.5 py-0.5 text-xs font-medium text-primary">AI draft</span>}</td>
                     <td className="pr-4 text-muted">{r.clientId ? clientName.get(r.clientId) : "Our own"}</td>
                     <td className="pr-4">{POST_TYPE_LABEL[r.postType] ?? r.postType}</td>
                     <td className="pr-4"><span className="flex items-center gap-1">{plats.map((p) => <PlatformDot key={p} code={PLATFORM_META[p]?.code ?? "?"} color={PLATFORM_META[p]?.color ?? "#6b7280"} size={20} />)}</span></td>
-                    <td className="pr-4"><span className={`inline-flex rounded-full border px-2 py-0.5 text-[11px] font-medium ${st.chip}`}>{st.label}</span></td>
+                    <td className="pr-4"><span className={`inline-flex rounded-full border px-2 py-0.5 text-xs font-medium ${st.chip}`}>{st.label}</span></td>
                     <td className="pr-4">{who ? <span className="flex items-center gap-2"><Avatar name={who} userId={r.assignedToId} size={22} />{who}</span> : <span className="text-muted">Unassigned</span>}</td>
                   </tr>
                 );

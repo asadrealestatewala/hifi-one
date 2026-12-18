@@ -68,7 +68,7 @@ export default async function PortalBrand({ searchParams }: { searchParams: Prom
           <h2 className="font-semibold">Your library</h2>
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {media.map((m) => { const url = src(m.fileId); return (
-              <li key={m.id} className="space-y-1"><div className="flex aspect-square items-center justify-center overflow-hidden rounded-lg bg-hover">{url && <img src={url} alt={m.title ?? "Library image"} loading="lazy" className="max-h-full max-w-full object-contain" />}</div><p className="truncate text-[11px] text-muted">{m.folder}{m.title ? ` · ${m.title}` : ""}</p></li>
+              <li key={m.id} className="space-y-1"><div className="flex aspect-square items-center justify-center overflow-hidden rounded-lg bg-hover">{url && <img src={url} alt={m.title ?? "Library image"} loading="lazy" className="max-h-full max-w-full object-contain" />}</div><p className="truncate text-xs text-muted">{m.folder}{m.title ? ` · ${m.title}` : ""}</p></li>
             ); })}
           </ul>
         </section>

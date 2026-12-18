@@ -1,5 +1,6 @@
 "use server";
 
+import { withToast } from "@/lib/toast";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { audit, requirePermission } from "@/lib/auth";
@@ -20,7 +21,7 @@ export async function createLead(formData: FormData) {
     redirect(`/leads?error=${encodeURIComponent(r.error)}${dup?.href ? `&dupHref=${encodeURIComponent(dup.href)}` : ""}${dup?.canConfirm ? "&dup=1" : ""}`);
   }
   revalidatePath("/leads");
-  redirect(`/leads/${r.leadId}`);
+  redirect(withToast(`/leads/${r.leadId}`, "lead-added"));
 }
 
 // Used by the board (drag and drop) and the stage selector on the lead page.
