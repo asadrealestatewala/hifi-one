@@ -615,3 +615,19 @@ hands them to the designer, editor or ads expert. Phase 2 makes that flow one ta
 - **Late is amber**: overdue and late tasks, projects, timeline bars and countdowns use `--warning` (amber) with words ("Overdue", "late"), because red is now the main colour. The last half hour of a countdown is a stronger amber. Money (overdue invoices), HR (absent) and CRM screens keep their colours.
 - **Softer cards**: `.card` radius 1rem. Task board columns get a pale wash of their status colour (`.task-col`, `--col`: grey, blue, violet, green) with a dot by the title.
 - **App 1.3.1** (runtime "2", automatic update): same colours, project colours, amber for late, rounder cards.
+
+## 2026-12-19: Friendliness Phase 4 (My week)
+
+- **A planned day separate from the due date** (`Task.plannedFor`, `planOrder`; additive migration `20261219070000_task_plan`).
+  Staff plan when they will do their own work; the manager still owns the due date and the assignee (Asad, 2026-12-18: keep the
+  task workflow). Only the assignee plans a task, so a manager's plan never overrides theirs. Late is shown, not prevented: a
+  card planned after its due date says "after due" in amber.
+- **Team week is read-only.** It counts a task on its planned day, or its due day until planned. Moving work between people or
+  changing due dates stays in Projects → Planner, which already does that with notifications.
+- **Landing**: staff sign in to `/home`; people with `projects.view` and none of `crm.view`, `hr.view`, `finance.view`,
+  `dashboard.executive`, `attendance.view_all` go to My week, everyone else to the dashboard (Asad: My week for delivery, My day
+  for sales and HR). `/home` sits outside the `(app)` group so no menu renders during the redirect.
+- **No drag library.** The plan named dnd-kit; pointer events do the same job for one list of columns without a new dependency, and
+  the app uses React Native's `PanResponder` so 1.4.0 ships as an automatic update.
+- **Board order**: `Task.sortOrder`, saved for a whole column at once so a stale screen cannot scramble it; managers only.
+- Not done: the optional "Won deal creates the project and invoice" (it would touch the CRM, which stays untouched).

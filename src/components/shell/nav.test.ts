@@ -124,9 +124,9 @@ describe("Finance, and Clients", () => {
     expect(visibleNav(perms("crm.view_all")).flatMap((g) => g.items).some((i) => i.label === "Partner Stack")).toBe(false);
   });
 
-  it("the whole menu is seven groups and 48 entries for somebody who may see everything (Search left the menu; the top bar has it)", () => {
+  it("the whole menu is seven groups and 49 entries for somebody who may see everything (Search left the menu; the top bar has it; My week joined Home in Phase 4)", () => {
     expect(visibleNav(all).map((g) => g.title)).toEqual(["Home", "Work", "Sales", "Clients", "Finance", "People", "Admin"]);
-    expect(visibleNav(all).reduce((n, g) => n + g.items.length, 0)).toBe(48);
+    expect(visibleNav(all).reduce((n, g) => n + g.items.length, 0)).toBe(49);
   });
 
   it("a delivery staff member (tasks, projects, chat, meetings, own HR records) sees 20 entries or fewer", () => {

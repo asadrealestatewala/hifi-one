@@ -668,6 +668,9 @@ model Task {
   recurredFromId String?   @unique // the completed task that created this one, so it is created once
   labelIds       String[]  @default([]) // TaskLabel ids (the organization's shared labels, such as Copy, Design, Ads)
   revisionCount  Int       @default(0) // times the project manager sent the work back with "Revision needed"
+  plannedFor     DateTime? // the day the assignee plans to work on it (My week, 00:00 UTC); separate from the due date, which the manager sets
+  planOrder      Int? // position within that planned day on My week
+  sortOrder      Int? // position within its status column on the project board; empty = by creation
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 
@@ -682,6 +685,7 @@ model Task {
   @@index([parentId])
   @@index([projectId, status])
   @@index([assigneeId])
+  @@index([assigneeId, plannedFor])
 }
 
 // A problem someone hit while working on a task ("Client has not sent the logo"). The project manager and owners hear at once;

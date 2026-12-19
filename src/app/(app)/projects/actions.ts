@@ -12,7 +12,7 @@ import { projectScope } from "@/lib/projects";
 import { commentSharedWithClient, projectMemberAdded, projectStatusChanged, taskAssigned, taskCommented, taskMoved } from "@/lib/events";
 import { TASK_STATUSES, canCompleteProject } from "@/lib/project-rules";
 import { removeProjectMember, setProjectManager, setProjectMemberRole, type Handover } from "@/lib/project-manager";
-import { TaskError, addComment, addSubtask, changeTaskStatus, handTask, quickAddTask, setBlockers, setRecurrence } from "@/lib/tasks";
+import { TaskError, addComment, addSubtask, changeTaskStatus, handTask, quickAddTask, reorderColumn, setBlockers, setRecurrence } from "@/lib/tasks";
 import { parseEstimate } from "@/lib/task-rules";
 import { validLabelIds } from "@/lib/task-labels";
 import { applyTemplate, parseTemplateBody } from "@/lib/project-templates";
@@ -308,6 +308,27 @@ export async function quickAddTaskAction(projectId: string, title: string, statu
     if (e instanceof TaskError) return { ok: false, error: e.message };
     throw e;
   }
+}
+
+export type ReorderResult = { ok: true } | { ok: false; error: string };
+
+// Order inside a board column (Phase 4). The project manager (or projects.manage) drags a card above or below another.
+export async function reorderTasksAction(projectId: string, status: string, ids: string[]): Promise<ReorderResult> {
+  const user = await requirePermission("tasks.edit");
+  if (!(TASK_STATUSES as readonly string[]).includes(status)) return { ok: false, error: "Unknown status." };
+  const project = await loadProject(projectId, user);
+  if (!project) return { ok: false, error: "Project not found." };
+  if (!(user.permissions.has("projects.manage") || project.managerId === user.id)) return { ok: false, error: "Only the project manager can change the order." };
+  if (project.status === "COMPLETED" || project.status === "CANCELLED") return { ok: false, error: "This project is closed." };
+  try {
+    const n = await reorderColumn(db, { projectId, status, ids: Array.isArray(ids) ? ids.map(String) : [] });
+    await audit(user, { action: "task.reorder", entity: "Project", entityId: projectId, after: { status, count: n } });
+  } catch (e) {
+    if (e instanceof TaskError) return { ok: false, error: e.message };
+    throw e;
+  }
+  revalidatePath(`/projects/${projectId}`);
+  return { ok: true };
 }
 
 export type HandResult = { ok: true; toName: string } | { ok: false; error: string };

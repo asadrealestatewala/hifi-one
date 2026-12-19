@@ -35,4 +35,4 @@ export const isEndViewRequest = (pathname: string) => pathname === "/view-as/sto
 export const READ_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
 // Where a person's own view starts
-export const homePathForView = (userType: string) => (userType === "CLIENT" ? "/portal" : userType === "VENDOR" ? "/vendor" : userType === "PARTNER" ? "/partner" : "/dashboard");
+export const homePathForView = (userType: string) => (userType === "CLIENT" ? "/portal" : userType === "VENDOR" ? "/vendor" : userType === "PARTNER" ? "/partner" : "/home");
