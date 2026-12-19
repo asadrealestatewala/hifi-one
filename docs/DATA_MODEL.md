@@ -13,6 +13,7 @@
 | Campaign | `Campaign` (code CMP-0001, category from `ServiceCategory`) | `CampaignMember`, `CampaignClient`, `Lead.campaignId`, `Project.campaignId` |
 | Business category | `ServiceCategory` (one list for the catalog and campaigns) | `ServicePlan`, `Campaign` |
 | Vendor | `Vendor` | `VendorOpportunity`, `VendorApplication`, `WorkOrder`, `VendorBill`, portal `User.vendorId` |
+| Task plan | `Task.plannedFor` (day the assignee plans to work on it), `Task.planOrder` (order in that day), `Task.sortOrder` (order in its board column); all optional, 2026-12-19 | Separate from `dueDate`, which the manager owns |
 | Project | `Project` (`color` optional, one of 12 palette names; empty = automatic from the id, 2026-12-18) | `ProjectMember`, `Task`, `Milestone`, `TimeEntry`, `Budget` (scope PROJECT), `Meeting.projectId` |
 | Money movement | `JournalEntry` and `JournalLine` (double entry, immutable once posted) | `Invoice`, `Payment`, `CreditNote`, `ExpenseVoucher`, `VendorBill`, `PayrollRun`, `ManualJournal`, `DepreciationEntry` reference their entry |
 

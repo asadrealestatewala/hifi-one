@@ -251,3 +251,10 @@ Friendliness Phase 3 in the app. The app's primary is Hifi red (#d4141b) and err
 website. Late tasks and projects are amber, not red, and cards are a little rounder. Projects show a dot and progress bar in the project's colour (`color` on `GET /api/mobile/v1/projects`, from
 `src/lib/project-color.ts`). No native change, so it ships as `hifi-one-update-1.3.1.zip` (1.3.0 was an earlier pack of the same change; upload 1.3.1) (runtime "2"). The notification
 colour in `app.json` is native and changes only with the next store build.
+
+## My week (v1.4.0, 2026-12-19)
+
+Friendliness Phase 4 in the app. Tasks gains a **My week** chip: the person's own tasks by planned day plus "To plan", the same
+plan as the website. Press and hold a card, then drag it onto another day (`PanResponder` from React Native itself, no new native
+library), or tap **Plan** and pick a day. `GET /api/mobile/v1/week?week=YYYY-MM-DD` and `POST /api/mobile/v1/week`
+`{ taskId, date | null, index?, week? }` (answers with the fresh week). No native change: `hifi-one-update-1.4.0.zip`, runtime "2".

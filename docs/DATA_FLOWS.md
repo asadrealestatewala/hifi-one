@@ -124,3 +124,11 @@ Owner: `src/lib/tasks.ts` `handTask`. Who: the project's manager or `projects.ma
 only. Then: audit `task.hand`, notification to the new assignee (`taskAssigned`), board and `/me/tasks` revalidated. Reads:
 `/me/tasks?show=team` (`src/lib/team-work.ts`) lists open tasks held by others in projects the person manages or tasks they created.
 No portal, money or report effect beyond what assignment already feeds (deadline countdown starts from `assignedAt`).
+
+## Plan my week (2026-12-19)
+
+Owner: `src/lib/my-week.ts` `planMyTask`. Who: the task's assignee only (not even the manager). Writes `Task.plannedFor` and
+`Task.planOrder` (the rest of that day is renumbered in one transaction); never the due date or the assignee, so nobody is notified.
+Audit `task.plan_day` (web and `POST /api/mobile/v1/week`). Reads: `/me/week` and the app's My week; the manager's Team tab
+(`loadTeamWeek`) counts each open task on its planned day, or its due day until planned. Board order: `reorderColumn` writes
+`Task.sortOrder` for a whole column (manager or `projects.manage`, audit `task.reorder`). No portal, money or report effect.

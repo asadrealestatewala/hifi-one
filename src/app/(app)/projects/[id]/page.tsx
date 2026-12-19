@@ -69,7 +69,7 @@ export default async function ProjectPage({
   const { error, msg, req, removed, task: taskId, new: newPanel, tab, fileError, fileOk, folder, assetError, assetOk } = await searchParams;
   const project = await db.project.findFirst({
     where: { id, ...projectScope(user) },
-    include: { members: true, tasks: { orderBy: { createdAt: "asc" } } },
+    include: { members: true, tasks: { orderBy: [{ sortOrder: { sort: "asc", nulls: "last" } }, { createdAt: "asc" }] } },
   });
   if (!project) notFound();
   const org = user.organizationId;
@@ -319,6 +319,7 @@ export default async function ProjectPage({
     userId: user.id,
     isManager: canManage || project.managerId === user.id,
     quickAddProjectId: canManage && !closed ? project.id : null,
+    reorderProjectId: (canManage || project.managerId === user.id) && !closed ? project.id : null,
     team: project.members.map((m) => ({ id: m.userId, name: nameOf.get(m.userId) ?? "Unknown", role: m.role })),
     tasks: top.map((t) => ({
             id: t.id, title: t.title, status: t.status, priority: t.priority,

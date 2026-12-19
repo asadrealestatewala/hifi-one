@@ -56,7 +56,7 @@ describe("view as a person", () => {
     expect(homePathForView("CLIENT")).toBe("/portal");
     expect(homePathForView("VENDOR")).toBe("/vendor");
     expect(homePathForView("PARTNER")).toBe("/partner");
-    expect(homePathForView("EMPLOYEE")).toBe("/dashboard");
+    expect(homePathForView("EMPLOYEE")).toBe("/home");
   });
   it("the server honours it only for a real Super Admin's own cookie, drops pending password and two-step, and files audit under the admin", () => {
     const src = fs.readFileSync(path.resolve(__dirname, "auth.ts"), "utf8");

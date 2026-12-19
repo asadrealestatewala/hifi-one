@@ -339,7 +339,7 @@ export async function requireUser(opts: { allowMustChange?: boolean; allowMfaSet
 }
 
 // Where a person lands after signing in.
-export const homePathFor = (userType: string | null | undefined) => (userType === "CLIENT" ? "/portal" : userType === "VENDOR" ? "/vendor" : userType === "PARTNER" ? "/partner" : "/dashboard");
+export const homePathFor = (userType: string | null | undefined) => (userType === "CLIENT" ? "/portal" : userType === "VENDOR" ? "/vendor" : userType === "PARTNER" ? "/partner" : "/home");
 
 // Partner portal pages: only a partner user bound to exactly one earner record. The earner always comes from the session, never from the request.
 export async function requirePartnerUser() {

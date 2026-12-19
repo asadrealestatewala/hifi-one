@@ -123,3 +123,15 @@ export async function quickAddTask(db: Db, p: { projectId: string; title: string
   if (!(QUICK_ADD_STATUSES as readonly string[]).includes(p.status)) throw new TaskError("Add new tasks to To do or In progress.");
   return db.task.create({ data: { projectId: p.projectId, title, status: p.status, createdById: p.actorId, startedAt: p.status === "IN_PROGRESS" ? new Date() : null } });
 }
+
+// Order inside one board column (Friendliness Phase 4). `ids` is the column as the manager left it; every id must be a task
+// of this project in that status, and every task of the column must be named once, so a stale screen cannot scramble it.
+// The caller has checked project management rights, audits and revalidates.
+export async function reorderColumn(db: Db, p: { projectId: string; status: string; ids: string[] }): Promise<number> {
+  if (!Array.isArray(p.ids) || p.ids.length === 0 || p.ids.length > 500 || new Set(p.ids).size !== p.ids.length) throw new TaskError("Nothing to reorder.");
+  const column = await db.task.findMany({ where: { projectId: p.projectId, status: p.status, parentId: null }, select: { id: true } });
+  const known = new Set(column.map((t) => t.id));
+  if (column.length !== p.ids.length || !p.ids.every((id) => known.has(id))) throw new TaskError("The board changed. Refresh and try again.");
+  await db.$transaction(p.ids.map((id, i) => db.task.update({ where: { id }, data: { sortOrder: i } })));
+  return p.ids.length;
+}

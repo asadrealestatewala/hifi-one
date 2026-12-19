@@ -4,6 +4,7 @@ import { api, type Task, type TeamTask } from "../api";
 import { C, Card, Empty, ErrorText, Loading, Muted, fmtDate } from "../ui";
 import { useLoad } from "../useLoad";
 import { showToast } from "../toast";
+import Week from "./Week";
 
 const STATUSES: [string, string][] = [["TODO", "To do"], ["IN_PROGRESS", "In progress"], ["REVIEW", "Review"], ["DONE", "Done"]];
 type Res = { tasks?: Task[]; team?: TeamTask[]; total: number; page: number; pages: number; teamWaiting?: number };
@@ -19,13 +20,13 @@ function heldFor(since: string): string {
 }
 
 export default function Tasks({ canEdit }: { canEdit: boolean }) {
-  const [show, setShow] = useState<"open" | "done" | "team">("open");
+  const [show, setShow] = useState<"week" | "open" | "done" | "team">("open");
   const [teamCount, setTeamCount] = useState(0);
-  const { data, setData, error, refreshing, reload } = useLoad<Res>(`tasks?show=${show}`);
+  const { data, setData, error, refreshing, reload } = useLoad<Res>(`tasks?show=${show === "week" ? "open" : show}`);
   const [msg, setMsg] = useState("");
   const today = new Date().toISOString().slice(0, 10);
   useEffect(() => { if (data?.teamWaiting !== undefined) setTeamCount(data.teamWaiting); }, [data?.teamWaiting]);
-  const chips: ["open" | "done" | "team", string][] = [["open", "Open"], ["done", "Done"], ...(teamCount > 0 || show === "team" ? [["team", `My team · ${teamCount}`] as ["team", string]] : [])];
+  const chips: ["week" | "open" | "done" | "team", string][] = [["open", "Open"], ["week", "My week"], ["done", "Done"], ...(teamCount > 0 || show === "team" ? [["team", `My team · ${teamCount}`] as ["team", string]] : [])];
 
   async function move(t: Task, status: string) {
     if (status === t.status) return;
@@ -37,15 +38,20 @@ export default function Tasks({ canEdit }: { canEdit: boolean }) {
     } catch (e) { const m = e instanceof Error ? e.message : "Could not update the task."; setMsg(m); showToast(m, "error"); }
   }
 
+  const bar = (
+    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+      {chips.map(([k, label]) => (
+        <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: show === k }} onPress={() => { if (k !== "week") setData(null); setShow(k); }} style={{ paddingVertical: 6, paddingHorizontal: 14, borderRadius: 99, backgroundColor: show === k ? C.primary : C.hover }}>
+          <Text style={{ color: show === k ? "#fff" : C.fg, fontWeight: "600" }}>{label}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+  if (show === "week") return <View style={{ flex: 1 }}><View style={{ paddingHorizontal: 16, paddingTop: 16 }}>{bar}</View><Week /></View>;
+
   return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 10 }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={reload} />}>
-      <View style={{ flexDirection: "row", gap: 8 }}>
-        {chips.map(([k, label]) => (
-          <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: show === k }} onPress={() => { setData(null); setShow(k); }} style={{ paddingVertical: 6, paddingHorizontal: 14, borderRadius: 99, backgroundColor: show === k ? C.primary : C.hover }}>
-            <Text style={{ color: show === k ? "#fff" : C.fg, fontWeight: "600" }}>{label}</Text>
-          </Pressable>
-        ))}
-      </View>
+      {bar}
       <ErrorText>{error || msg}</ErrorText>
       {show === "team" ? (!data ? <Loading /> : !data.team || data.team.length === 0 ? <Empty title="Nothing waiting on your team" hint="Tasks you hand to your team appear here until they are done." /> : data.team.map((t) => (
         <Card key={t.id}>

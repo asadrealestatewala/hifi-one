@@ -17,6 +17,7 @@ export const NAV: NavGroup[] = [
   { id: "overview", title: "Home", icon: "home", items: [
     { href: "/me", label: "My day", permission: null },
     { href: "/me/tasks", label: "My tasks", permission: null },
+    { href: "/me/week", label: "My week", permission: null },
     { href: "/dashboard", label: "Dashboard", permission: "dashboard.view" },
     { href: "/approvals", label: "Approvals", permission: null },
     { href: "/mail", label: "Mailbox", permission: null },
