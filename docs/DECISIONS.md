@@ -631,3 +631,12 @@ hands them to the designer, editor or ads expert. Phase 2 makes that flow one ta
   the app uses React Native's `PanResponder` so 1.4.0 ships as an automatic update.
 - **Board order**: `Task.sortOrder`, saved for a whole column at once so a stale screen cannot scramble it; managers only.
 - Not done: the optional "Won deal creates the project and invoice" (it would touch the CRM, which stays untouched).
+
+## 2026-12-21: Old CRM records imported as prospects
+
+- Asad (2026-12-20) asked to add the leads his ex-employees made in the previous CRM, "through code". The data migration
+  `20261221000000_old_crm_prospects` inserts 243 of the 250 rows into **Prospector** (not CRM leads): every row was New /
+  New lead and never contacted, and uncontacted data is a prospect (decision 65); Interested ones become leads as usual.
+- Unassigned (the owners have left), added by Asad, source "Old CRM", original created date kept, old owner and date in the
+  notes. Left out: 3 test rows, 2 with no phone or email, 2 duplicates merged into the first row. At run time it skips rows
+  already a prospect, a CRM lead or on the do-not-contact list, and is safe to re-run. Marker: `placeId LIKE 'oldcrm:%'`.
