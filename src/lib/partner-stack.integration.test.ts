@@ -31,13 +31,13 @@ beforeEach(() => { sent.length = 0; setTransportForTests({ async send(m) { sent.
 afterAll(async () => { setTransportForTests(null); await db.$disconnect(); });
 
 describe("programme defaults", () => {
-  it("creates the earner types, the settings and all four Solutions including Campusly, once", async () => {
+  it("creates the earner types, the settings and all five Solutions including Campusly and Edcora, once", async () => {
     await ensurePartnerDefaults(db, org);
     await ensurePartnerDefaults(db, org);
     const types = await db.earnerType.findMany({ where: { organizationId: org }, orderBy: { sortOrder: "asc" } });
     expect(types.map((t) => [t.key, Number(t.defaultRate)])).toEqual([["STUDENT", 20], ["REFERRAL", 20], ["RESELLER", 30], ["EXCLUSIVE", 30], ["SALES_AGENT", 20]]);
     expect(types.filter((t) => t.academyRequired).map((t) => t.key)).toEqual(["STUDENT", "REFERRAL", "RESELLER"]);
-    expect((await db.saasProduct.findMany({ where: { organizationId: org }, orderBy: { sortOrder: "asc" } })).map((p) => p.code)).toEqual(["AGENTIFY", "VELOCITY", "PHARMIVO", "CAMPUSLY"]);
+    expect((await db.saasProduct.findMany({ where: { organizationId: org }, orderBy: { sortOrder: "asc" } })).map((p) => p.code)).toEqual(["AGENTIFY", "VELOCITY", "PHARMIVO", "CAMPUSLY", "EDCORA"]);
     const pub = await publicProgramme(db, org);
     expect(pub.types.map((t) => t.key)).toEqual(["STUDENT", "REFERRAL", "RESELLER", "EXCLUSIVE"]); // Sales Agent is internal
     expect(pub.settings.cert_expiry_days).toBe("365");

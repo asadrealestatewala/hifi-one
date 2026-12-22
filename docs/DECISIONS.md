@@ -640,3 +640,12 @@ hands them to the designer, editor or ads expert. Phase 2 makes that flow one ta
 - Unassigned (the owners have left), added by Asad, source "Old CRM", original created date kept, old owner and date in the
   notes. Left out: 3 test rows, 2 with no phone or email, 2 duplicates merged into the first row. At run time it skips rows
   already a prospect, a CRM lead or on the do-not-contact list, and is safe to re-run. Marker: `placeId LIKE 'oldcrm:%'`.
+
+## 2026-12-22: Edcora added as a Solution
+
+- Asad: "we launched this SaaS as well with the name Edcora" (brand guide Edcora_Brand_Guide.pdf, site edcora.co). Edcora is a
+  separate education platform (schools, academies, colleges, training institutes); Campusly stays listed.
+- `SAAS_PRODUCTS` gains EDCORA for new organizations; data migration `20261222090000_edcora_solution` adds it to every live
+  organization that already has Solutions (last in the list, details page filled from the brand guide and edcora.co, re-run safe).
+- Website: Solutions card (home grid now 3 columns for five cards), `/site/solutions/education-management-software-edcora`,
+  `SOLUTION_NAMES.edcora` for contact-form interest. Facts only from edcora.co; Edcora AI is "coming soon" and not sold as live.

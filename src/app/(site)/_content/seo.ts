@@ -30,8 +30,8 @@ export const SEO_PAGES: SeoPage[] = [...SEO_DATA, ...SEO_DATA_UK, ...SEO_DATA_WE
 export const publishedOn = (p: SeoPage) => p.published ?? (p.market === "uk" ? "2026-12-10" : SEO_PUBLISHED);
 export const modifiedOn = (p: SeoPage) => p.updated ?? publishedOn(p);
 
-// The four Solutions, in the order the website shows them, with the name used in the contact form.
-export const SOLUTION_NAMES: Record<string, string> = { agentify: "Agentify ERP", velocity: "Velocity ERP", pharmivo: "Pharmivo", campusly: "Campusly" };
+// The Solutions, in the order the website shows them, with the name used in the contact form.
+export const SOLUTION_NAMES: Record<string, string> = { agentify: "Agentify ERP", velocity: "Velocity ERP", pharmivo: "Pharmivo", campusly: "Campusly", edcora: "Edcora" };
 
 const BASE = { solution: "/site/solutions", service: "/site/services", guide: "/site/guides" } as const;
 export const seoHref = (p: SeoPage) => `${BASE[p.kind]}/${p.slug}`;

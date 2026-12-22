@@ -526,7 +526,7 @@ export const SEO_DATA: SeoPage[] = [
       {
         "heading": "Who stands behind Campusly",
         "paragraphs": [
-          "Campusly is one of four HIFI Solutions built for specific industries. The others are Pharmivo for pharmacies, Velocity ERP for car and bike dealer networks, and Agentify ERP for real estate agencies. Each one focuses on the daily work of its industry rather than trying to be general software for everyone.",
+          "Campusly is one of five HIFI Solutions built for specific industries. The others are Edcora for academies, colleges and training institutes, Pharmivo for pharmacies, Velocity ERP for car and bike dealer networks, and Agentify ERP for real estate agencies. Each one focuses on the daily work of its industry rather than trying to be general software for everyone.",
           "HIFI has more than 10 years of experience, has delivered 500+ projects and has 140+ happy Clients. Our team also builds websites, runs social media and ads, and implements CRM and ERP systems, so a school can come to one partner for its system and its online presence. Campusly does not have a public website yet, so demos are arranged directly through our contact form."
         ],
         "bullets": []
@@ -576,6 +576,123 @@ export const SEO_DATA: SeoPage[] = [
       "Campusly school system"
     ],
     "market": null
+  },
+  {
+    "kind": "solution",
+    "slug": "education-management-software-edcora",
+    "solution": "edcora",
+    "metaTitle": "School and Academy Management Software Pakistan: Edcora | HIFI",
+    "metaDescription": "Edcora runs admissions, attendance, fees, exams and parent messages in one place for schools, academies, colleges and training institutes. Rs 20–70 per student.",
+    "h1": "Edcora: Management Software for Schools, Academies, Colleges and Training Institutes",
+    "intro": "Edcora is HIFI's education management platform. It puts admissions, students, attendance, fees, exams and parent messages in one place, built on one record per student, for schools, academies, coaching centres, colleges and training institutes. It works in English and Urdu, and is priced per student per month. Its tagline sums it up: run your institute from the core.",
+    "sections": [
+      {
+        "heading": "One record per student, everything connected",
+        "paragraphs": [
+          "Running an institute means keeping many things true at once: who is enrolled, who came today, who has paid, what marks were given and what parents were told. In most institutes these live in registers, spreadsheets and chat groups that disagree with each other.",
+          "Edcora keeps them in one place. A student is entered once, and that record feeds admissions, attendance, fees, exams and parent messages, so nothing is typed twice and nothing disagrees."
+        ],
+        "bullets": [
+          "Edcora Admissions: enquiries, online applications and admission, with sibling linking when a phone number matches a family",
+          "Edcora Students: one record per student and family, with guardians, documents and Excel import",
+          "Edcora Attendance: daily or by period, with leave requests and absent alerts",
+          "Edcora Fees: fee plans, vouchers, collection, receipts and reminders",
+          "Edcora Exams: marks, result cards, date sheets and slips",
+          "Edcora Connect: notices, class messages and fee reminders in English and Urdu",
+          "Edcora Reports: the owner dashboard and reports you can download as CSV"
+        ]
+      },
+      {
+        "heading": "Built for every kind of institute",
+        "paragraphs": [
+          "A school has classes and sections. An academy has programmes and batches. Edcora handles both from the same screens and uses the words your institute uses. You choose your institute type once at set-up.",
+          "Batches with start and end dates, short courses, several campuses and monthly, per-course or instalment fees are part of the standard set-up, not workarounds."
+        ],
+        "bullets": [
+          "Schools: admissions, daily attendance, monthly fee vouchers and result cards, with sections, siblings and several campuses",
+          "Academies and coaching centres: batches, short courses and monthly or per-course fees",
+          "Colleges: programmes, sections, attendance and fee instalments in one record per student",
+          "Training institutes: short programmes and batches, with trainees tracked from enrolment to results"
+        ]
+      },
+      {
+        "heading": "Fees: know who has paid and what to do next",
+        "paragraphs": [
+          "Set up a fee plan once, and vouchers, sibling, staff and scholarship discounts, instalments and late fees follow. Every voucher carries a QR code, a pay link and a short pay code.",
+          "Staff record cash, bank transfer, Raast and cheque payments at the counter and print a receipt. A payment recorded by mistake is reversed with a reason rather than deleted, so the history stays complete. The owner sees today's collection on one screen."
+        ],
+        "bullets": []
+      },
+      {
+        "heading": "Parents in the loop, in English and Urdu",
+        "paragraphs": [
+          "Notices, absence alerts, results and fee reminders reach parents without phone calls. Each parent's agreement for WhatsApp and for SMS is recorded separately, a parent can reply STOP to turn a channel off, and messages wait during the quiet hours you set."
+        ],
+        "bullets": []
+      },
+      {
+        "heading": "Access by role",
+        "paragraphs": [
+          "Teachers see and mark only the sections or batches they teach and never see fee amounts. Principals and admins see amounts only when the owner gives them finance reports. Every change to sensitive records is logged."
+        ],
+        "bullets": []
+      },
+      {
+        "heading": "Pricing and getting started",
+        "paragraphs": [
+          "Edcora costs Rs 20–70 per student per month, depending on your plan and size. The rate is agreed with you on a free demo, and set-up and data import are free.",
+          "Getting started takes four steps: tell us about your institute, bring your students (one by one, through online applications or from an Excel list), set your fees, and run the day."
+        ],
+        "bullets": []
+      },
+      {
+        "heading": "Who stands behind Edcora",
+        "paragraphs": [
+          "Edcora is built by Hifi Marketing and Technologies, with its sales centre in Islamabad and a registered office in St. Petersburg, Florida. It sits alongside HIFI's other Solutions: Agentify ERP for real estate, Velocity ERP for car and bike dealers, Pharmivo for pharmacies and Campusly for schools."
+        ],
+        "bullets": []
+      }
+    ],
+    "faqs": [
+      {
+        "question": "What is Edcora?",
+        "answer": "Edcora is HIFI's education management platform for schools, academies, coaching centres, colleges and training institutes. It runs admissions, students, attendance, fees, exams and parent messages from one record per student, in English and Urdu."
+      },
+      {
+        "question": "How much does Edcora cost?",
+        "answer": "Rs 20–70 per student per month, depending on your plan and size. The rate is agreed with you on a free demo."
+      },
+      {
+        "question": "Does Edcora work for academies and coaching centres, not just schools?",
+        "answer": "Yes. Programmes, batches with start and end dates, short courses, and monthly, per-course or instalment fees are part of the standard set-up."
+      },
+      {
+        "question": "Can we bring in our current student list?",
+        "answer": "Yes. Fill in the Excel template and upload it. Edcora lists each problem by row, imports the good rows and gives you a report of the rest. Staff can be imported the same way."
+      },
+      {
+        "question": "How do parents pay fees?",
+        "answer": "Every voucher has a QR code, a pay link and a short pay code. Staff can also record cash, bank transfer, Raast and cheque payments at the counter and print a receipt."
+      },
+      {
+        "question": "How do I book an Edcora demo?",
+        "answer": "Book a free demo at edcora.co or through the contact form on hifimarketing.co, mentioning Edcora. The team contacts you within 24 hours to arrange a time."
+      }
+    ],
+    "ctaTitle": "See Edcora with your own institute in mind",
+    "ctaText": "Tell us your institute type, campuses and roughly how many students you have. Use the contact form to book a free Edcora demo and we will agree your rate with you.",
+    "keywords": [
+      "school management software Pakistan",
+      "academy management software",
+      "coaching centre software",
+      "college management system",
+      "training institute software",
+      "school fee management software",
+      "student attendance system",
+      "Edcora"
+    ],
+    "market": null,
+    "published": "2026-12-22"
   },
   {
     "kind": "service",
@@ -1160,7 +1277,7 @@ export const SEO_DATA: SeoPage[] = [
         ]
       },
       {
-        "heading": "The faster route: four ready ERP Solutions",
+        "heading": "The faster route: five ready ERP Solutions",
         "paragraphs": [
           "A full custom build makes sense when your processes are unusual. If your business fits one of the sectors below, a ready Solution is usually quicker to roll out because the core work is already done. You start with a working system built for your sector.",
           "Agentify ERP and Velocity ERP both offer free trials, and Pharmivo offers a 7-day money-back trial. Campusly does not have a public website yet, so ask us directly through the contact form."
@@ -1169,7 +1286,8 @@ export const SEO_DATA: SeoPage[] = [
           "Agentify ERP for real estate agencies and construction businesses: CRM with enquiry capture, agent assignment and automated follow-ups, property inventory, sales, installments, commissions, receipts and a client portal, all connected to accounting.",
           "Velocity ERP for bike and car dealer networks and workshops: one lead pipeline for website forms, WhatsApp and walk-ins, test drives, service job cards, parts, a dealer portal and a ledger. Plans start at Rs 9,900 per month or US$39 per month, with a 7-day free trial and no card needed.",
           "Pharmivo for pharmacies in Pakistan: offline-first billing, batch and expiry tracking, udhaar ledger, FBR invoicing and a DRAP medicine list with 21,900+ medicines already loaded, in English and Urdu.",
-          "Campusly for schools: admissions, fees, attendance and parent communication in one school system."
+          "Campusly for schools: admissions, fees, attendance and parent communication in one school system.",
+          "Edcora for schools, academies, coaching centres, colleges and training institutes: admissions, students, attendance, fees with QR vouchers, exams and result cards, and parent messages in English and Urdu, priced at Rs 20–70 per student per month."
         ]
       },
       {
@@ -4240,11 +4358,12 @@ export const SEO_DATA: SeoPage[] = [
       {
         "heading": "Sector-specific ERP Solutions from HIFI",
         "paragraphs": [
-          "HIFI offers four ready-made Solutions, each built for a specific type of business. If your business fits one of these, a ready-made Solution is usually quicker to start with than a custom build.",
+          "HIFI offers five ready-made Solutions, each built for a specific type of business. If your business fits one of these, a ready-made Solution is usually quicker to start with than a custom build.",
           "Pharmivo is for pharmacies and medical stores in Pakistan. It is offline-first, handles billing by name or barcode with loose tablet or full pack sales, tracks each batch and expiry date with alerts, keeps an udhaar ledger, suggests reorders based on what sells, includes FBR invoicing and comes with 21,900+ DRAP-listed medicines preloaded. It runs on Windows, Android, iOS and the web, in English and Urdu.",
           "Velocity ERP is for bike and car brands selling through dealer networks. Leads from website forms, WhatsApp and walk-ins go into one pipeline and are routed to the right showroom. It covers inventory, sales, service job cards, parts, test drives, a dealer portal, procurement and a dealer ledger, with a 7-day free trial and no card needed.",
           "Agentify ERP is for real estate brokerages and construction businesses. The brokerage side connects CRM, property inventory, sales, installments, commissions, receipts and a customer portal to accounting. The construction side covers projects, BOQs, budgets, procurement, materials, labour, subcontractors, progress reports and client billing. It offers monthly or yearly plans and a free trial.",
-          "Campusly is for schools, bringing admissions, fees, attendance and parent communication into one school system. It does not have its own website yet, so schools can ask about it through HIFI's contact form."
+          "Campusly is for schools, bringing admissions, fees, attendance and parent communication into one school system. It does not have its own website yet, so schools can ask about it through HIFI's contact form.",
+          "Edcora is for schools, academies, coaching centres, colleges and training institutes. One record per student feeds admissions, attendance, fees, exams and parent messages, in English and Urdu, with fee vouchers that carry a QR code and pay link. It is priced per student per month, and details are at edcora.co."
         ],
         "bullets": []
       },

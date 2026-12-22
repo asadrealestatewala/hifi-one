@@ -261,10 +261,11 @@ export const CULTURE = [
   { src: u("1553877522-43269d4ea984", "400x300"), alt: "Teamwork at the office" },
 ];
 
-// The ERP Solutions Hifi sells (same four as the Partner Stack). Campusly has no website yet, so it links to the contact page.
+// The ERP Solutions Hifi sells (same as the Partner Stack). A Solution without a website (href null) links only to its page.
 export const SOLUTIONS = [
   { name: "Agentify ERP", forWho: "Real estate agencies", text: "One connected system for listings, leads, deals and your team.", href: "https://agentifyerp.co", page: "/site/solutions/real-estate-crm-agentify-erp", icon: "building", tone: "t-blue" },
   { name: "Velocity ERP", forWho: "Car dealers and workshops", text: "Run stock, sales, service jobs and clients from one place.", href: "https://velocityerp.co", page: "/site/solutions/car-dealer-software-velocity-erp", icon: "layers", tone: "t-violet" },
   { name: "Pharmivo", forWho: "Pharmacies", text: "Point of sale, stock and expiry tracking built for the pharmacy counter.", href: "https://pharmivo.hifimarketing.co", page: "/site/solutions/pharmacy-pos-software-pharmivo", icon: "briefcase", tone: "t-green" },
   { name: "Campusly", forWho: "Schools", text: "Admissions, fees, attendance and parents in one school system.", href: null, page: "/site/solutions/school-management-system-campusly", icon: "users", tone: "t-amber" },
+  { name: "Edcora", forWho: "Schools, academies, colleges and training institutes", text: "Admissions, attendance, fees, exams and parent messages in one place, in English and Urdu.", href: "https://edcora.co", page: "/site/solutions/education-management-software-edcora", icon: "award", tone: "t-teal" },
 ] as const;
