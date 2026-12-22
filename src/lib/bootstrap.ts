@@ -42,12 +42,13 @@ export const CHART: [string, string, string, string?][] = [
   ["8000", "Other Expenses", "OTHER_EXPENSE"], ["8100", "Loss on Asset Disposal", "OTHER_EXPENSE", "LOSS_DISPOSAL"],
 ];
 
-// The SaaS products the sales teams sell (decision 71). Managers edit the list in Field Sales Team; this only gives a new organization the three.
+// The SaaS products the sales teams sell (decision 71). Managers edit the list in Field Sales Team; this only gives a new organization the list below.
 export const SAAS_PRODUCTS: { code: string; name: string; businessLabel: string; website: string | null }[] = [
   { code: "AGENTIFY", name: "Agentify ERP", businessLabel: "Real estate agency", website: "https://agentifyerp.co" },
   { code: "VELOCITY", name: "Velocity ERP", businessLabel: "Car dealer or workshop", website: "https://velocityerp.co" },
   { code: "PHARMIVO", name: "Pharmivo", businessLabel: "Pharmacy", website: "https://pharmivo.hifimarketing.co" },
   { code: "CAMPUSLY", name: "Campusly", businessLabel: "School", website: null },
+  { code: "EDCORA", name: "Edcora", businessLabel: "School, academy or institute", website: "https://edcora.co" },
 ];
 
 export const LEAVE_TYPES: [string, number, boolean][] = [["Annual", 14, true], ["Casual", 8, true], ["Sick", 8, true], ["Unpaid", 0, false]];

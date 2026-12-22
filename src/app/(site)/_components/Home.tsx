@@ -56,8 +56,8 @@ export function Home() {
 
       <section className="hs-section" id="solutions">
         <div className="hs-container">
-          <SectionHead eyebrow="Solutions" title="ERP Solutions for your industry" intro="Ready-made systems from HIFI for real estate, automobile, pharmacy and schools." />
-          <div className="hs-grid hs-grid-4">
+          <SectionHead eyebrow="Solutions" title="ERP Solutions for your industry" intro="Ready-made systems from HIFI for real estate, automobile, pharmacy, schools and institutes." />
+          <div className="hs-grid hs-grid-3">
             {SOLUTIONS.map((s) => (
               <div key={s.name} className="hs-card">
                 <span className={`hs-ico ${s.tone}`}><Icon name={s.icon} size={22} /></span>
