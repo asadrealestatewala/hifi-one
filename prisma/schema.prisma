@@ -1931,8 +1931,18 @@ model Subscription {
   createdById     String?
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
+  // SaaS Solution subscriptions (decision in docs/DECISIONS.md, 2026-12-24): the Solution sold, the BDE who sold it and the Deployment Agent
+  // who set it up earn the Solution's BDE / Deployment Agent commission from this subscription's PAID invoices (src/lib/solution-commissions.ts).
+  productId         String?
+  productSetAt      DateTime? // when the Solution was put on the subscription; only payments recorded from then on earn these lines
+  bdeUserId         String? // empty: the owner of the lead that converted the Client
+  deploymentAgentId String?
+  goLiveAt          DateTime? // marked by the Deployment Agent (or a manager) once the Client is using the Solution
+  goLiveById        String?
+  goLiveNote        String?
 
   client   Client                @relation(fields: [clientId], references: [id])
+  product  SaasProduct?          @relation(fields: [productId], references: [id], onDelete: SetNull)
   invoices SubscriptionInvoice[]
 
   @@index([organizationId, status, nextBillingDate])
@@ -2155,9 +2165,15 @@ model CommissionEntry {
   paymentEntryId String?
   payrollRunId   String? // set while the entry is being paid through a payroll run
   reviewId       String? // the weekly client review whose rating earned this bonus
+  // SaaS Solution lines (role BDE | DEPLOYMENT_AGENT): one per subscription, role, stage and month, never twice
+  subscriptionId String?
+  stage          String? // FIRST | MONTHLY | YEARLY_BONUS | GO_LIVE | RETENTION | CLAWBACK_<stage>
+  monthNo        Int? // the subscription month the line is for; 0 for go-live and the yearly bonus
+  payoutOn       String? // YYYY-MM-DD: cannot be approved or paid before (after the Client's refund window)
   createdAt      DateTime  @default(now())
 
   @@unique([allocationId, role])
+  @@unique([subscriptionId, role, stage, monthNo])
   @@unique([reviewId, userId])
   @@index([organizationId, status])
   @@index([userId, createdAt])
@@ -3320,6 +3336,33 @@ model ProductCommissionRate {
   @@index([organizationId, active])
 }
 
+// What a SaaS Solution pays its BDE and Deployment Agent from a Client's paid subscription invoices. No row: the defaults below
+// (taken from Agentify ERP's own field sales rates). A changed rate applies to lines worked out after saving.
+model SolutionPayRate {
+  productId            String   @id
+  organizationId       String
+  bdeFirstPct          Decimal  @default(50) @db.Decimal(6, 2) // of the first paid month
+  bdeMonthlyPct        Decimal  @default(10) @db.Decimal(6, 2) // of each paid month from month 2 ...
+  bdeMonthlyUntil      Int      @default(6) // ... to this month
+  bdeYearlyBonusPct    Decimal  @default(50) @db.Decimal(6, 2) // once, of one month, when a payment covers 12 months or more
+  deployGoLivePct      Decimal  @default(25) @db.Decimal(6, 2) // of one month, at go-live (after the first payment)
+  deployRetentionPct   Decimal  @default(25) @db.Decimal(6, 2) // of one month, when this month is paid:
+  deployRetentionMonth Int      @default(3)
+  capCurrency          String   @default("PKR") // caps apply to invoices in this currency
+  capBde               Decimal  @default(60000) @db.Decimal(14, 2) // most one BDE earns on one subscription; 0 = no cap
+  capDeploy            Decimal  @default(30000) @db.Decimal(14, 2)
+  refundDays           Int      @default(14)
+  payoutDay            Int      @default(5) // day of the month lines are paid, in the month after the money came in
+  active               Boolean  @default(true)
+  updatedById          String?
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  product SaasProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+}
+
 // ---------- Weekly customer success reviews and the rebate they earn the team ----------
 
 // The customer success manager's weekly meeting with a client: a rating and a written review.
@@ -3611,6 +3654,8 @@ model SaasProduct {
   visits              ProspectVisit[]
   demos               DemoBooking[]
   commissionRates     ProductCommissionRate[]
+  payRate             SolutionPayRate?
+  subscriptions       Subscription[]
   feedKey             SolutionFeedKey?
   connection          SolutionConnection?
   workspaces          SolutionWorkspace[]

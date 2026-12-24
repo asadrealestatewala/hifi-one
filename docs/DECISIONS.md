@@ -649,3 +649,26 @@ hands them to the designer, editor or ads expert. Phase 2 makes that flow one ta
   organization that already has Solutions (last in the list, details page filled from the brand guide and edcora.co, re-run safe).
 - Website: Solutions card (home grid now 3 columns for five cards), `/site/solutions/education-management-software-edcora`,
   `SOLUTION_NAMES.edcora` for contact-form interest. Facts only from edcora.co; Edcora AI is "coming soon" and not sold as live.
+
+## 2026-12-24: BDE and Deployment Agent commissions on SaaS Solution subscriptions
+
+- Asad asked for Agentify ERP's field sales pay plan ("BDE" and "Deployment Agent") in Hifi One for every Solution ("make it
+  applicable to the SaaS projects"), and chose on the card that commission comes **only from invoices billed in Hifi One**
+  (Solutions report status and plan, not amounts, and Agentify's own console already pays its agents for workspaces it bills).
+- Two new roles, `BDE` and `DEPLOYMENT_AGENT` (created by `roles:sync` at deploy). A Billing subscription gets an optional
+  Solution, BDE (empty: the owner of the lead that converted the Client) and Deployment Agent; the Deployment Agent marks the
+  Client live from My commissions (a subscriptions manager can too, from Billing → Solution team).
+- Rates per Solution (`SolutionPayRate`, Prospector → Field Sales Team, `commissions.manage`); no row means Agentify's defaults:
+  BDE 50% of month 1, 10% months 2-6, +50% once when one payment covers 12 months; Deployment Agent 25% at go-live, 25% when
+  month 3 is paid; caps PKR 60,000 / 30,000 per person per subscription (only for invoices in the cap currency); refund window
+  14 days; payout day 5. The base is what the Client actually paid before tax, divided by the months the invoice covers.
+- Lines are `CommissionEntry` rows with `role` BDE / DEPLOYMENT_AGENT, `stage`, `monthNo` and `payoutOn`, unique per
+  subscription, role, stage and month. They cannot be approved or paid before `payoutOn` (the payout day of the month after the
+  money came in, once the refund window has closed); approved ones go through payroll as before.
+- On those invoices the BDE plan replaces the sales agent's share (Solution %, campaign % or personal rate); the sales manager's
+  share is unchanged. Payments recorded before the Solution was put on a subscription keep the old rules and earn no BDE lines,
+  but their months still count towards the month number. A Solution whose plan is switched off keeps the old rules.
+- Refunds: Hifi One has no refund of a paid invoice (credit notes need a balance), so finance records it on Commissions →
+  "Client refunded": unpaid lines are voided, approved or paid lines get a negative clawback line that is approved and then
+  comes off the next payroll (a clawback cannot be "paid" by hand). Approval of a clawback posts Dr payroll payable, Cr expense.
+- The day before lines fall due, the `solution_commission_due` job emails and notifies everyone with `commissions.approve`.

@@ -29,7 +29,7 @@ export async function setRule(db: Db, p: { organizationId: string; userId: strin
 }
 
 export const COMMISSION_ROLES = ["SALES_AGENT", "SALES_MANAGER"] as const;
-export const ROLE_LABEL: Record<string, string> = { SALES_AGENT: "Sales agent", SALES_MANAGER: "Sales manager" };
+export const ROLE_LABEL: Record<string, string> = { SALES_AGENT: "Sales agent", SALES_MANAGER: "Sales manager", BDE: "BDE", DEPLOYMENT_AGENT: "Deployment Agent" };
 
 // The rate a campaign or product pays each role (for example 3% digital marketing, 5% Agentify ERP). Changing a rate restarts the clock
 // so only payments received afterwards use the new one.
@@ -79,6 +79,17 @@ async function salesLeadOf(db: Db, organizationId: string, clientId: string): Pr
   const prospect = await db.prospect.findFirst({ where: { organizationId, leadId: lead.id, productId: { not: null } }, select: { productId: true } });
   const demo = prospect ? null : await db.demoBooking.findFirst({ where: { organizationId, leadId: lead.id, productId: { not: null } }, orderBy: { createdAt: "desc" }, select: { productId: true } });
   return { owner: lead.assignedToId!, campaignId: lead.campaignId, productId: prospect?.productId ?? demo?.productId ?? null };
+}
+
+// Invoices of SaaS Solution subscriptions, whose BDE commission (src/lib/solution-commissions.ts) replaces the sales agent's share:
+// invoice id → when the Solution was put on the subscription (payments recorded before that keep the old rules). Solutions whose
+// BDE / Deployment Agent plan is switched off keep the old rules too.
+async function solutionInvoiceStarts(db: Db, organizationId: string, invoiceIds: string[]): Promise<Map<string, Date>> {
+  if (invoiceIds.length === 0) return new Map();
+  const links = await db.subscriptionInvoice.findMany({ where: { invoiceId: { in: invoiceIds }, subscription: { organizationId, productId: { not: null }, productSetAt: { not: null } } }, select: { invoiceId: true, subscription: { select: { productId: true, productSetAt: true } } } });
+  if (links.length === 0) return new Map();
+  const off = new Set((await db.solutionPayRate.findMany({ where: { organizationId, active: false }, select: { productId: true } })).map((r) => r.productId));
+  return new Map(links.filter((l) => !off.has(l.subscription.productId!)).map((l) => [l.invoiceId, l.subscription.productSetAt!]));
 }
 
 // True when the invoice is the first one a subscription ever billed (renewals are not). Other invoices are not subscription invoices at all.
@@ -134,6 +145,7 @@ export async function accrueCommissions(db: Db, p: { organizationId: string; act
     where: { payment: { organizationId: p.organizationId, createdAt: { gte: since } }, invoice: { organizationId: p.organizationId } },
     include: { invoice: true, payment: { select: { createdAt: true } } },
   });
+  const solutionStart = await solutionInvoiceStarts(db, p.organizationId, [...new Set(allocations.map((a) => a.invoiceId))]);
   const leadCache = new Map<string, SalesLead | null>();
   // For "first payment only" rates: the invoice the client's earliest payment went to (all of that invoice's payments count).
   const firstInvoiceCache = new Map<string, string | null>();
@@ -173,7 +185,9 @@ export async function accrueCommissions(db: Db, p: { organizationId: string; act
     const agentSkipped = await onceOnly(agentRate);
     const managerSkipped = await onceOnly(managerRate);
     const shares: { role: string; userId: string; rate: string; from: Date }[] = [];
-    if (agentRate && agentSkipped) { /* paid on the first invoice only */ }
+    const bdeStart = solutionStart.get(a.invoiceId);
+    if (bdeStart && a.payment.createdAt >= bdeStart) { /* the BDE plan pays the person who sold this Solution subscription */ }
+    else if (agentRate && agentSkipped) { /* paid on the first invoice only */ }
     else if (agentRate) shares.push({ role: "SALES_AGENT", userId: lead.owner, rate: agentRate.ratePercent.toString(), from: agentRate.effectiveFrom });
     else if (personal) shares.push({ role: "SALES_AGENT", userId: lead.owner, rate: personal.ratePercent.toString(), from: personal.createdAt });
     const mgr = managerCache.get(lead.owner);
@@ -218,20 +232,24 @@ async function account(tx: Parameters<Parameters<Db["$transaction"]>[0]>[0], org
 }
 
 // Approval books the cost. The earner can never approve their own payout.
-export async function approveEntry(db: Db, p: { organizationId: string; entryId: string; approverId: string }) {
+export async function approveEntry(db: Db, p: { organizationId: string; entryId: string; approverId: string; today?: string }) {
   return db.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM "CommissionEntry" WHERE id = ${p.entryId} FOR UPDATE`;
     const e = await tx.commissionEntry.findFirst({ where: { id: p.entryId, organizationId: p.organizationId } });
     if (!e) throw new CommissionError("Entry not found.");
     if (e.status !== "EARNED") throw new CommissionError(`This entry is ${e.status.toLowerCase()} and cannot be approved.`);
     if (e.userId === p.approverId) throw new CommissionError("You cannot approve your own commission. Ask someone else.");
+    if (e.payoutOn && e.payoutOn > (p.today ?? new Date().toISOString().slice(0, 10))) throw new CommissionError(`This commission is due on ${e.payoutOn}, after the Client's refund window. Approve it then.`);
     const expense = await account(tx, p.organizationId, "PAYROLL_EXPENSE");
     const payable = await account(tx, p.organizationId, "PAYROLL_PAYABLE");
     try {
       const j = await postJournal(tx, {
         organizationId: p.organizationId, date: new Date(), memo: `${e.kind === "BONUS" ? "Bonus" : "Commission"} accrued`, currency: e.currency, sourceType: "COMMISSION", sourceId: e.id,
         idempotencyKey: `commission-accrual:${e.id}`, postedById: p.approverId,
-        lines: [{ accountId: expense.id, debit: e.amount, memo: e.note ?? "Commission" }, { accountId: payable.id, credit: e.amount, memo: e.note ?? "Commission" }],
+        // A refund clawback (negative line) runs the other way: it reduces the cost and what the person is owed
+        lines: e.amount.isNegative()
+          ? [{ accountId: payable.id, debit: e.amount.abs(), memo: e.note ?? "Commission refund" }, { accountId: expense.id, credit: e.amount.abs(), memo: e.note ?? "Commission refund" }]
+          : [{ accountId: expense.id, debit: e.amount, memo: e.note ?? "Commission" }, { accountId: payable.id, credit: e.amount, memo: e.note ?? "Commission" }],
       });
       await tx.commissionEntry.update({ where: { id: e.id }, data: { status: "APPROVED", approvedById: p.approverId, approvedAt: new Date(), accrualEntryId: j.id } });
       return j;
@@ -249,6 +267,8 @@ export async function payEntry(db: Db, p: { organizationId: string; entryId: str
     if (!e) throw new CommissionError("Entry not found.");
     if (e.status !== "APPROVED") throw new CommissionError(`This entry is ${e.status.toLowerCase()} and cannot be paid.`);
     if (e.payrollRunId) throw new CommissionError("This entry is being paid through a payroll run. Delete or refresh that draft run to pay it here instead.");
+    if (e.amount.isNegative()) throw new CommissionError("This is a refund taken back. It comes off the person's next payroll run in the same currency.");
+    if (e.payoutOn && e.payoutOn > new Date().toISOString().slice(0, 10)) throw new CommissionError(`This commission is due on ${e.payoutOn}.`);
     const bank = await tx.bankAccount.findFirst({ where: { id: p.bankAccountId, organizationId: p.organizationId, active: true } });
     if (!bank?.ledgerAccountId) throw new CommissionError("Choose an active bank account linked to the ledger.");
     if (bank.currency !== e.currency) throw new CommissionError(`This entry is in ${e.currency}; pay it from a ${e.currency} account.`);
