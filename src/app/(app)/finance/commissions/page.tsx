@@ -8,6 +8,7 @@ import { readReason } from "@/lib/reasons";
 import { DeliveryError, setRebateTier } from "@/lib/delivery";
 import { ClientReviewError, setPmBonus } from "@/lib/client-reviews";
 import { formatMoney } from "@/lib/money";
+import { SolutionCommissionError, accrueSolutionCommissions, stageLabel, takeBackInvoice } from "@/lib/solution-commissions";
 
 export const dynamic = "force-dynamic";
 
@@ -42,8 +43,17 @@ async function manage(formData: FormData) {
     }
     if (op === "accrue") {
       const r = await accrueCommissions(db, { organizationId: org, actorId: user.id });
-      await audit(user, { action: "commission.accrue", entity: "CommissionEntry", after: r });
-      return back("msg", r.created === 0 ? "Nothing new to work out." : `${r.created} commission${r.created === 1 ? "" : "s"} worked out.`);
+      const sol = await accrueSolutionCommissions(db, { organizationId: org, actorId: user.id });
+      await audit(user, { action: "commission.accrue", entity: "CommissionEntry", after: { ...r, solution: sol } });
+      const n = r.created + sol.created;
+      return back("msg", n === 0 ? "Nothing new to work out." : `${n} commission${n === 1 ? "" : "s"} worked out.`);
+    }
+    if (op === "takeBack") {
+      const why = readReason(formData.get("reason"));
+      if (!why.ok) return back("error", why.error);
+      const r = await takeBackInvoice(db, { organizationId: org, invoiceNumber: s("invoiceNumber"), reason: why.reason, actorId: user.id, today: new Date().toISOString().slice(0, 10) });
+      await audit(user, { action: "commission.solution_take_back", entity: "CommissionEntry", after: { ...r, reason: why.reason } });
+      return back("msg", `Invoice ${r.invoice}: ${r.voided} unpaid line${r.voided === 1 ? "" : "s"} voided, ${r.clawedBack} paid or approved line${r.clawedBack === 1 ? "" : "s"} taken back (they come off the next payroll once approved).`);
     }
     if (op === "bonus") {
       const b = await addBonus(db, { organizationId: org, userId: s("userId"), amount: s("amount"), currency: s("currency"), note: s("note"), actorId: user.id });
@@ -57,7 +67,7 @@ async function manage(formData: FormData) {
       await audit(user, { action: "commission.void", entity: "CommissionEntry", entityId: s("entryId"), after: { reason: why.reason } });
     }
   } catch (e) {
-    if (e instanceof CommissionError || e instanceof DeliveryError || e instanceof ClientReviewError) return back("error", e.message);
+    if (e instanceof CommissionError || e instanceof DeliveryError || e instanceof ClientReviewError || e instanceof SolutionCommissionError) return back("error", e.message);
     throw e;
   }
   redirect("/finance/commissions");
@@ -92,6 +102,7 @@ export default async function Commissions({ searchParams }: { searchParams: Prom
   const canApprove = user.permissions.has("commissions.approve");
   const canPay = canApprove && user.permissions.has("finance.post");
   const pg = paging(sp.page);
+  const todayYmd = new Date().toISOString().slice(0, 10);
   const waiting = { organizationId: org, status: { in: ["EARNED", "APPROVED"] as never } };
   const [rules, entries, waitingCount, staff, banks, campaigns, crates, tiers, pmBonus] = await Promise.all([
     db.commissionRule.findMany({ where: { organizationId: org } }),
@@ -122,13 +133,15 @@ export default async function Commissions({ searchParams }: { searchParams: Prom
               {entries.map((e) => (
                 <tr key={e.id} className="border-t border-border align-top">
                   <td className="py-2 pr-3">{name.get(e.userId) ?? "Unknown"}</td>
-                  <td className="pr-3">{e.kind === "BONUS" ? `Bonus: ${e.note}` : `${e.role === "SALES_MANAGER" ? "Manager share: " : ""}${e.ratePercent.toString()}% of ${formatMoney(e.base, e.currency)}`}</td>
-                  <td className="pr-3 text-right">{formatMoney(e.amount, e.currency)}</td><td className="pr-3">{e.status.toLowerCase()}</td>
+                  <td className="pr-3">{e.kind === "BONUS" ? `Bonus: ${e.note}` : e.stage ? <>{e.role === "BDE" ? "BDE" : "Deployment Agent"}: {stageLabel(e.stage)}{e.monthNo ? `, month ${e.monthNo}` : ""}<span className="block text-xs text-muted">{e.note}</span></> : `${e.role === "SALES_MANAGER" ? "Manager share: " : ""}${e.ratePercent.toString()}% of ${formatMoney(e.base, e.currency)}`}</td>
+                  <td className="pr-3 text-right">{formatMoney(e.amount, e.currency)}</td><td className="pr-3">{e.status.toLowerCase()}{e.payoutOn && <span className="block text-xs text-muted">due {e.payoutOn}</span>}</td>
                   <td className="space-y-1">
-                    {e.status === "EARNED" && canApprove && <form action={decide}><input type="hidden" name="entryId" value={e.id} /><input type="hidden" name="op" value="approve" /><button className="underline text-xs">{e.userId === user.id ? "Approve (not your own)" : "Approve"}</button></form>}
+                    {e.status === "EARNED" && canApprove && e.payoutOn && e.payoutOn > todayYmd && <p className="text-xs text-muted">Approve on {e.payoutOn}</p>}
+                    {e.status === "EARNED" && canApprove && !(e.payoutOn && e.payoutOn > todayYmd) && <form action={decide}><input type="hidden" name="entryId" value={e.id} /><input type="hidden" name="op" value="approve" /><button className="underline text-xs">{e.userId === user.id ? "Approve (not your own)" : "Approve"}</button></form>}
                     {e.status === "EARNED" && <form action={manage}><input type="hidden" name="entryId" value={e.id} /><input type="hidden" name="op" value="void" /><ConfirmButton className="underline text-xs" title="Void this commission?" message="The person will not be paid this amount. It cannot be restored; a new bonus would be needed." confirmLabel="Void" reason>Void</ConfirmButton></form>}
                     {e.status === "APPROVED" && e.payrollRunId && <p className="text-xs text-muted">Being paid through payroll</p>}
-                    {e.status === "APPROVED" && !e.payrollRunId && canPay && (
+                    {e.status === "APPROVED" && !e.payrollRunId && e.amount.isNegative() && <p className="text-xs text-muted">Comes off the next payroll</p>}
+                    {e.status === "APPROVED" && !e.payrollRunId && canPay && !e.amount.isNegative() && (
                       <form action={decide} className="flex gap-1"><input type="hidden" name="entryId" value={e.id} /><input type="hidden" name="op" value="pay" />
                         <select name="bankAccountId" aria-label="Pay from" className="input !py-0.5 text-xs">{banks.filter((b) => b.currency === e.currency).map((b) => <option key={b.id} value={b.id}>{b.internalName}</option>)}</select>
                         <button className="btn !py-0.5 text-xs">Mark paid</button></form>
@@ -198,6 +211,13 @@ export default async function Commissions({ searchParams }: { searchParams: Prom
           <button className="btn-ghost">Save tier</button>
         </form>
       </section>
+
+      <form action={manage} className="card flex flex-wrap items-end gap-3">
+        <input type="hidden" name="op" value="takeBack" />
+        <div className="w-full"><h2 className="font-semibold">Client refunded (Solution commissions)</h2><p className="text-xs text-muted">When a Client gets their money back for a Solution invoice, take back the BDE and Deployment Agent commission it earned. Lines not yet approved are voided; approved or paid lines get a negative line that comes off the person&apos;s next payroll once approved. Rates and caps are on Prospector → Field Sales Team.</p></div>
+        <div><label className="label" htmlFor="tbInvoice">Invoice number</label><input id="tbInvoice" name="invoiceNumber" required maxLength={40} className="input" placeholder="INV-000123" /></div>
+        <ConfirmButton title="Take back this invoice's commission?" message="Every BDE and Deployment Agent line from this invoice is taken back. This cannot be undone here." confirmLabel="Take back" reason>Take back commission</ConfirmButton>
+      </form>
 
       <form action={manage} className="card grid gap-3 sm:grid-cols-5 items-end">
         <input type="hidden" name="op" value="bonus" />

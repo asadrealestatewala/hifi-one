@@ -137,6 +137,8 @@ export const ROLE_DEFS: RoleDef[] = [
   { key: "PAYROLL_OFFICER", name: "Payroll Officer", permissions: ["dashboard.view"] },
   { key: "SALES_MANAGER", name: "Sales Manager", permissions: ["dashboard.view", "crm.view", "crm.view_all", "crm.edit", "crm.convert", "catalog.view", "clients.view"] },
   { key: "SALES_AGENT", name: "Sales Agent", permissions: ["dashboard.view", "crm.view", "crm.edit", "catalog.view"] },
+  { key: "BDE", name: "BDE", permissions: ["dashboard.view", "crm.view", "crm.edit", "catalog.view"] },
+  { key: "DEPLOYMENT_AGENT", name: "Deployment Agent", permissions: ["dashboard.view", "crm.view", "catalog.view", "clients.view"] },
   { key: "ONBOARDING_SPECIALIST", name: "Onboarding Specialist", permissions: ["dashboard.view", "crm.view", "catalog.view", "clients.view", "prospector.schedule_demo"] },
   { key: "SUCCESS_MANAGER", name: "Success Manager", permissions: ["dashboard.view", "projects.view", "tasks.edit"] },
   { key: "PROJECT_MANAGER", name: "Project Manager", permissions: ["dashboard.view", "projects.view", "projects.manage", "tasks.edit", "clients.view"] },
@@ -165,6 +167,9 @@ const EXTRA: Record<string, PermissionKey[]> = {
   BRANCH_MANAGER: ["leave.approve", "hr.view"],
   SALES_MANAGER: ["prospector.use", "prospector.manage", "field.capture", "field.review", "prospector.schedule_demo", "followups.manage", "leadsources.manage", "leave.approve", "quotes.view", "quotes.manage", "contracts.view", "contracts.manage", "commissions.own", "campaigns.view", "campaigns.manage", "clout.view", "clout.manage"],
   SALES_AGENT: ["field.capture", "quotes.view", "quotes.manage", "commissions.own", "campaigns.view", "clout.view"],
+  // SaaS Solutions: the BDE sells a Solution, the Deployment Agent sets it up; both earn from the Client's paid subscription invoices
+  BDE: ["field.capture", "prospector.schedule_demo", "quotes.view", "quotes.manage", "commissions.own", "campaigns.view"],
+  DEPLOYMENT_AGENT: ["prospector.schedule_demo", "commissions.own"],
   PROJECT_MANAGER: ["meetings.recordings", "support.view", "support.manage", "campaigns.view", "leave.approve", "projects.costs", "budget.view", "vendors.view", "vendors.manage", "content.view", "content.manage", "content.publish", "clout.view"],
   MARKETING_DIRECTOR: ["followups.manage", "email_templates.manage", "leadsources.manage", "content.view", "content.manage", "content.publish", "campaigns.view", "campaigns.manage", "clout.view", "clout.manage"],
   SUCCESS_MANAGER: ["prospector.schedule_demo", "meetings.recordings", "content.view", "content.manage", "support.view", "support.manage"],

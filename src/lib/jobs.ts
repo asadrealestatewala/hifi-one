@@ -5,6 +5,7 @@
 // existing once-per-allocation rule. Free of Next.js imports so it can be tested against the database.
 import type { PrismaClient } from "@prisma/client";
 import { accrueCommissions } from "./commissions";
+import { accrueSolutionCommissions, dueOn } from "./solution-commissions";
 import { sendWeeklyReviewRequests, settlePmBonuses } from "./client-reviews";
 import { missingReports } from "./daily-reports";
 import { generateEndOfDay } from "./scorecards";
@@ -60,8 +61,32 @@ export const JOBS: JobDef[] = [
     key: "commission_accrual", label: "Commissions", what: "Works out commissions for payments received (once per payment), then tells the approvers.",
     async run({ db, organizationId, today, actorId }) {
       const r = await accrueCommissions(db, { organizationId, actorId });
-      if (r.created > 0) await notifyMany(db, await usersWithPermission(db, organizationId, "commissions.approve"), { kind: "commission.ready", title: `${r.created} commission${r.created === 1 ? "" : "s"} waiting for approval`, link: "/finance/commissions", dedupeKey: `commission-ready:${organizationId}:${today}` });
-      return `${r.created} commission${r.created === 1 ? "" : "s"} worked out`;
+      const sol = await accrueSolutionCommissions(db, { organizationId, actorId });
+      const n = r.created + sol.created;
+      if (n > 0) await notifyMany(db, await usersWithPermission(db, organizationId, "commissions.approve"), { kind: "commission.ready", title: `${n} commission${n === 1 ? "" : "s"} waiting for approval`, link: "/finance/commissions", dedupeKey: `commission-ready:${organizationId}:${today}` });
+      return `${r.created} commission${r.created === 1 ? "" : "s"} worked out; ${sol.created} BDE / Deployment Agent line${sol.created === 1 ? "" : "s"}`;
+    },
+  },
+  {
+    key: "solution_commission_due", label: "Solution commissions due tomorrow",
+    what: "The day before BDE and Deployment Agent commissions fall due (the payout day after the Client's refund window), emails the people who approve commissions who is due what, so they can approve and pay on the day. Once per day.",
+    async run({ db, organizationId, today }) {
+      const tomorrow = addDays(today, 1);
+      const d = await dueOn(db, organizationId, tomorrow);
+      if (d.count === 0) return `Nothing falls due on ${tomorrow}`;
+      const approvers = await usersWithPermission(db, organizationId, "commissions.approve");
+      const people = await db.user.findMany({ where: { id: { in: approvers }, active: true }, select: { id: true, name: true, email: true } });
+      const list = d.people.map((x) => `${x.name}: ${formatMoney(x.total.toString(), x.currency)} (${x.lines} line${x.lines === 1 ? "" : "s"})`).join("; ");
+      const link = `${appUrl()}/finance/commissions`;
+      const label = new Date(`${tomorrow}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+      let sent = 0;
+      for (const u of people) {
+        if (!u.email) continue;
+        const r = await sendTemplateQuietly(db, { organizationId, key: "solution_commissions_due", to: u.email, purpose: "NOREPLY", relatedType: "SolutionCommissionsDue", relatedId: `${organizationId}:${tomorrow}`, buttonUrl: link, vars: { first_name: u.name.split(/\s+/)[0] ?? "", date: label, lines: String(d.count), waiting: String(d.waitingApproval), people: list, link } });
+        if (r) sent++;
+      }
+      await notifyMany(db, people.map((u) => u.id), { kind: "commission.due", title: `${d.count} Solution commission line${d.count === 1 ? "" : "s"} due ${label}`, body: list.slice(0, 300), link: "/finance/commissions", dedupeKey: `solution-commission-due:${organizationId}:${tomorrow}` });
+      return `${d.count} line${d.count === 1 ? "" : "s"} due ${tomorrow}; ${sent} email${sent === 1 ? "" : "s"} sent`;
     },
   },
   {

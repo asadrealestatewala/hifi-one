@@ -165,6 +165,14 @@ A role grants a permission when it is listed; Super Admin holds every permission
 
 `dashboard.view`, `crm.view`, `crm.edit`, `catalog.view`, `self.attendance`, `self.leave`, `self.payslip`, `self.expense`, `assistant.use`, `monitoring.own`, `meetings.use`, `chat.use`, `field.capture`, `quotes.view`, `quotes.manage`, `commissions.own`, `campaigns.view`, `clout.view`
 
+### BDE
+
+`dashboard.view`, `crm.view`, `crm.edit`, `catalog.view`, `self.attendance`, `self.leave`, `self.payslip`, `self.expense`, `assistant.use`, `monitoring.own`, `meetings.use`, `chat.use`, `field.capture`, `prospector.schedule_demo`, `quotes.view`, `quotes.manage`, `commissions.own`, `campaigns.view`
+
+### Deployment Agent
+
+`dashboard.view`, `crm.view`, `catalog.view`, `clients.view`, `self.attendance`, `self.leave`, `self.payslip`, `self.expense`, `assistant.use`, `monitoring.own`, `meetings.use`, `chat.use`, `prospector.schedule_demo`, `commissions.own`
+
 ### Onboarding Specialist
 
 `dashboard.view`, `crm.view`, `catalog.view`, `clients.view`, `prospector.schedule_demo`, `self.attendance`, `self.leave`, `self.payslip`, `self.expense`, `assistant.use`, `monitoring.own`, `meetings.use`, `chat.use`

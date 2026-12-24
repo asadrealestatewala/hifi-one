@@ -682,6 +682,20 @@ export const SYSTEM_TEMPLATES: TemplateDef[] = [
     },
   },
   {
+    key: "solution_commissions_due", name: "Solution commissions due tomorrow", audience: "Staff",
+    description: "Sent the day before BDE and Deployment Agent commissions fall due to everyone who approves commissions: who is due what, and how many lines still need approval.",
+    variables: { first_name: "Asad", date: "Tuesday 5 January", lines: "4", waiting: "3", people: "Rabia: PKR 7,500.00 (2 lines); Hadia Ejaz: PKR 3,750.00 (2 lines)", link: "https://hifimarketing.co/finance/commissions", company_name: "Hifi Marketing and Technologies" },
+    blocks: { label: "Due tomorrow", details: [["Pay day", "{{date}}"], ["Lines", "{{lines}}"], ["Waiting for approval", "{{waiting}}"], ["Who", "{{people}}"]] },
+    buttonUrlVar: "link",
+    defaults: {
+      subject: "Solution commissions due {{date}}: {{lines}} lines",
+      preheader: "{{people}}",
+      heading: "BDE and Deployment Agent commissions are due tomorrow",
+      body: "Hi {{first_name}},\n\nThese commissions fall due on {{date}}, now that the Clients' refund window has closed. Approve them and pay them on the day, by hand or with payroll.",
+      buttonLabel: "Open commissions",
+    },
+  },
+  {
     key: "task_mention", name: "Mentioned on a task", audience: "Staff",
     description: "Sent when a colleague @mentions someone in a task comment. Replying to it adds a comment to the task (when receiving mail is set up).",
     variables: { first_name: "Bilal", author: "Sara Khan", task_title: "Design the launch post", project: "Acme Retainer", comment: "@Bilal can you check the copy before 4 PM?", reply_note: "You can reply to this email: your reply is added to the task as a comment.", link: "https://hifimarketing.co/projects/sample", company_name: "Hifi Marketing and Technologies" },

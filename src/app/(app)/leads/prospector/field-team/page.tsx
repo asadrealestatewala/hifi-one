@@ -5,7 +5,9 @@ import { AGENT_KINDS, AGENT_KIND_LABEL, DEFAULT_DAILY_TARGET, listProducts, sale
 import { Badge, Notice, PageHeader, SubmitButton } from "@/components/ui";
 import ScreenTabs from "@/components/shell/ScreenTabs";
 import { productRates } from "@/lib/commissions";
-import { saveAgentAction, saveProductAction, saveProductCommissionAction } from "./actions";
+import { payRates } from "@/lib/solution-commissions";
+import { CURRENCIES } from "@/lib/money";
+import { saveAgentAction, saveProductAction, saveProductCommissionAction, saveSolutionPayAction } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +18,7 @@ export default async function FieldTeam({ searchParams }: { searchParams: Promis
   const sp = await searchParams;
   const canPay = user.permissions.has("commissions.manage");
   const rates = await productRates(db, user.organizationId);
+  const pay = canPay ? await payRates(db, user.organizationId) : new Map();
   const [products, team, counts] = await Promise.all([
     listProducts(db, user.organizationId),
     salesTeam(db, user.organizationId),
@@ -63,7 +66,7 @@ export default async function FieldTeam({ searchParams }: { searchParams: Promis
         </form>
 
         {canPay && products.length > 0 && <div className="card space-y-3">
-          <div><h3 className="font-medium">Commission per solution</h3><p className="text-xs text-muted">Paid on the client&apos;s first subscription payment for the solution, not on renewals. It applies to the client&apos;s sales agent (the one who converted the lead) and that agent&apos;s manager, and goes through My Commissions and payroll. It wins over the campaign rate on that invoice. Leave a box empty for no commission. A changed rate applies to payments received after saving.</p></div>
+          <div><h3 className="font-medium">Commission per solution</h3><p className="text-xs text-muted">For subscriptions without a Solution chosen on Billing (the BDE and Deployment Agent plan below replaces the sales agent share on those). Paid on the client&apos;s first subscription payment for the solution, not on renewals. It applies to the client&apos;s sales agent (the one who converted the lead) and that agent&apos;s manager, and goes through My Commissions and payroll. It wins over the campaign rate on that invoice. Leave a box empty for no commission. A changed rate applies to payments received after saving.</p></div>
           {products.map((p) => (
             <form key={p.id} action={saveProductCommissionAction} className="flex flex-wrap items-end gap-3 border-t border-border pt-3 first:border-0 first:pt-0">
               <input type="hidden" name="productId" value={p.id} />
@@ -73,6 +76,30 @@ export default async function FieldTeam({ searchParams }: { searchParams: Promis
               <SubmitButton pendingText="Saving…">Save commission</SubmitButton>
             </form>
           ))}
+        </div>}
+        {canPay && products.length > 0 && <div className="card space-y-3" id="solution-pay">
+          <div><h3 className="font-medium">BDE and Deployment Agent pay</h3><p className="text-xs text-muted">Earned from a Client&apos;s <strong>paid</strong> invoices on a Billing subscription that has this Solution chosen. The base is the monthly amount the Client paid, before tax. The BDE earns a share of the first month, a smaller share of each month after it up to the month you set, and a bonus once when a payment covers 12 months or more. The Deployment Agent earns a share when they mark the Client live and again when the month you set is paid. Caps limit what one person earns on one Client, for invoices in the cap currency (0 means no cap). Each line falls due on the payout day of the month after the money came in, once the refund window has closed, and is approved and paid from Commissions or with payroll. A credit note takes the commission back. Changes apply to lines worked out after saving.</p></div>
+          {products.map((p) => { const r = pay.get(p.id)!; return (
+            <form key={p.id} action={saveSolutionPayAction} className="space-y-2 border-t border-border pt-3 first:border-0 first:pt-0">
+              <input type="hidden" name="productId" value={p.id} />
+              <div className="flex flex-wrap items-center justify-between gap-2"><p className="font-medium">{p.name}{!r.saved && <span className="ml-2 text-xs font-normal text-muted">standard rates</span>}</p><label className="flex items-center gap-2 text-sm"><input type="checkbox" name="active" defaultChecked={r.active} /> Plan on</label></div>
+              <div className="grid gap-3 sm:grid-cols-4">
+                <div><label className="label" htmlFor={`bf-${p.id}`}>BDE, month 1 (%)</label><input id={`bf-${p.id}`} name="bdeFirstPct" inputMode="decimal" className="input" defaultValue={r.bdeFirstPct} /></div>
+                <div><label className="label" htmlFor={`bm-${p.id}`}>BDE, each later month (%)</label><input id={`bm-${p.id}`} name="bdeMonthlyPct" inputMode="decimal" className="input" defaultValue={r.bdeMonthlyPct} /></div>
+                <div><label className="label" htmlFor={`bu-${p.id}`}>BDE, up to month</label><input id={`bu-${p.id}`} name="bdeMonthlyUntil" type="number" min={1} max={24} className="input" defaultValue={r.bdeMonthlyUntil} /></div>
+                <div><label className="label" htmlFor={`by-${p.id}`}>BDE, yearly upfront bonus (%)</label><input id={`by-${p.id}`} name="bdeYearlyBonusPct" inputMode="decimal" className="input" defaultValue={r.bdeYearlyBonusPct} /></div>
+                <div><label className="label" htmlFor={`dg-${p.id}`}>Deployment Agent, go-live (%)</label><input id={`dg-${p.id}`} name="deployGoLivePct" inputMode="decimal" className="input" defaultValue={r.deployGoLivePct} /></div>
+                <div><label className="label" htmlFor={`dr-${p.id}`}>Deployment Agent, later (%)</label><input id={`dr-${p.id}`} name="deployRetentionPct" inputMode="decimal" className="input" defaultValue={r.deployRetentionPct} /></div>
+                <div><label className="label" htmlFor={`dm-${p.id}`}>…when month is paid</label><input id={`dm-${p.id}`} name="deployRetentionMonth" type="number" min={2} max={24} className="input" defaultValue={r.deployRetentionMonth} /></div>
+                <div><label className="label" htmlFor={`cc-${p.id}`}>Cap currency</label><select id={`cc-${p.id}`} name="capCurrency" className="input" defaultValue={r.capCurrency}>{CURRENCIES.map((c) => <option key={c}>{c}</option>)}</select></div>
+                <div><label className="label" htmlFor={`cb-${p.id}`}>BDE cap per Client</label><input id={`cb-${p.id}`} name="capBde" inputMode="decimal" className="input" defaultValue={r.capBde} /></div>
+                <div><label className="label" htmlFor={`cd-${p.id}`}>Deployment Agent cap per Client</label><input id={`cd-${p.id}`} name="capDeploy" inputMode="decimal" className="input" defaultValue={r.capDeploy} /></div>
+                <div><label className="label" htmlFor={`rd-${p.id}`}>Refund window (days)</label><input id={`rd-${p.id}`} name="refundDays" type="number" min={0} max={90} className="input" defaultValue={r.refundDays} /></div>
+                <div><label className="label" htmlFor={`pd-${p.id}`}>Payout day of month</label><input id={`pd-${p.id}`} name="payoutDay" type="number" min={1} max={28} className="input" defaultValue={r.payoutDay} /></div>
+              </div>
+              <SubmitButton pendingText="Saving…">Save pay</SubmitButton>
+            </form>
+          ); })}
         </div>}
       </section>
 

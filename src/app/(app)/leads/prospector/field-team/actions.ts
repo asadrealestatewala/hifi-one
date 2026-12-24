@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { CommissionError, setProductRate } from "@/lib/commissions";
 import { saveProduct, setAgentProfile } from "@/lib/field-visits";
 import { ProspectorError } from "@/lib/prospector";
+import { SolutionCommissionError, setPayRate } from "@/lib/solution-commissions";
 import { createAssetsProject, linkAssetsProject, saveProductDetails } from "@/lib/product-details";
 
 const BASE = "/leads/prospector/field-team";
@@ -56,6 +57,23 @@ export async function saveProductCommissionAction(formData: FormData): Promise<v
     return flash("ok", "Commission saved. It applies to first subscription payments received from now on.");
   } catch (e) {
     if (e instanceof CommissionError) return flash("error", e.message);
+    throw e;
+  }
+}
+
+// What a Solution pays its BDE and Deployment Agent from a Client's paid subscription invoices. Decides pay, so it needs the commissions permission.
+export async function saveSolutionPayAction(formData: FormData): Promise<void> {
+  const user = await requirePermission("commissions.manage");
+  const productId = s(formData, "productId");
+  const keys = ["bdeFirstPct", "bdeMonthlyPct", "bdeMonthlyUntil", "bdeYearlyBonusPct", "deployGoLivePct", "deployRetentionPct", "deployRetentionMonth", "capCurrency", "capBde", "capDeploy", "refundDays", "payoutDay"] as const;
+  try {
+    const input: Record<string, string | boolean> = Object.fromEntries(keys.map((k) => [k, s(formData, k)]));
+    input.active = formData.get("active") === "on";
+    const r = await setPayRate(db, { organizationId: user.organizationId, productId, input, actorId: user.id });
+    await audit(user, { action: "commission.solution_pay_rate", entity: "SolutionPayRate", entityId: productId, before: r.before, after: r.row });
+    return flash("ok", "BDE and Deployment Agent pay saved. It applies to lines worked out from now on.");
+  } catch (e) {
+    if (e instanceof SolutionCommissionError) return flash("error", e.message);
     throw e;
   }
 }
