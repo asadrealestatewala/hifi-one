@@ -3075,6 +3075,29 @@ model MailMessage {
   @@index([organizationId, createdAt])
 }
 
+// One-off emails queued by an administrator or a data migration and sent from a shared mailbox by the in-process runner
+// (src/lib/queued-mail.ts). Each row is claimed before sending and never retried after the provider accepted it, so it goes once.
+model QueuedEmail {
+  id             String    @id @default(cuid())
+  organizationId String
+  mailboxId      String // the sending mailbox; the copy lands in its Sent folder
+  toAddress      String
+  fromName       String? // shown as sender instead of the mailbox's name
+  subject        String
+  text           String
+  notifyAddress  String? // internal address told once the email has gone out (or failed)
+  dedupeKey      String    @unique
+  status         String    @default("QUEUED") // QUEUED | SENDING | SENT | FAILED | SKIPPED
+  error          String?
+  attempts       Int       @default(0)
+  sendAfter      DateTime  @default(now())
+  sentAt         DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([status, sendAfter])
+}
+
 // ---------- Branded email templates, onboarding approval and follow-up automation ----------
 
 // An edited copy of a built-in template (key = the built-in key) or a follow-up template made in the ERP (kind FOLLOW_UP).
