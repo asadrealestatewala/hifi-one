@@ -52,6 +52,12 @@ would send a message says "not configured" or hands the person a link to copy.
 - **Screens:** `/leads/discovery` (`crm.view`, agents see their own leads): funnel figures, filters, outcome buttons (attended, no-show, cancel; `crm.edit`). The lead page has a Discovery call panel.
 - Not checked: real mail delivery, the page in a browser.
 
+## 3b. One-off queued emails (`src/lib/queued-mail.ts`)
+
+- A `QueuedEmail` row (sending mailbox, recipient, optional sender name, subject, text, optional internal notice address, unique `dedupeKey`, `sendAfter`) is sent by `runQueuedEmails`, every minute from `instrumentation.ts` (`QUEUED_MAIL_AUTORUN=0` stops it). Rows are added by a data migration for now; there is no screen.
+- Sends once: the row is claimed (QUEUED to SENDING) before the provider is called; a row the provider accepted is never sent again; a row is SKIPPED when the mailbox already holds a sent message with the same subject to the same address. A failure goes back to the queue and is tried at most 3 times, 5 minutes apart. The copy lands in the mailbox's Sent folder through `sendEmail`. The notice address gets "Sent: <subject>" (or "Not sent: ...") once.
+- First use: a lead's demo invitation from hello@, 2026-12-27 (migration `20261227210000_queued_email`; contact details base64 there so they are not readable in the repository).
+
 ## 4. Campaign performance and client reports (`src/lib/campaign-performance.ts`)
 
 - Spend is entered by hand on the campaign page (date, platform, amount and currency, optional impressions, clicks, results). **No advertising account is connected** and the screen says so.
@@ -94,6 +100,7 @@ would send a message says "not configured" or hands the person a link to copy.
 | `JOBS_TOKEN` | Enables `POST /api/jobs/run` (at least 24 characters) |
 | `TASK_CLOCK_AUTORUN` | `0` stops the one-minute task deadline alerts and review escalations (on by default; see `src/lib/task-clock.ts` and `src/lib/task-review.ts`) |
 | `DISCOVERY_AUTORUN` | `0` stops the five-minute discovery call sender and reminders (on by default; nothing is sent until switched on in Settings) |
+| `QUEUED_MAIL_AUTORUN` | `0` stops the one-minute sender of one-off queued emails (on by default; see `src/lib/queued-mail.ts`) |
 | `JOBS_AUTORUN` | `1` starts the in-process scheduler (checks every 15 minutes) |
 | `CLAMAV_HOST`, `CLAMAV_PORT` | Turns on virus scanning of uploads |
 | `GOOGLE_SERVICE_ACCOUNT_JSON`, `GA4_PROPERTY_ID`, `BING_WEBMASTER_API_KEY` | Fallbacks for the Search growth keys normally saved in Settings → Integrations |

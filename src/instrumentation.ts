@@ -56,6 +56,18 @@ export async function register() {
         ]).finally(() => { busy = false; });
       }, 60_000);
     }
+    // One-off queued emails from a shared mailbox (QueuedEmail): checked every minute, on by default (QUEUED_MAIL_AUTORUN=0 turns it off).
+    // Each row is claimed in the database before sending, so two servers never send it twice.
+    if (process.env.QUEUED_MAIL_AUTORUN !== "0") {
+      const { db } = await import("./lib/db");
+      const { runQueuedEmails } = await import("./lib/queued-mail");
+      let busy = false;
+      setInterval(() => {
+        if (busy) return;
+        busy = true;
+        runQueuedEmails(db).catch((e) => console.error("Queued emails failed", e)).finally(() => { busy = false; });
+      }, 60_000);
+    }
     if (process.env.JOBS_AUTORUN !== "1") return;
     const { db } = await import("./lib/db");
     const { runJobs } = await import("./lib/jobs");
