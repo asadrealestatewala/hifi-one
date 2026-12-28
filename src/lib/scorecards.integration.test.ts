@@ -34,10 +34,17 @@ beforeAll(async () => {
   // Attendance: office on time 09:05 to 18:30 (9h25m), field late at 09:40 for 6h, dev never clocked in
   await db.attendanceRecord.create({ data: { userId: office, workDate: DAY, clockIn: new Date("2026-11-10T04:05:00Z"), clockOut: new Date("2026-11-10T13:30:00Z") } });
   await db.attendanceRecord.create({ data: { userId: field, workDate: DAY, clockIn: new Date("2026-11-10T04:40:00Z"), clockOut: new Date("2026-11-10T10:40:00Z") } });
-  // Office agent: 12 prospects added and 6 calls = 18 of 20
+  // Office agent: 12 prospects added; 12 connected calls of 20
   for (let i = 0; i < 12; i++) await db.prospect.create({ data: { organizationId: org, placeId: `manual:biz-${i}`, name: `Biz ${i}`, addedById: office, origin: "MANUAL", createdAt: new Date("2026-11-10T06:00:00Z") } });
   const p0 = await db.prospect.findFirstOrThrow({ where: { organizationId: org } });
   for (let i = 0; i < 6; i++) await db.prospectOutreach.create({ data: { organizationId: org, prospectId: p0.id, userId: office, outcome: "CONTACTED", createdAt: new Date("2026-11-10T07:00:00Z") } });
+  // Connected calls (DECISIONS.md 2026-12-28): picked-up phone calls to 12 distinct businesses count; a second call to the same business,
+  // an unanswered call and a WhatsApp do not
+  const biz = await db.prospect.findMany({ where: { organizationId: org }, take: 12 });
+  for (const b of biz) await db.prospectOutreach.create({ data: { organizationId: org, prospectId: b.id, userId: office, outcome: "NOT_INTERESTED", channel: "CALL", result: "SPOKE", createdAt: new Date("2026-11-10T08:00:00Z") } });
+  await db.prospectOutreach.create({ data: { organizationId: org, prospectId: biz[0].id, userId: office, outcome: "CONTACTED", channel: "CALL", result: "SPOKE", createdAt: new Date("2026-11-10T09:00:00Z") } });
+  await db.prospectOutreach.create({ data: { organizationId: org, prospectId: biz[1].id, userId: office, outcome: "CONTACTED", channel: "CALL", result: "NO_ANSWER", createdAt: new Date("2026-11-10T09:00:00Z") } });
+  await db.prospectOutreach.create({ data: { organizationId: org, prospectId: biz[2].id, userId: office, outcome: "CONTACTED", channel: "WHATSAPP", result: "SPOKE", createdAt: new Date("2026-11-10T09:00:00Z") } });
   // Field agent: 10 visits to 10 businesses = target met, one demo requested
   for (let i = 0; i < 10; i++) {
     const pr = await db.prospect.create({ data: { organizationId: org, placeId: `manual:shop-${i}`, name: `Shop ${i}`, origin: "MANUAL", createdAt: new Date("2026-11-10T05:00:00Z") } });
@@ -69,8 +76,8 @@ describe("the end-of-day snapshot", () => {
     const rows = await snapshotDay(db, { organizationId: org, workDate: DAY, timeZone: TZ });
     const o = rows.find((r) => r.userId === office)!;
     expect([o.clockIn, o.clockOut, o.attendanceMinutes, o.lateMinutes]).toEqual(["09:05", "18:30", 565, 0]);
-    expect([o.salesKind, o.prospectsAdded, o.outreach, o.activity, o.target, o.reportStatus]).toEqual(["OFFICE", 12, 6, 18, 20, "LATE"]);
-    expect(o.score).toBe(30 + 10 + 10 + 36);
+    expect([o.salesKind, o.prospectsAdded, o.outreach, o.activity, o.target, o.reportStatus]).toEqual(["OFFICE", 12, 21, 12, 20, "LATE"]);
+    expect(o.score).toBe(30 + 10 + 10 + 24); // 12 of 20 connected calls
     const f = rows.find((r) => r.userId === field)!;
     expect([f.lateMinutes, f.visits, f.activity, f.target, f.demosRequested, f.reportStatus]).toEqual([30, 10, 10, 10, 1, "MISSING"]);
     expect(f.score).toBe(20 + 4 + 0 + 40);

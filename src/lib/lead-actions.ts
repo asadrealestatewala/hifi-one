@@ -8,7 +8,7 @@ import { requestConversion } from "./conversion-requests";
 import { ensureContactForLead } from "./crm-contacts";
 import { db } from "./db";
 import { dateInZone } from "./hr-rules";
-import { DuplicateLeadError, canonicalPhone, createLeadGuarded, presentDuplicate } from "./lead-duplicates";
+import { DuplicateLeadError, canonicalPhone, createLeadGuarded, presentDuplicate, prospectsWithKey } from "./lead-duplicates";
 import { leadScope, normalizePhone } from "./leads";
 import { LedgerError } from "./ledger-math";
 import { projectForWonLead } from "./project-automations";
@@ -105,10 +105,18 @@ export async function createLeadRecord(user: SessionUser, raw: Record<string, un
   const phone = phoneTyped ? await canonicalPhone(db, user.organizationId, phoneTyped, d.country) : null;
   const stage = await db.pipelineStage.findFirst({ where: { organizationId: user.organizationId }, orderBy: { sortOrder: "asc" } });
   if (!stage) return { ok: false, error: "The pipeline has no stages yet." };
-  const confirm = d.confirmDuplicate === true || (typeof d.confirmDuplicate === "string" && d.confirmDuplicate !== "" && d.confirmDuplicate !== "0");
+  // One number, one record (DECISIONS.md 2026-12-28): a number or email already in Prospector becomes a lead from there (Log contact,
+  // Interested), never as a second record. A sales agent (no crm.view_all) may never confirm past a duplicate, whatever the setting.
+  const inProspector = await prospectsWithKey(db, user.organizationId, { phone, email: d.email });
+  if (inProspector.length) {
+    await audit(user, { action: "lead.duplicate_blocked", entity: "Prospect", entityId: inProspector[0], after: tag({ existingProspectId: inProspector[0], matchedOn: "prospect" }, o) });
+    return { ok: false, error: "This phone number or email is already in Prospector. Open that prospect and log the call as Interested to make it a lead, or ask a sales manager.", duplicate: { href: null, existingLeadId: null, canConfirm: false } };
+  }
+  const strict = !user.permissions.has("crm.view_all");
+  const confirm = !strict && (d.confirmDuplicate === true || (typeof d.confirmDuplicate === "string" && d.confirmDuplicate !== "" && d.confirmDuplicate !== "0"));
   let lead;
   try {
-    lead = await createLeadGuarded(db, { organizationId: user.organizationId, email: d.email, phone, country: d.country, confirm }, (tx) => tx.lead.create({
+    lead = await createLeadGuarded(db, { organizationId: user.organizationId, email: d.email, phone, country: d.country, confirm, strict }, (tx) => tx.lead.create({
       data: {
         organizationId: user.organizationId,
         name: d.name, company: d.company, email: d.email, phone, country: d.country, city: d.city, source: d.source,
@@ -122,7 +130,7 @@ export async function createLeadRecord(user: SessionUser, raw: Record<string, un
     if (e instanceof DuplicateLeadError) {
       const shown = presentDuplicate(e.matches[0], user);
       await audit(user, { action: "lead.duplicate_blocked", entity: "Lead", entityId: e.matches[0]?.leadId, after: tag({ existingLeadId: e.matches[0]?.leadId, matchedOn: e.matches[0]?.matchedOn }, o) });
-      return { ok: false, error: shown.text, duplicate: { href: shown.href, existingLeadId: shown.detail ? e.matches[0]?.leadId ?? null : null, canConfirm: e.canConfirm } };
+      return { ok: false, error: shown.text, duplicate: { href: shown.href, existingLeadId: shown.detail ? e.matches[0]?.leadId ?? null : null, canConfirm: e.canConfirm && !strict } };
     }
     throw e;
   }

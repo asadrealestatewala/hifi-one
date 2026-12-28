@@ -1,12 +1,13 @@
 // "My target today" on My day (HR's Required Changes, item 7): the person's own daily targets against what they have
 // done so far today, counted by the company-local day. Two sources, both set by a manager: the daily Sales targets
 // (Sales activity screen; connected calls count once a manager verifies them) and, for sales agents, the Prospector
-// daily target (field agents: visits; office agents: prospects added plus outreach, as the end-of-day report counts it).
+// daily target (field agents: visits; office agents: connected calls, as the end-of-day report counts them).
 // Returns no lines when nobody set a target for the person. Free of Next.js imports so it can be tested.
 import type { PrismaClient } from "@prisma/client";
 import { METRICS, METRIC_LABEL, countFor } from "./crm";
 import { dayBounds } from "./daily-reports";
 import { agentProfile } from "./field-visits";
+import { connectedCallCount } from "./connected-calls";
 
 type Db = PrismaClient;
 export type TargetLine = { key: string; label: string; done: number; target: number; pending?: number; href: string };
@@ -33,11 +34,9 @@ export async function myTargetToday(db: Db, p: { organizationId: string; userId:
         const done = await db.prospectVisit.count({ where: { organizationId: p.organizationId, agentId: p.userId, visitedAt: { gte: b.gte, lt: b.lt } } });
         lines.push({ key: "VISITS", label: agent.productName ? `${agent.productName} visits` : "Field visits", done, target: agent.dailyVisitTarget, href: "/field" });
       } else {
-        const [added, outreach] = await Promise.all([
-          db.prospect.count({ where: { organizationId: p.organizationId, addedById: p.userId, createdAt: { gte: b.gte, lt: b.lt } } }),
-          db.prospectOutreach.count({ where: { organizationId: p.organizationId, userId: p.userId, createdAt: { gte: b.gte, lt: b.lt } } }),
-        ]);
-        lines.push({ key: "PROSPECTING", label: agent.productName ? `${agent.productName} prospects and outreach` : "Prospects and outreach", done: added + outreach, target: agent.dailyVisitTarget, href: "/leads/prospector" });
+        // Office agents: connected calls, each picked-up call to a distinct business once (DECISIONS.md 2026-12-28)
+        const done = await connectedCallCount(db, p.organizationId, p.userId, b.gte, b.lt);
+        lines.push({ key: "CONNECTED_CALLS", label: agent.productName ? `${agent.productName} connected calls` : "Connected calls", done, target: agent.dailyVisitTarget, href: "/leads/prospector" });
       }
     }
   }

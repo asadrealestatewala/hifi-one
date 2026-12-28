@@ -77,7 +77,7 @@ export default async function FieldTeam({ searchParams }: { searchParams: Promis
       </section>
 
       <section className="space-y-3" aria-labelledby="team-h">
-        <div><h2 id="team-h" className="font-semibold">Who works which solution</h2><p className="text-sm text-muted">Everyone who can add prospects. Field agents log visits from their phone; office agents add prospects from calls. Leave the target empty to use the solution&apos;s.</p></div>
+        <div><h2 id="team-h" className="font-semibold">Who works which solution</h2><p className="text-sm text-muted">Everyone who can add prospects. Field agents log visits from their phone; their target counts businesses visited. Office agents log each picked-up call; their target counts connected calls. Leave the target empty to use the solution&apos;s.</p></div>
         {team.length === 0 && <p className="card text-sm text-muted">Nobody has the permission to add prospects yet. Give the Sales Agent or Sales Manager role in Staff Directory first.</p>}
         <ul className="space-y-3">{team.map((m) => (
           <li key={m.id}>

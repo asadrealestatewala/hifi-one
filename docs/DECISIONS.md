@@ -649,3 +649,28 @@ hands them to the designer, editor or ads expert. Phase 2 makes that flow one ta
   organization that already has Solutions (last in the list, details page filled from the brand guide and edcora.co, re-run safe).
 - Website: Solutions card (home grid now 3 columns for five cards), `/site/solutions/education-management-software-edcora`,
   `SOLUTION_NAMES.edcora` for contact-form interest. Facts only from edcora.co; Edcora AI is "coming soon" and not sold as live.
+
+## 2026-12-28: Office agents' target is connected calls; one number, one record across the CRM
+
+- Asad: Naghma Riaz's target is "80 calls per day", only calls that were picked up; "who pick up the call and say I'm not
+  interested, they could be added as a prospect ... who say I'm interested, those would be added as a lead", so 40 + 40 meets
+  it. And "if the contact number is already added in the CRM, that number could not be added again ... to avoid any bypass,
+  or to avoid any fraud or misuse of the target".
+- **Log a call** (Prospector, `src/lib/connected-calls.ts`, action `logCallAction`): business name, person spoken to, number,
+  Interested or Not interested, note. It goes through `addProspect` (source "Cold call") then `logOutreach` with channel
+  CALL and result SPOKE: Not interested closes the prospect, Interested converts it to a lead at once. Unanswered calls
+  are not logged.
+- **Office agents' daily target now counts connected calls** (was prospects added plus outreach): distinct prospects the
+  person logged a picked-up phone call with (CALL + SPOKE) in the company's day, so a second call to the same business
+  does not count again. Used by My day (`my-target.ts`) and the end-of-day scorecard (`scorecards.ts`); the target number
+  is still `SalesAgentProfile.dailyVisitTarget`. Field agents are unchanged (businesses visited).
+- **One number, one record** (replaces decision 71's "one business, one prospect per product"): a phone or email already
+  held by a prospect of ANY Solution, any status or owner (dismissed too), is refused by Add prospect, Log a call and field
+  visits. Prospects are matched with `prospectsWithKey` (last nine digits after dropping every non-digit, so numbers stored
+  as typed are found). Adding a lead by hand (`createLeadRecord`, web and mobile) and converting a worklist row now also
+  refuse a number already in Prospector. Website enquiries are not blocked by a prospect match (a real inbound enquiry
+  must never be lost).
+- **Sales agents can never pass a duplicate**: a person without `crm.view_all` is always blocked, even when the
+  organization's duplicate setting is Warn or Off (`guardNewLead({ strict })`); managers keep "Add anyway" in Warn.
+- Data migration `20261228060000_naghma_connected_calls_target`: Naghma on Agentify ERP, office, 80 a day, with an HR
+  notification.

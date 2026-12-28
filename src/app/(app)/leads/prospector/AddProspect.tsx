@@ -6,7 +6,7 @@ import { addOwnProspect, type AddState } from "./actions";
 
 type Country = { code: string; label: string };
 type CampaignOption = { id: string; name: string };
-const SOURCES = [["REFERRAL", "Referral"], ["OWN_CONTACT", "Own contact"], ["OTHER", "Other"]] as const;
+const SOURCES = [["REFERRAL", "Referral"], ["OWN_CONTACT", "Own contact"], ["COLD_CALL", "Cold call"], ["OTHER", "Other"]] as const;
 
 function Field({ id, label, error, hint, children }: { id: string; label: string; error?: string; hint?: string; children: React.ReactNode }) {
   return (

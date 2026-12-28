@@ -104,11 +104,10 @@ describe("recording a visit", () => {
   it("an office agent on the same product is refused too, with the business named", async () => {
     await fails(addProspect(db, desk, { name: "Al Shifa", phone: "0300 7770001", country: "PK", source: "OWN_CONTACT" }, NOW), /Al Shifa Pharmacy is already a prospect for Pharmivo/);
   });
-  it("an agent on a different product may add the same business, and is told it is also a prospect elsewhere", async () => {
-    const r = await visit(office, { name: "Al Shifa Pharmacy (owner also has plots)", outcome: "INTERESTED" });
-    expect(r).toMatchObject({ created: true, alsoProspectFor: ["Pharmivo"] });
-    expect((await db.prospect.findUniqueOrThrow({ where: { id: r.prospectId } })).productId).toBe(agentify);
-    expect(await db.prospect.count({ where: { phone: "+923007770001" } })).toBe(2);
+  it("one number, one record: an agent on a different product cannot add the same number again (DECISIONS.md 2026-12-28)", async () => {
+    await fails(visit(office, { name: "Al Shifa Pharmacy (owner also has plots)", outcome: "INTERESTED" }), /already a prospect for Pharmivo .* can be in the CRM only once/);
+    await fails(addProspect(db, desk, { name: "Al Shifa again", phone: "+92-300-777-0001", country: "PK", source: "COLD_CALL" }, NOW), /already/);
+    expect(await db.prospect.count({ where: { phone: "+923007770001" } })).toBe(1);
   });
   it("an existing client or CRM lead is refused for any product", async () => {
     await db.client.create({ data: { organizationId: org, code: "C-0007", name: "Medix Pharmacy", phone: "0321-5550009", email: "hello@medix.pk" } });
@@ -118,7 +117,7 @@ describe("recording a visit", () => {
     const stage = await db.pipelineStage.findFirstOrThrow();
     await db.lead.create({ data: { organizationId: org, name: "City Pharmacy", phone: "+923009990001", stageId: stage.id, assignedToId: sana.id } });
     await fails(visit(ali, { name: "City Pharmacy", phone: "0300 9990001" }), /lead with this phone number already exists/);
-    expect(await db.prospect.count()).toBe(2);
+    expect(await db.prospect.count()).toBe(1);
   });
   it("a do-not-contact number is refused", async () => {
     await db.suppressedContact.create({ data: { organizationId: org, phone: "+923001110001", reason: "asked" } });
@@ -159,8 +158,8 @@ describe("a visit without any phone or email", () => {
   });
   it("findMatches lists what was found for the screen", async () => {
     const m = await findMatches(db, sana, { phone: "+923007770001", email: null, productId: pharmivo });
-    expect(m.map((x) => x.kind)).toEqual(["PROSPECT", "PROSPECT"]);
-    expect(m.filter((x) => x.kind === "PROSPECT").map((x) => x.sameProduct)).toEqual([true, false]);
+    expect(m.map((x) => x.kind)).toEqual(["PROSPECT"]);
+    expect(m.filter((x) => x.kind === "PROSPECT").map((x) => x.sameProduct)).toEqual([true]);
   });
 });
 
@@ -184,7 +183,7 @@ describe("outcomes and statuses", () => {
   it("an explicit revisit of someone else's prospect, or of another product's, is refused", async () => {
     const theirs = await db.prospect.findFirstOrThrow({ where: { addedById: ali.id, productId: pharmivo } });
     await fails(visit(sana, { prospectId: theirs.id, outcome: "CLOSED" }), /belongs to another team member/);
-    const other = await db.prospect.findFirstOrThrow({ where: { productId: agentify } });
+    const other = await db.prospect.create({ data: { organizationId: org, placeId: "manual:other-product", origin: "MANUAL", productId: agentify, name: "Plot Dealer", phone: "+923008880008", addedById: office.id, assignedToId: office.id, status: "ASSIGNED" } });
     await fails(visit(ali, { prospectId: other.id, outcome: "CLOSED" }), /different product/);
   });
 });

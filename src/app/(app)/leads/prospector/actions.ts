@@ -11,6 +11,7 @@ import { MAX_FETCH_PER_CLICK, SocialAccessError, fetchFacebookData, setFacebookL
 import { rescoreProspects } from "@/lib/prospect-scoring";
 import { OUTCOME_LABEL, logOutreach } from "@/lib/prospect-crm";
 import { addProspect, removeOwnProspect } from "@/lib/prospect-manual";
+import { logConnectedCall } from "@/lib/connected-calls";
 import { FIELDS, detectSheet, importProspects, planImport, type Field, type ImportInput, type Mapping, type Skipped } from "@/lib/prospect-import";
 import { readWorkbook, type WorkbookSheet } from "@/lib/spreadsheet";
 import { enrichSearch } from "@/lib/prospect-enrich";
@@ -246,6 +247,27 @@ export async function addOwnProspect(_prev: AddState, formData: FormData): Promi
     revalidatePath(BASE);
     revalidatePath(OWN);
     return { ok: true, message: `${r.name} was added to your prospects. Press Log contact when you speak to them.` };
+  } catch (e) {
+    if (e instanceof ProspectorError) return { error: e.message, field: e.field, values };
+    throw e;
+  }
+}
+
+// One step per picked-up call (DECISIONS.md 2026-12-28): the business is saved and its outcome logged together. Not interested closes it
+// as a prospect; Interested makes it a lead at once. Unanswered calls are not recorded. Counts towards the office agent's connected calls.
+export type CallState = { ok?: true; message?: string; field?: string; error?: string; values?: Record<string, string>; leadId?: string | null };
+const CALL_KEYS = ["business", "contactName", "country", "phone", "outcome", "note", "campaignId"] as const;
+
+export async function logCallAction(_prev: CallState, formData: FormData): Promise<CallState> {
+  const user = await requirePermission("crm.edit");
+  const values = Object.fromEntries(CALL_KEYS.map((k) => [k, s(formData, k)]));
+  try {
+    const r = await logConnectedCall(db, user, values);
+    await audit(user, { action: "prospect.call_logged", entity: "Prospect", entityId: r.prospectId, after: { outcome: r.outcome, leadId: r.leadId } });
+    revalidatePath(BASE);
+    revalidatePath(OWN);
+    revalidatePath("/me");
+    return { ok: true, leadId: r.leadId, message: r.leadId ? `${r.name} is now your lead. Call logged.` : `${r.name} saved as not interested. Call logged.` };
   } catch (e) {
     if (e instanceof ProspectorError) return { error: e.message, field: e.field, values };
     throw e;
