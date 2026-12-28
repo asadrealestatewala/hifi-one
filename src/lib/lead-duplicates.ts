@@ -114,8 +114,10 @@ async function lockKeys(tx: Tx, organizationId: string, k: LeadKeys) {
 export type Guard = { policy: Policy; keys: LeadKeys; matches: DupMatch[] };
 
 // Call inside the transaction that creates the lead, before the create. Throws DuplicateLeadError in BLOCK mode, and in WARN mode unless confirmed.
-export async function guardNewLead(tx: Tx, p: { organizationId: string; email?: string | null; phone?: string | null; country?: string | null; confirm?: boolean; excludeLeadId?: string; excludeContactId?: string | null }): Promise<Guard> {
-  const policy = await getPolicy(tx, p.organizationId);
+// strict: always block, whatever the organization's setting (a sales agent may never add a duplicate to reach a target: DECISIONS.md 2026-12-28)
+export async function guardNewLead(tx: Tx, p: { organizationId: string; email?: string | null; phone?: string | null; country?: string | null; confirm?: boolean; excludeLeadId?: string; excludeContactId?: string | null; strict?: boolean }): Promise<Guard> {
+  const saved = await getPolicy(tx, p.organizationId);
+  const policy: Policy = p.strict ? { ...saved, mode: "BLOCK" } : saved;
   const keys = leadKeys(p, policy.defaultCountry);
   if (policy.mode === "OFF") return { policy, keys, matches: [] };
   await lockKeys(tx, p.organizationId, keys);
@@ -142,7 +144,7 @@ export async function claimLeadKeys(tx: Tx, p: { leadId: string; organizationId:
 
 // Create a lead safely: lock, check, create, claim, all in one transaction.
 export async function createLeadGuarded<T extends { id: string }>(
-  db: PrismaClient, p: { organizationId: string; email?: string | null; phone?: string | null; country?: string | null; confirm?: boolean }, create: (tx: Tx) => Promise<T>,
+  db: PrismaClient, p: { organizationId: string; email?: string | null; phone?: string | null; country?: string | null; confirm?: boolean; strict?: boolean }, create: (tx: Tx) => Promise<T>,
 ): Promise<T> {
   return db.$transaction(async (tx) => {
     const g = await guardNewLead(tx, p);
@@ -222,6 +224,21 @@ export async function findClientMatch(db: Db, organizationId: string, p: { phone
   });
   const hit = rows.find((c) => (email && normalizeEmail(c.email) === email) || (tail && phoneTail(c.phone) === tail));
   return hit ? { id: hit.id, name: hit.name, code: hit.code } : null;
+}
+
+// Prospects (any product, owner or status, dismissed ones too) holding this phone or email. Phones match by their last nine digits after
+// every non-digit is dropped, so a number stored as typed ("0300 1234567", "+92-300-1234567") is still found. One number, one record (DECISIONS.md 2026-12-28).
+export async function prospectsWithKey(db: Db, organizationId: string, p: { phone?: string | null; email?: string | null }): Promise<string[]> {
+  const email = normalizeEmail(p.email);
+  const tail = phoneTail(p.phone);
+  if (!email && !tail) return [];
+  const rows = await db.$queryRaw<{ id: string }[]>`
+    SELECT "id" FROM "Prospect"
+    WHERE "organizationId" = ${organizationId}
+      AND ((${tail}::text IS NOT NULL AND right(regexp_replace(COALESCE("phone", ''), '[^0-9]', '', 'g'), 9) = ${tail}::text)
+        OR (${email}::text IS NOT NULL AND lower("email") = ${email}::text))
+    ORDER BY "createdAt" ASC LIMIT 20`;
+  return rows.map((r) => r.id);
 }
 
 // Is this phone or email on the do-not-contact list? Phones match by their last nine digits, so 0300 1234567 and +92 300 1234567 are the same

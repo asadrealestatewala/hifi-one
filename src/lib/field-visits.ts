@@ -4,9 +4,8 @@
 // and the visiting card. The business is a Prospect; each trip is a ProspectVisit, so going back later never makes a second prospect.
 //
 // Rules:
-//   - One business, one prospect per product. The same phone or email already held by a prospect of the same product is refused and the
-//     second agent is told it is already a prospect (business name, product, date), nothing more about it. The same business may be a
-//     prospect of another product; the agent is told that too, as information only.
+//   - One number, one record (DECISIONS.md 2026-12-28, replacing "one prospect per product"). The same phone or email already held by a
+//     prospect of ANY product is refused and the second agent is told it is already a prospect (business name, product, date), nothing more.
 //   - A business that is already a CRM lead, or a client, is refused whatever the product (one person, one lead: decision 65).
 //   - A visit without a phone or email is still saved ("needs details"): it counts towards the day's target but cannot become a lead until
 //     a phone or email is added. Such a prospect is recognised again by its name and place (same name within 75 m), as a warning the agent
@@ -17,7 +16,7 @@
 import { randomUUID } from "node:crypto";
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { normalizeEmail } from "./contacts";
-import { findClientMatch, findLeadDuplicates, getPolicy, isSuppressed, presentDuplicate } from "./lead-duplicates";
+import { findClientMatch, findLeadDuplicates, getPolicy, isSuppressed, presentDuplicate, prospectsWithKey } from "./lead-duplicates";
 import { isCountry, normalizeE164, phoneProblem, phoneTail } from "./phone";
 import { rescoreProspects } from "./prospect-scoring";
 import { isManager, ProspectorError, type Actor } from "./prospector";
@@ -141,13 +140,13 @@ export function metresBetween(a: { lat: number; lng: number }, b: { lat: number;
   return 2 * R * Math.asin(Math.sqrt(h));
 }
 
-// The sentence the agent reads. A match in another product is information; a lead or client is a refusal; a prospect of the same product is a
+// The sentence the agent reads. A lead, a client or a prospect of another product is a refusal; a prospect of the same product is a
 // refusal unless it is the agent's own (then the visit is added to it).
 export function describeMatch(m: Match, productName: string | null): string {
   if (m.kind === "CLIENT") return `${m.name}${m.code ? ` (${m.code})` : ""} is already a client of ours. Nothing to add here; tell your manager if they want to buy another solution.`;
   if (m.kind === "LEAD") return m.text;
   const when = `added ${fmtDate(m.createdAt)}`;
-  if (!m.sameProduct) return `${m.name} is also a prospect for ${m.productName ?? "another solution"} (${when}). That is fine: it is kept separately for ${productName ?? "your solution"}.`;
+  if (!m.sameProduct) return `${m.name} is already a prospect for ${m.productName ?? "another solution"} (${when}) with this phone number or email. A number can be in the CRM only once.`;
   if (m.by === "place") return `${m.name} looks like the same business as a prospect ${when} nearby. If it is the same shop, add your visit to it; if it is a different branch, tick "Different business" and save again.`;
   return `${m.name} is already a prospect for ${m.productName ?? productName ?? "this solution"} (${when}) and belongs to another team member. Ask a sales manager if it should be reassigned.`;
 }
@@ -163,10 +162,8 @@ export async function findMatches(tx: Tx | Db, actor: Actor, p: { phone: string 
     if (client) out.push({ kind: "CLIENT", id: client.id, name: client.name, code: client.code });
     const lead = (await findLeadDuplicates(tx, { organizationId: org, phone: p.phone, email: p.email }, policy))[0];
     if (lead) out.push({ kind: "LEAD", id: lead.leadId, name: lead.name, number: lead.number, text: presentDuplicate(lead, { id: actor.id, permissions: actor.permissions }).text });
-    const ors: Prisma.ProspectWhereInput[] = [];
-    if (p.email) ors.push({ email: { equals: p.email, mode: "insensitive" } });
-    if (tail) ors.push({ phone: { endsWith: tail } });
-    const rows = await tx.prospect.findMany({ where: { organizationId: org, OR: ors }, orderBy: { createdAt: "asc" }, include: { product: { select: { name: true } } } });
+    const ids = await prospectsWithKey(tx as Db, org, { phone: p.phone, email: p.email });
+    const rows = ids.length === 0 ? [] : await tx.prospect.findMany({ where: { organizationId: org, id: { in: ids } }, orderBy: { createdAt: "asc" }, include: { product: { select: { name: true } } } });
     for (const r of rows) out.push({ kind: "PROSPECT", id: r.id, name: r.name, productId: r.productId, productName: r.product?.name ?? null, createdAt: r.createdAt, sameProduct: (r.productId ?? null) === (p.productId ?? null), mine: mine(r), status: r.status, by: "key" });
   }
   // A prospect logged without any phone or email (shop was closed) is recognised by its name within 75 m, in this product, so the agent who
@@ -283,7 +280,7 @@ export async function recordVisit(db: Db, actor: Actor, input: VisitInput, now =
       if (lead) throw new ProspectorError(describeMatch(lead, product.name), phone ? "phone" : "email");
       for (const m of matches) {
         if (m.kind !== "PROSPECT") continue;
-        if (!m.sameProduct) { if (m.productName && !alsoProspectFor.includes(m.productName)) alsoProspectFor.push(m.productName); continue; }
+        if (!m.sameProduct) throw new ProspectorError(describeMatch(m, product.name), phone ? "phone" : "email");
         if (m.by === "place" && input.differentBusiness) continue;
         if (m.mine || manager) {
           // The agent's own prospect: this is another visit to it, not a new business

@@ -86,10 +86,13 @@ describe("an agent adds a prospect they found themselves", () => {
     await fails(add(ali, { phone: "", email: "lead@x.pk" }), /already exists/);
     await fails(add(mgr, { phone: "0300 5550030" }), /Existing Lead/);
     await db.crmSettings.upsert({ where: { organizationId: org }, create: { organizationId: org, duplicateMode: "WARN" }, update: { duplicateMode: "WARN" } });
-    await fails(add(ali, { phone: "0300 5550030" }), /Add anyway/);
-    expect((await add(ali, { name: "Warn ok", phone: "0300 5550030", confirm: true })).id).toBeTruthy();
+    // a sales agent is always refused, whatever the setting, so a duplicate can never count towards a target (DECISIONS.md 2026-12-28)
+    await fails(add(ali, { phone: "0300 5550030", confirm: true }), /already exists/);
+    await fails(add(mgr, { phone: "0300 5550030" }), /Add anyway/);
+    expect((await add(mgr, { name: "Warn ok", phone: "0300 5550030", confirm: true })).id).toBeTruthy();
     await db.crmSettings.update({ where: { organizationId: org }, data: { duplicateMode: "OFF" } });
-    expect((await add(ali, { name: "Off mode", phone: "", email: "lead@x.pk" })).id).toBeTruthy();
+    await fails(add(ali, { name: "Off mode", phone: "", email: "lead@x.pk" }), /already exists/);
+    expect((await add(mgr, { name: "Off mode", phone: "", email: "lead@x.pk" })).id).toBeTruthy();
     await db.crmSettings.update({ where: { organizationId: org }, data: { duplicateMode: "BLOCK" } });
   });
   it("removing a prospect added by mistake: only before any contact, only by its adder or a manager, kept as dismissed", async () => {

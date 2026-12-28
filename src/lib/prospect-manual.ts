@@ -3,29 +3,30 @@
 // Interested -> becomes a CRM lead), and kept apart from the CRM until then. The quick form asks for a name, a phone (country picker plus the
 // number as people write it locally), an optional email, a source and a note. Before it is saved it is checked against
 //   - the do-not-contact list (phone and email), always refused
-//   - every existing prospect, whatever its status or owner, always refused
-//   - the CRM leads, with the shared duplicate protection (decision 65): refused in BLOCK mode, confirmable in WARN, skipped when OFF
+//   - every existing prospect, whatever its status, owner or Solution, always refused: one number, one record (DECISIONS.md 2026-12-28)
+//   - the CRM leads, with the shared duplicate protection (decision 65): refused in BLOCK mode, confirmable in WARN, skipped when OFF;
+//     a sales agent (no crm.view_all) is always refused, whatever the setting, so a duplicate can never count towards a target
 // Each refusal names the form field it belongs to, so the form can show it next to that field.
 // Free of Next.js imports so it can be tested against the database.
 import { randomUUID } from "node:crypto";
-import type { Prisma, PrismaClient } from "@prisma/client";
+import type { PrismaClient } from "@prisma/client";
 import { normalizeEmail } from "./contacts";
-import { findClientMatch, findLeadDuplicates, getPolicy, isSuppressed, presentDuplicate } from "./lead-duplicates";
+import { findClientMatch, findLeadDuplicates, getPolicy, isSuppressed, presentDuplicate, prospectsWithKey } from "./lead-duplicates";
 import { agentProfile, FIELD_SOURCE } from "./field-visits";
-import { isCountry, normalizeE164, phoneProblem, phoneTail } from "./phone";
+import { isCountry, normalizeE164, phoneProblem } from "./phone";
 import { ProspectorError, type Actor } from "./prospector";
 import { rescoreProspects } from "./prospect-scoring";
 
 type Db = PrismaClient;
-export const MANUAL_SOURCES = ["REFERRAL", "OWN_CONTACT", "OTHER"] as const;
+export const MANUAL_SOURCES = ["REFERRAL", "OWN_CONTACT", "COLD_CALL", "OTHER"] as const;
 export type ManualSource = (typeof MANUAL_SOURCES)[number];
-export const MANUAL_SOURCE_LABEL: Record<string, string> = { REFERRAL: "Referral", OWN_CONTACT: "Own contact", OTHER: "Other", [FIELD_SOURCE]: "Field visit" };
+export const MANUAL_SOURCE_LABEL: Record<string, string> = { REFERRAL: "Referral", OWN_CONTACT: "Own contact", COLD_CALL: "Cold call", OTHER: "Other", [FIELD_SOURCE]: "Field visit" };
 const STATUS_WORD: Record<string, string> = { NEW: "new", REVIEWED: "reviewed", ASSIGNED: "assigned", CONTACTED: "contacted", NOT_INTERESTED: "closed as not interested", SENT_TO_CRM: "already a lead", DISMISSED: "dismissed" };
 
 const clean = (v: unknown, max: number) => String(v ?? "").replace(/[\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
 const cleanNote = (v: unknown, max: number) => String(v ?? "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").trim().slice(0, max);
 
-export type ManualInput = { name?: string; phone?: string; country?: string; email?: string; source?: string; note?: string; campaignId?: string; website?: string; mapsUrl?: string; confirm?: boolean };
+export type ManualInput = { name?: string; contactName?: string; phone?: string; country?: string; email?: string; source?: string; note?: string; campaignId?: string; website?: string; mapsUrl?: string; confirm?: boolean };
 export type AddResult = { id: string; name: string };
 
 function websiteFrom(raw: string): string | null {
@@ -78,7 +79,8 @@ export async function addProspect(db: Db, actor: Actor, input: ManualInput, now 
     if (!c) throw new ProspectorError("That campaign is not available. Choose another one, or leave it empty.", "campaignId");
     campaignId = c.id;
   }
-  const tail = phoneTail(phone);
+  const contactName = clean(input.contactName, 120) || null;
+  const strict = !actor.permissions.has("crm.view_all");
   // The prospect belongs to the product the agent works (decision 71); an agent on no product adds a prospect with none, as before
   const productId = (await agentProfile(db, org, actor.id)).productId;
 
@@ -96,11 +98,9 @@ export async function addProspect(db: Db, actor: Actor, input: ManualInput, now 
     const client = await findClientMatch(tx as unknown as Db, org, { phone, email });
     if (client) throw new ProspectorError(`${client.name}${client.code ? ` (${client.code})` : ""} is already a client of ours, so it cannot be added as a prospect.`, phone ? "phone" : "email");
 
-    const ors: Prisma.ProspectWhereInput[] = [];
-    if (email) ors.push({ email: { equals: email, mode: "insensitive" } });
-    if (tail) ors.push({ phone: { endsWith: tail } });
-    // One business, one prospect per product: the same number held by a prospect of another product is allowed (decision 71)
-    const same = await tx.prospect.findFirst({ where: { organizationId: org, productId: productId ?? null, OR: ors }, orderBy: { createdAt: "asc" }, select: { id: true, name: true, status: true, assignedToId: true, addedById: true, email: true, origin: true, createdAt: true, product: { select: { name: true } } } });
+    // One number, one record: a prospect of ANY Solution already holding this phone or email is refused (DECISIONS.md 2026-12-28)
+    const ids = await prospectsWithKey(tx as unknown as Db, org, { phone, email });
+    const same = ids.length === 0 ? null : await tx.prospect.findFirst({ where: { organizationId: org, id: { in: ids } }, orderBy: { createdAt: "asc" }, select: { id: true, name: true, status: true, assignedToId: true, addedById: true, email: true, origin: true, createdAt: true, product: { select: { name: true } } } });
     // The person deleted this very prospect earlier (a wrong note, a typo) and is adding it again: bring that record back instead of refusing
     const revive = same && same.status === "DISMISSED" && same.origin === "MANUAL" && same.addedById === actor.id ? same.id : null;
     if (same && !revive) {
@@ -113,24 +113,24 @@ export async function addProspect(db: Db, actor: Actor, input: ManualInput, now 
         : `${same.name} is already a prospect${same.product ? ` for ${same.product.name}` : ""} (added ${when}) with this ${field === "email" ? "email" : "phone number"} and belongs to another team member. Ask a sales manager if it should be reassigned.`, field);
     }
 
-    if (policy.mode !== "OFF") {
+    if (policy.mode !== "OFF" || strict) {
       const dup = (await findLeadDuplicates(tx as unknown as Db, { organizationId: org, phone, email, country }, policy))[0];
-      if (dup && (policy.mode === "BLOCK" || !input.confirm)) {
+      if (dup && (policy.mode === "BLOCK" || strict || !input.confirm)) {
         const text = presentDuplicate(dup, { id: actor.id, permissions: actor.permissions }).text;
-        throw new ProspectorError(policy.mode === "WARN" ? `${text} If this is a different person, tick "Add anyway" and save again.` : text, dup.matchedOn[0] === "email" ? "email" : "phone");
+        throw new ProspectorError(policy.mode === "WARN" && !strict ? `${text} If this is a different person, tick "Add anyway" and save again.` : text, dup.matchedOn[0] === "email" ? "email" : "phone");
       }
     }
 
     if (revive) {
       return tx.prospect.update({
         where: { id: revive },
-        data: { name, phone, email, country, website, mapsUrl, campaignId, sourceLabel: source, notes: cleanNote(input.note, 1000) || null, status: "ASSIGNED", assignedToId: actor.id, assignedAt: now },
+        data: { name, contactName, phone, email, country, website, mapsUrl, campaignId, sourceLabel: source, notes: cleanNote(input.note, 1000) || null, status: "ASSIGNED", assignedToId: actor.id, assignedAt: now },
         select: { id: true, name: true },
       });
     }
     return tx.prospect.create({
       data: {
-        organizationId: org, searchId: null, placeId: `manual:${randomUUID()}`, origin: "MANUAL", productId, captureKind: "OFFICE", name, phone, email, country, website, mapsUrl, campaignId, sourceLabel: source, notes: cleanNote(input.note, 1000) || null,
+        organizationId: org, searchId: null, placeId: `manual:${randomUUID()}`, origin: "MANUAL", productId, captureKind: "OFFICE", name, contactName, phone, email, country, website, mapsUrl, campaignId, sourceLabel: source, notes: cleanNote(input.note, 1000) || null,
         addedById: actor.id, status: "ASSIGNED", assignedToId: actor.id, assignedAt: now, placeFetchedAt: now,
       },
       select: { id: true, name: true },

@@ -3,7 +3,7 @@
 import type { PrismaClient } from "@prisma/client";
 import { mapHeaders, normalizeEmail, normalizePhone, parseCsv } from "./contacts";
 import { ensureContactForLead } from "./crm-contacts";
-import { DuplicateLeadError, canonicalPhone, claimLeadKeys, getPolicy, guardNewLead, isSuppressed, leadKeys, presentDuplicate, type Viewer } from "./lead-duplicates";
+import { DuplicateLeadError, canonicalPhone, claimLeadKeys, getPolicy, guardNewLead, isSuppressed, leadKeys, presentDuplicate, prospectsWithKey, type Viewer } from "./lead-duplicates";
 import { phoneTail } from "./phone";
 
 export class WorklistError extends Error { constructor(message: string, readonly existingLeadId?: string) { super(message); } }
@@ -104,6 +104,8 @@ export async function convertRow(db: PrismaClient, p: { organizationId: string; 
     const email = row.email;
     const phone = row.phone;
     if (await isSuppressed(tx, p.organizationId, { email, phone })) throw new WorklistError("This contact is on the do-not-contact list and cannot become a lead.");
+    // One number, one record (DECISIONS.md 2026-12-28): a number already in Prospector is worked from there, never copied into a second record
+    if ((await prospectsWithKey(tx, p.organizationId, { email, phone })).length) throw new WorklistError("This phone number or email is already in Prospector. Work it from there: log the call as Interested to make it a lead.");
     try { await guardNewLead(tx, { organizationId: p.organizationId, email, phone }); } catch (e) {
       if (e instanceof DuplicateLeadError) throw new WorklistError(presentDuplicate(e.matches[0], p.viewer ?? null).text, e.matches[0]?.leadId);
       throw e;

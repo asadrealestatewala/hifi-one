@@ -1,12 +1,13 @@
 // End-of-day report and scorecards. At office close (18:30 company time) the end_of_day_report job writes one DayScorecard
 // per employee who was expected to work that day: attendance against office hours, tasks finished and overdue, hours logged,
-// sales activity against the person's daily target (field agents: businesses visited; office agents: prospects added plus
-// calls logged), and whether the daily report arrived. Each row carries a 0 to 100 score whose parts are stored beside it, so
+// sales activity against the person's daily target (field agents: businesses visited; office agents: connected calls,
+// DECISIONS.md 2026-12-28), and whether the daily report arrived. Each row carries a 0 to 100 score whose parts are stored beside it, so
 // HR can always see why. Monthly scorecards add the days up. Nothing here is hidden from the employee: /me/scorecard shows
 // the same rows. Free of Next.js imports so it can be tested against the database.
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { dayBounds, dayStatus } from "./daily-reports";
 import { agentProfile } from "./field-visits";
+import { connectedCallCounts } from "./connected-calls";
 import { DEFAULT_CALENDAR, type Calendar, calendarFrom, lateMinutes as lateBy } from "./working-calendar";
 
 type Db = PrismaClient;
@@ -48,7 +49,7 @@ export async function snapshotDay(db: Db, p: { organizationId: string; workDate:
   if (rows.length === 0) return [];
   const ids = rows.map((r) => r.userId);
   const b = dayBounds(p.workDate, p.timeZone);
-  const [attendance, overdue, hours, prospects, outreach, demos, profiles] = await Promise.all([
+  const [attendance, overdue, hours, prospects, outreach, demos, profiles, connected] = await Promise.all([
     db.attendanceRecord.findMany({ where: { userId: { in: ids }, workDate: p.workDate }, select: { userId: true, clockIn: true, clockOut: true } }),
     db.task.groupBy({ by: ["assigneeId"], where: { assigneeId: { in: ids }, status: { not: "DONE" }, dueDate: { lt: b.lt }, project: { organizationId: p.organizationId, status: { in: ["ACTIVE", "ON_HOLD"] } } }, _count: true }),
     db.timeEntry.groupBy({ by: ["userId"], where: { organizationId: p.organizationId, userId: { in: ids }, workDate: p.workDate }, _sum: { hours: true } }),
@@ -56,6 +57,7 @@ export async function snapshotDay(db: Db, p: { organizationId: string; workDate:
     db.prospectOutreach.groupBy({ by: ["userId"], where: { organizationId: p.organizationId, userId: { in: ids }, createdAt: { gte: b.gte, lt: b.lt } }, _count: true }),
     db.demoBooking.groupBy({ by: ["requestedById"], where: { organizationId: p.organizationId, requestedById: { in: ids }, requestedAt: { gte: b.gte, lt: b.lt } }, _count: true }),
     db.salesAgentProfile.findMany({ where: { organizationId: p.organizationId, userId: { in: ids } }, select: { userId: true } }),
+    connectedCallCounts(db, p.organizationId, b.gte, b.lt),
   ]);
   const att = new Map(attendance.map((a) => [a.userId, a]));
   const od = new Map(overdue.map((t) => [t.assigneeId!, t._count]));
@@ -72,7 +74,7 @@ export async function snapshotDay(db: Db, p: { organizationId: string; workDate:
     const agent = isAgent.has(r.userId) ? await agentProfile(db, p.organizationId, r.userId) : null;
     const prospectsAdded = added.get(r.userId) ?? 0;
     const calledCount = calls.get(r.userId) ?? 0;
-    const activity = agent ? (agent.kind === "FIELD" ? r.visits : prospectsAdded + calledCount) : 0;
+    const activity = agent ? (agent.kind === "FIELD" ? r.visits : connected.get(r.userId) ?? 0) : 0;
     const reportStatus = r.report ? (r.report.late ? "LATE" : "SENT") : "MISSING";
     const rating = r.report?.rating ?? null;
     const target = agent ? agent.dailyVisitTarget : null;

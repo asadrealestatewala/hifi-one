@@ -20,6 +20,7 @@ import ScreenTabs from "@/components/shell/ScreenTabs";
 import { checkWebsites, writeProspectInsights, saveProspectSheet, claimProspectAction, getFacebookData, reviewProspects, saveFacebookLink, saveSearchLimits, logProspectContact, removeOwnProspectAction, searchProspects, updateScores } from "./actions";
 import AutoRefresh from "./AutoRefresh";
 import AddProspect from "./AddProspect";
+import LogCall from "./LogCall";
 import ImportProspects from "./ImportProspects";
 import ConfirmButton from "@/components/ui/ConfirmButton";
 import { getKey } from "@/lib/integration-keys";
@@ -310,6 +311,7 @@ export default async function ProspectorView({ searchParams, base: BASE, mine: m
 
       {canAdd && (
         <div className="flex flex-wrap items-start gap-2">
+          <LogCall countries={callingCodeOptions().map((c) => ({ code: c.code, label: c.label }))} defaultCountry={defaultCountry} />
           <AddProspect campaigns={campaignOptions} countries={callingCodeOptions().map((c) => ({ code: c.code, label: c.label }))} defaultCountry={defaultCountry} />
           {(mineView || manager) && <ImportProspects countries={callingCodeOptions().map((c) => ({ code: c.code, label: c.label }))} defaultCountry={defaultCountry} agents={manager ? agents.map((a) => ({ id: a.id, label: a.name })) : null} />}
         </div>
