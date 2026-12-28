@@ -1389,10 +1389,10 @@ export const SEO_DATA_UK: SeoPage[] = [
     "slug": "ecommerce-website-uk",
     "solution": null,
     "market": "uk",
-    "metaTitle": "Building an Ecommerce Website in the UK: What You Need | HIFI",
-    "metaDescription": "What a UK online shop needs: platform choice, payments, delivery, returns information, VAT-ready pricing, SEO and the legal pages to include.",
-    "h1": "Building an Ecommerce Website in the UK: What You Need",
-    "intro": "An online shop is more than a website with a basket. It needs payments, delivery options, clear policies, product pages that rank, and a way to manage orders and stock. This guide covers what to plan before you build.",
+    "metaTitle": "Ecommerce Website Requirements UK: What an Online Shop Needs | HIFI",
+    "metaDescription": "Ecommerce website requirements for UK shops: platform, payments, delivery, returns, legal pages, product data, speed and security, as a checklist.",
+    "h1": "Ecommerce Website Requirements: What a UK Online Shop Needs",
+    "intro": "A UK ecommerce website needs a platform to manage products, stock and orders, secure card and wallet payments, clear delivery and returns information, the legal pages shoppers expect, product pages with your own descriptions and photos, and a fast checkout that works on a phone. This guide explains each requirement and ends with a checklist you can hand to a developer or use to compare quotes.",
     "sections": [
       {
         "heading": "Choose a platform",
@@ -1434,6 +1434,44 @@ export const SEO_DATA_UK: SeoPage[] = [
         "bullets": []
       },
       {
+        "heading": "Ecommerce website requirements checklist",
+        "paragraphs": [
+          "Use this list to write your brief. Not every shop needs every item on day one, but deciding early avoids paying twice for changes after launch."
+        ],
+        "bullets": [
+          "Catalogue: products with variants (size, colour), prices, stock levels and categories",
+          "Search and filters that match how your customers shop",
+          "Basket and checkout with guest checkout, delivery options and discount codes",
+          "Payments through a provider that handles card security, plus the wallets your customers use",
+          "Automatic emails: order confirmation, dispatch and refund notices",
+          "Order management: statuses, packing slips, refunds and returns",
+          "Optional customer accounts for order history and faster repeat orders",
+          "HTTPS on every page, regular backups and separate admin logins for each member of staff",
+          "Mobile-first design and fast page loads, especially on product and checkout pages",
+          "Analytics and conversion tracking, set up behind cookie consent"
+        ]
+      },
+      {
+        "heading": "Prepare your product data and content",
+        "paragraphs": [
+          "The build moves fastest when the content is ready. Most delays on shop projects come from missing product information, not from the development."
+        ],
+        "bullets": [
+          "A spreadsheet of products: name, description, price, variants, weight and stock",
+          "Photos for each product, ideally from several angles on a consistent background",
+          "A delivery table: zones, prices, carriers and dispatch times",
+          "Your returns, delivery and terms pages, checked by someone who knows consumer law if you are unsure",
+          "A short introduction for each category page"
+        ]
+      },
+      {
+        "heading": "Connect the shop to the rest of your business",
+        "paragraphs": [
+          "Think about what happens after an order is placed. If you also sell on marketplaces or in person, stock needs to stay in step across channels. Many shops also connect their store to accounting software, an email marketing tool and their courier's booking system, so orders do not have to be typed in twice. List these connections in your brief, because each one affects the platform choice and the quote."
+        ],
+        "bullets": []
+      },
+      {
         "heading": "Our Premium Website",
         "paragraphs": [
           "Our Premium Website plan is £1,599 one-time for up to 30 pages or products with a payment gateway, advanced SEO and one month of free support, delivered in 20 to 30 days. Larger shops are quoted to your scope. Platform and payment fees are paid to the providers."
@@ -1442,6 +1480,10 @@ export const SEO_DATA_UK: SeoPage[] = [
       }
     ],
     "faqs": [
+      {
+        "question": "What are the minimum requirements for an ecommerce website?",
+        "answer": "At minimum: a way to list products with prices and stock, a secure checkout with card payments, order confirmation emails, delivery and returns information, terms of sale, a privacy notice and cookie consent, and your business contact details. Everything else can be added as you grow."
+      },
       {
         "question": "Shopify or WooCommerce?",
         "answer": "Shopify if you want simplicity and are happy with a monthly fee; WooCommerce if you want more control and can maintain it. We build on both."
@@ -1461,8 +1503,11 @@ export const SEO_DATA_UK: SeoPage[] = [
       "ecommerce website uk",
       "online shop website uk",
       "build an online store uk",
-      "ecommerce website design uk"
-    ]
+      "ecommerce website design uk",
+      "ecommerce website requirements",
+      "ecommerce website requirements uk"
+    ],
+    "updated": "2026-12-28"
   },
   {
     "kind": "guide",
