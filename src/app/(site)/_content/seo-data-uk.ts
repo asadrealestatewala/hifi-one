@@ -697,9 +697,9 @@ export const SEO_DATA_UK: SeoPage[] = [
     "solution": null,
     "market": "uk",
     "metaTitle": "How Much Does a Small Business Website Cost in the UK? | HIFI",
-    "metaDescription": "What a small business website costs in the UK, what drives the price, and what ongoing costs to budget for. Our fixed plans start at £119.",
+    "metaDescription": "Small business website cost in the UK: the three routes, what drives the price, yearly running costs, and our fixed one-time plans from £119 to £1,599.",
     "h1": "How Much Does a Small Business Website Cost in the UK?",
-    "intro": "The honest answer is that a UK small business website can cost anything from a few pounds a month on a DIY builder to many thousands for a bespoke build. What you pay depends on the number of pages, how much of the design is custom, whether you sell online, and who writes the content. This guide explains each of those, the running costs people forget, and where our own fixed prices sit.",
+    "intro": "A small business website in the UK can cost anything from a few pounds a month on a DIY website builder to several thousand pounds for a bespoke agency build. With us, it is a fixed one-time price: £119 for a one-page site, £479 for five pages, £799 for 8 to 12 custom pages and £1,599 for up to 30 pages or products with online payments. What you pay anywhere depends on the number of pages, how much of the design is custom, whether you sell online and who writes the content. This guide explains each of those, the running costs people forget, and how to compare quotes.",
     "sections": [
       {
         "heading": "The main options",
@@ -743,6 +743,18 @@ export const SEO_DATA_UK: SeoPage[] = [
         ]
       },
       {
+        "heading": "Which size of website does a small business need?",
+        "paragraphs": [
+          "Most small businesses do not need a large site to start. Match the size of the site to how many separate services you sell and how many places you want to be found in, and grow it once enquiries are coming in."
+        ],
+        "bullets": [
+          "One service, one area, or a new business testing demand: a one-page site (our Starter Website, £119)",
+          "An established local business with a few services: about five pages, such as home, services, about, reviews and contact (Business Website, £479)",
+          "Several services or locations, or a business that wants to publish guides and news: 8 to 12 pages with a blog or services section (Professional Website, £799)",
+          "Selling products or taking payments online: a site with a shop and payment gateway (Premium Website, £1,599, up to 30 pages or products)"
+        ]
+      },
+      {
         "heading": "How to compare quotes",
         "paragraphs": [
           "Ask every supplier the same questions: what exactly is included, who owns the site and the domain, what happens after launch, and how changes are charged. A low price that leaves you without access to your own site is not a saving."
@@ -766,6 +778,14 @@ export const SEO_DATA_UK: SeoPage[] = [
       {
         "question": "How long does a website take?",
         "answer": "Our Starter and Business sites take 5 to 7 days once we have your content; larger sites take 10 to 30 days."
+      },
+      {
+        "question": "Why do website quotes vary so much?",
+        "answer": "Because suppliers include very different things. One quote may cover design only, another may include writing, SEO setup, hosting or ongoing support. Ask each supplier for a written list of what is included and compare like with like."
+      },
+      {
+        "question": "Is a DIY website builder cheaper?",
+        "answer": "It is usually cheaper to start, but you pay a monthly fee for as long as the site exists and you do the design, writing and SEO yourself. Count your own time as part of the cost."
       }
     ],
     "ctaTitle": "Get a fixed price for your website",
@@ -774,8 +794,11 @@ export const SEO_DATA_UK: SeoPage[] = [
       "website cost uk",
       "how much does a website cost uk",
       "small business website price uk",
-      "website design prices uk"
-    ]
+      "website design prices uk",
+      "small business website cost uk",
+      "how much does a website cost for a small business"
+    ],
+    "updated": "2026-12-21"
   },
   {
     "kind": "guide",
@@ -1005,15 +1028,22 @@ export const SEO_DATA_UK: SeoPage[] = [
     "slug": "google-business-profile-uk",
     "solution": null,
     "market": "uk",
-    "metaTitle": "Google Business Profile Guide for UK Businesses | HIFI",
-    "metaDescription": "How to set up, verify and improve a Google Business Profile in the UK: categories, service areas, photos, reviews, posts and what to avoid.",
+    "metaTitle": "Google Business Profile Guide UK: Set Up and Verify | HIFI",
+    "metaDescription": "A step-by-step Google Business Profile guide for UK businesses: set up, verify, choose categories, get reviews, and keep your other business profiles in line.",
     "h1": "Google Business Profile: A Guide for UK Businesses",
-    "intro": "Your Google Business Profile is the panel that appears in Google Maps and in local search results, with your hours, reviews, photos and a button to call. For many local businesses it brings more enquiries than the website. It is free, and this guide explains how to make the most of it.",
+    "intro": "A Google Business Profile, formerly called Google My Business, is the free listing that shows your business in Google Maps and local search results, with your hours, reviews, photos and a button to call. To set one up, sign in with a Google account the business controls, claim or create the listing, verify it, then complete every section and keep collecting reviews. For many local businesses it brings more enquiries than the website. This guide walks UK businesses through each step and what to avoid.",
     "sections": [
       {
         "heading": "Setting it up",
         "paragraphs": [
           "Sign in at Google Business Profile with a Google account the business controls, search for your business and claim it, or create it if it does not exist. Google will ask you to verify that you run the business, usually by video, phone or post."
+        ],
+        "bullets": []
+      },
+      {
+        "heading": "Verification",
+        "paragraphs": [
+          "Google decides which verification options to offer each business. Depending on the business, these can include a video recording of your premises or equipment, a phone call or text, an email, or a postcard. Your profile is not fully live until verification is complete, so use the method Google offers and follow its instructions exactly."
         ],
         "bullets": []
       },
@@ -1056,6 +1086,25 @@ export const SEO_DATA_UK: SeoPage[] = [
           "Post updates, offers and new photos regularly, answer questions, and check the Performance section each month to see calls, messages and direction requests."
         ],
         "bullets": []
+      },
+      {
+        "heading": "Other business profiles worth claiming",
+        "paragraphs": [
+          "Google is the biggest, but it is not the only place people look you up. Apple Business Connect controls how you appear in Apple Maps, and Bing Places for Business does the same for Bing and Microsoft's services. Both are free to claim.",
+          "Whichever business profiles you keep, use exactly the same business name, address, phone number and website on each one and on your own site. Matching details help search engines trust your listing."
+        ],
+        "bullets": []
+      },
+      {
+        "heading": "A monthly checklist",
+        "paragraphs": [],
+        "bullets": [
+          "Reply to every new review and question",
+          "Add a few new photos of recent work",
+          "Publish at least one post or offer",
+          "Check hours, especially before bank holidays",
+          "Look at calls, messages and direction requests in the Performance section"
+        ]
       }
     ],
     "faqs": [
@@ -1070,6 +1119,10 @@ export const SEO_DATA_UK: SeoPage[] = [
       {
         "question": "Why is my profile suspended?",
         "answer": "Common reasons are an address that does not meet the guidelines, keywords added to the business name, or details that do not match the website."
+      },
+      {
+        "question": "Is Google Business Profile the same as Google My Business?",
+        "answer": "Yes. Google renamed Google My Business to Google Business Profile. The free listing works the same way, and you now manage it directly from Google Search and Maps."
       }
     ],
     "ctaTitle": "Want us to set it up?",
@@ -1078,8 +1131,11 @@ export const SEO_DATA_UK: SeoPage[] = [
       "google business profile uk",
       "google my business guide uk",
       "how to set up google business profile",
-      "google maps listing uk"
-    ]
+      "google maps listing uk",
+      "google business profile guide uk",
+      "business profile"
+    ],
+    "updated": "2026-12-21"
   },
   {
     "kind": "guide",
@@ -1244,10 +1300,10 @@ export const SEO_DATA_UK: SeoPage[] = [
     "slug": "social-media-for-uk-small-business",
     "solution": null,
     "market": "uk",
-    "metaTitle": "Social Media Marketing for UK Small Businesses | HIFI",
-    "metaDescription": "A practical guide to social media for UK small businesses: choosing platforms, what to post, how often, and how to turn followers into enquiries.",
+    "metaTitle": "Social Media Management for UK Small Businesses | HIFI",
+    "metaDescription": "Social media management for UK small businesses: which platforms to use, what to post, doing it yourself or outsourcing, and what a managed service includes.",
     "h1": "Social Media Marketing for UK Small Businesses",
-    "intro": "Social media can keep a small business in front of local customers and build trust before they buy. It can also take up hours with little to show for it. This guide focuses on what turns posts into enquiries.",
+    "intro": "Social media management for a UK small business means picking one or two platforms your customers use, posting useful content on a steady schedule, replying to comments and messages, and tracking which posts bring enquiries. You can do it yourself if you have a few hours a week, or hand it to an agency that plans, designs, writes and publishes for you. This guide covers both, and focuses on what turns posts into enquiries.",
     "sections": [
       {
         "heading": "Pick one or two platforms",
@@ -1282,6 +1338,25 @@ export const SEO_DATA_UK: SeoPage[] = [
         "bullets": []
       },
       {
+        "heading": "Doing it yourself or outsourcing",
+        "paragraphs": [
+          "Doing it yourself costs nothing but time and suits owners who enjoy it and have something to show every week. Outsourcing makes sense when posts keep slipping, when the content does not look as good as your work, or when your time is worth more spent on paying customers.",
+          "If you outsource, keep the accounts in your business's name and give the agency access, rather than letting it own your pages."
+        ],
+        "bullets": []
+      },
+      {
+        "heading": "What a social media management service should include",
+        "paragraphs": [],
+        "bullets": [
+          "A monthly content plan you approve before anything is posted",
+          "Designed posts, carousels and short videos written in your voice",
+          "Scheduling and publishing on the platforms you agree",
+          "Replies to comments, or a clear handover of messages to you",
+          "A monthly report on reach, engagement and, above all, enquiries"
+        ]
+      },
+      {
         "heading": "When to add paid ads",
         "paragraphs": [
           "A small budget on Meta Ads can put your best posts in front of people in your area who do not follow you yet. Start small and measure the cost per enquiry."
@@ -1309,8 +1384,10 @@ export const SEO_DATA_UK: SeoPage[] = [
       "social media marketing uk small business",
       "social media tips for small business uk",
       "social media management uk",
-      "instagram for small business uk"
-    ]
+      "instagram for small business uk",
+      "social media management for small business uk"
+    ],
+    "updated": "2026-12-21"
   },
   {
     "kind": "guide",
@@ -1469,10 +1546,10 @@ export const SEO_DATA_UK: SeoPage[] = [
     "slug": "b2b-lead-generation-uk",
     "solution": null,
     "market": "uk",
-    "metaTitle": "B2B Lead Generation for UK Companies: Channels That Work | HIFI",
-    "metaDescription": "How UK B2B companies can generate qualified leads with SEO, LinkedIn, outbound email, content and a CRM, while respecting UK marketing rules.",
+    "metaTitle": "UK B2B Leads: How to Generate Qualified B2B Leads | HIFI",
+    "metaDescription": "How to get qualified UK B2B leads: search, LinkedIn, compliant outbound email, referrals and a CRM, plus what to check before buying a B2B lead list.",
     "h1": "B2B Lead Generation for UK Companies",
-    "intro": "Business buyers research for longer, involve more people and buy less often than consumers. B2B lead generation is about being found when they research, staying in touch until they are ready, and making sure your sales team follows up every qualified lead.",
+    "intro": "The most reliable UK B2B leads come from a mix of channels you control: pages that rank when buyers research, LinkedIn, carefully targeted outbound email that follows UK rules, and referrals, all recorded in a CRM so every lead is followed up. Business buyers research for longer, involve more people and buy less often than consumers, so lead generation is about being found when they research, staying in touch until they are ready, and making sure your sales team follows up every qualified lead.",
     "sections": [
       {
         "heading": "Be found when buyers research",
@@ -1492,6 +1569,13 @@ export const SEO_DATA_UK: SeoPage[] = [
         "heading": "Outbound email, done properly",
         "paragraphs": [
           "Targeted emails to relevant businesses can work, but UK rules apply. Under PECR you can generally email corporate subscribers about relevant services if you identify yourself and offer an easy opt-out; sole traders and some partnerships are treated like individuals and need consent. UK GDPR still applies to the personal data you use. Check the ICO's guidance for your situation."
+        ],
+        "bullets": []
+      },
+      {
+        "heading": "Before you buy a UK B2B lead list",
+        "paragraphs": [
+          "Bought lists look like a quick start, but you become responsible for how the data is used. Ask the supplier where the contacts came from, when the data was last checked, and whether it separates limited companies from sole traders and partnerships, because PECR treats them differently. Screen phone numbers against the Corporate Telephone Preference Service before calling businesses. This is general information, not legal advice; the ICO's guidance on direct marketing is the place to check your own situation."
         ],
         "bullets": []
       },
@@ -1525,6 +1609,10 @@ export const SEO_DATA_UK: SeoPage[] = [
       {
         "question": "Can you run this for us?",
         "answer": "Yes. We combine SEO, LinkedIn, ads and CRM setup, quoted to your scope."
+      },
+      {
+        "question": "What makes a B2B lead qualified?",
+        "answer": "One that matches your ideal client by company size, sector and location, and has a real need and someone who can make or influence the decision. Agree the definition with your sales team before you count leads."
       }
     ],
     "ctaTitle": "Plan your B2B lead generation",
@@ -1533,8 +1621,11 @@ export const SEO_DATA_UK: SeoPage[] = [
       "b2b lead generation uk",
       "b2b marketing uk",
       "linkedin lead generation uk",
-      "how to generate b2b leads"
-    ]
+      "how to generate b2b leads",
+      "uk b2b leads",
+      "b2b lead generation services uk"
+    ],
+    "updated": "2026-12-21"
   },
   {
     "kind": "guide",
@@ -1542,9 +1633,9 @@ export const SEO_DATA_UK: SeoPage[] = [
     "solution": null,
     "market": "uk",
     "metaTitle": "How to Choose a Digital Marketing Agency in the UK | HIFI",
-    "metaDescription": "Questions to ask before hiring a UK digital marketing agency: results, reporting, contracts, ownership of accounts and who does the work.",
+    "metaDescription": "How to choose a digital marketing agency in the UK: questions to ask, warning signs, and what software and SaaS firms in London or elsewhere should check.",
     "h1": "How to Choose a Digital Marketing Agency in the UK",
-    "intro": "Choosing an agency is a big decision for a small business: the right one brings steady enquiries, the wrong one costs months and money. This guide lists the questions to ask and the warning signs to look for.",
+    "intro": "To choose a digital marketing agency, start with one clear goal, shortlist agencies that have done similar work, ask each the same questions about who does the work, what is included, how they report and who owns your accounts, and avoid anyone who guarantees rankings or locks you into a long contract. The right agency brings steady enquiries; the wrong one costs months and money. This guide lists the questions to ask, the warning signs to look for, and what to check when you sell software.",
     "sections": [
       {
         "heading": "Questions to ask",
@@ -1573,6 +1664,18 @@ export const SEO_DATA_UK: SeoPage[] = [
         "bullets": []
       },
       {
+        "heading": "Choosing an agency for a software or SaaS company",
+        "paragraphs": [
+          "Software is marketed differently from a local service. Buyers compare options, read reviews, book demos or start trials, and several people often sign off the purchase. Whether you are in London or anywhere else in the UK, look for an agency that understands that journey, not just one with an office nearby."
+        ],
+        "bullets": [
+          "Ask how they would measure success: demo requests, trial sign-ups and paying accounts, not just traffic",
+          "Check they can write comparison, pricing and use-case pages that rank and that AI assistants can quote",
+          "Ask how they would use LinkedIn to reach the job titles that buy your software",
+          "Make sure ads, analytics and your CRM stay in your company's name"
+        ]
+      },
+      {
         "heading": "Agree what success looks like",
         "paragraphs": [
           "Set a clear goal, such as a number of enquiries per month or a cost per enquiry, and review progress every month."
@@ -1599,6 +1702,10 @@ export const SEO_DATA_UK: SeoPage[] = [
       {
         "question": "Should I sign a 12-month contract?",
         "answer": "Only if you are confident in the agency. A short notice period keeps everyone focused on results."
+      },
+      {
+        "question": "Does my agency need to be in London?",
+        "answer": "No. Most digital marketing is done remotely, so focus on relevant experience, clear reporting and a written scope. Our own UK office is in Milton Keynes, and our in-house team in Pakistan does the delivery."
       }
     ],
     "ctaTitle": "Talk to us",
@@ -1607,8 +1714,11 @@ export const SEO_DATA_UK: SeoPage[] = [
       "how to choose a digital marketing agency uk",
       "digital marketing agency questions to ask",
       "hire marketing agency uk",
-      "best digital marketing agency for small business uk"
-    ]
+      "best digital marketing agency for small business uk",
+      "how to choose a digital marketing agency",
+      "choose a software marketing agency uk"
+    ],
+    "updated": "2026-12-21"
   }
 ];
 
