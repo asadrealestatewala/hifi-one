@@ -674,3 +674,17 @@ hands them to the designer, editor or ads expert. Phase 2 makes that flow one ta
   organization's duplicate setting is Warn or Off (`guardNewLead({ strict })`); managers keep "Add anyway" in Warn.
 - Data migration `20261228060000_naghma_connected_calls_target`: Naghma on Agentify ERP, office, 80 a day, with an HR
   notification.
+
+## 2026-12-29: Numbers refused as duplicates are put on record
+
+- Asad: record each refused attempt without counting it. An office agent reported calls that could not be logged because
+  the number was already in the CRM, and until now a refusal in Prospector left no trace in Hifi One.
+- `addProspect` now tags every duplicate refusal (`ProspectorError.duplicate`: PROSPECT, DISMISSED_PROSPECT, LEAD, CLIENT or
+  DO_NOT_CONTACT, plus the existing record's id). `withRefusalRecord` (`src/lib/connected-calls.ts`), used by Log a call and
+  Add prospect, writes an audit row `prospect.duplicate_blocked` (via, matched, existingId, the business name typed,
+  the outcome for a call) and re-throws, so the form shows the same message as before. The number itself is not stored.
+  Ordinary form mistakes and permission refusals are not recorded.
+- Refused numbers are never counted as connected calls. They show beside the count: My day ("N refused as already in the
+  CRM (not counted)") and HR > Staff activity (end-of-day report), read live from the audit log by `refusedNumberCounts`.
+- Not changed: an agent still cannot log a call to a number someone else already holds. A manager decides from the record
+  (who holds it) whether to reassign it.

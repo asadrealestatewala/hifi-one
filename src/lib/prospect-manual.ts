@@ -91,12 +91,12 @@ export async function addProspect(db: Db, actor: Actor, input: ManualInput, now 
     }
 
     if (await isSuppressed(tx as unknown as Db, org, { phone, email })) {
-      throw new ProspectorError("This phone number or email is on the do-not-contact list, so it cannot be added.", phone ? "phone" : "email");
+      throw new ProspectorError("This phone number or email is on the do-not-contact list, so it cannot be added.", phone ? "phone" : "email", { matched: "DO_NOT_CONTACT" });
     }
 
     // A business that already buys from us is never a prospect again, for any product
     const client = await findClientMatch(tx as unknown as Db, org, { phone, email });
-    if (client) throw new ProspectorError(`${client.name}${client.code ? ` (${client.code})` : ""} is already a client of ours, so it cannot be added as a prospect.`, phone ? "phone" : "email");
+    if (client) throw new ProspectorError(`${client.name}${client.code ? ` (${client.code})` : ""} is already a client of ours, so it cannot be added as a prospect.`, phone ? "phone" : "email", { matched: "CLIENT", existingId: client.id });
 
     // One number, one record: a prospect of ANY Solution already holding this phone or email is refused (DECISIONS.md 2026-12-28)
     const ids = await prospectsWithKey(tx as unknown as Db, org, { phone, email });
@@ -106,18 +106,18 @@ export async function addProspect(db: Db, actor: Actor, input: ManualInput, now 
     if (same && !revive) {
       const mine = actor.permissions.has("crm.view_all") || same.assignedToId === actor.id || same.addedById === actor.id;
       const field = email && same.email?.toLowerCase() === email ? "email" : "phone";
-      if (same.status === "DISMISSED") throw new ProspectorError(`${mine ? same.name : "A prospect"} with this ${field === "email" ? "email" : "phone number"} was dismissed. Ask a sales manager to restore it.`, field);
+      if (same.status === "DISMISSED") throw new ProspectorError(`${mine ? same.name : "A prospect"} with this ${field === "email" ? "email" : "phone number"} was dismissed. Ask a sales manager to restore it.`, field, { matched: "DISMISSED_PROSPECT", existingId: same.id });
       const when = same.createdAt.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
       throw new ProspectorError(mine
         ? `${same.name} is already in Prospector (${STATUS_WORD[same.status] ?? same.status.toLowerCase()}) with this ${field === "email" ? "email" : "phone number"}. Open it from the list instead of adding it again.`
-        : `${same.name} is already a prospect${same.product ? ` for ${same.product.name}` : ""} (added ${when}) with this ${field === "email" ? "email" : "phone number"} and belongs to another team member. Ask a sales manager if it should be reassigned.`, field);
+        : `${same.name} is already a prospect${same.product ? ` for ${same.product.name}` : ""} (added ${when}) with this ${field === "email" ? "email" : "phone number"} and belongs to another team member. Ask a sales manager if it should be reassigned.`, field, { matched: "PROSPECT", existingId: same.id });
     }
 
     if (policy.mode !== "OFF" || strict) {
       const dup = (await findLeadDuplicates(tx as unknown as Db, { organizationId: org, phone, email, country }, policy))[0];
       if (dup && (policy.mode === "BLOCK" || strict || !input.confirm)) {
         const text = presentDuplicate(dup, { id: actor.id, permissions: actor.permissions }).text;
-        throw new ProspectorError(policy.mode === "WARN" && !strict ? `${text} If this is a different person, tick "Add anyway" and save again.` : text, dup.matchedOn[0] === "email" ? "email" : "phone");
+        throw new ProspectorError(policy.mode === "WARN" && !strict ? `${text} If this is a different person, tick "Add anyway" and save again.` : text, dup.matchedOn[0] === "email" ? "email" : "phone", { matched: "LEAD", existingId: dup.leadId ?? null });
       }
     }
 

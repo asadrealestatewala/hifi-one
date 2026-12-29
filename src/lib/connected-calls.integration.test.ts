@@ -1,7 +1,8 @@
 // Connected calls and "one number, one record" (DECISIONS.md 2026-12-28)
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { PrismaClient } from "@prisma/client";
-import { connectedCallCount, connectedCallCounts, logConnectedCall } from "./connected-calls";
+import { connectedCallCount, connectedCallCounts, logConnectedCall, refusedNumberCounts, withRefusalRecord, REFUSED_ACTION } from "./connected-calls";
+import { addProspect } from "./prospect-manual";
 import { prospectsWithKey } from "./lead-duplicates";
 import { myTargetToday } from "./my-target";
 import { setAgentProfile } from "./field-visits";
@@ -18,7 +19,7 @@ const call = (a: Actor, over: Record<string, string> = {}) => logConnectedCall(d
 const fails = (p: Promise<unknown>, text: RegExp) => expect(p).rejects.toThrow(text);
 
 beforeAll(async () => {
-  await db.$executeRawUnsafe('TRUNCATE "ProspectOutreach","ProspectVisit","Prospect","SalesAgentProfile","SaasProduct","SuppressedContact","LeadKey","ContactActivity","Contact","LeadActivity","Lead","Client","PipelineStage","CrmSettings","Notification","UserRole","RolePermission","Permission","Role","User","Organization" CASCADE');
+  await db.$executeRawUnsafe('TRUNCATE "AuditLog","ProspectOutreach","ProspectVisit","Prospect","SalesAgentProfile","SaasProduct","SuppressedContact","LeadKey","ContactActivity","Contact","LeadActivity","Lead","Client","PipelineStage","CrmSettings","Notification","UserRole","RolePermission","Permission","Role","User","Organization" CASCADE');
   org = (await db.organization.create({ data: { name: "Calls Org" } })).id;
   const mk = async (email: string, name: string) => (await db.user.create({ data: { organizationId: org, email, name, passwordHash: "x" } })).id;
   const [n, z, m, v] = await Promise.all([mk("n@c.test", "Naghma Riaz"), mk("z@c.test", "Zara Agent"), mk("m@c.test", "Mona Manager"), mk("v@c.test", "Vic Viewer")]);
@@ -99,5 +100,40 @@ describe("the day's count", () => {
     expect((await connectedCallCounts(db, org, DAY.gte, DAY.lt)).get(zara.id)).toBeUndefined();
     const lines = await myTargetToday(db, { organizationId: org, userId: naghma.id, date: "2026-12-28", timeZone: "Asia/Karachi" });
     expect(lines).toEqual([{ key: "CONNECTED_CALLS", label: "Agentify ERP connected calls", done: 3, target: 80, href: "/leads/prospector" }]);
+  });
+});
+
+describe("refused numbers are put on record (DECISIONS.md 2026-12-29)", () => {
+  const LATER = new Date("2026-12-28T10:00:00Z"); // 15:00 in Karachi
+  const logged = (a: Actor, over: Record<string, string>) => withRefusalRecord(db, a, { via: "LOG_CALL", business: over.business, outcome: over.outcome ?? "NOT_INTERESTED" }, () => logConnectedCall(db, a, { business: "x", contactName: "Ali", country: "PK", outcome: "NOT_INTERESTED", ...over }, LATER), LATER);
+  it("a number already in the CRM is still refused, but the attempt is recorded with what it matched, never the number", async () => {
+    await fails(logged(naghma, { business: "Zameen Again", phone: "0300 1110001" }), /already in Prospector/);
+    const row = await db.auditLog.findFirstOrThrow({ where: { action: REFUSED_ACTION, actorId: naghma.id } });
+    const existing = await db.prospect.findFirstOrThrow({ where: { phone: "+923001110001" } });
+    expect(row).toMatchObject({ organizationId: org, entity: "Prospect", entityId: existing.id });
+    expect(row.after).toEqual({ via: "LOG_CALL", matched: "PROSPECT", existingId: existing.id, business: "Zameen Again", outcome: "NOT_INTERESTED" });
+    expect(JSON.stringify(row.after)).not.toMatch(/1110001/);
+    expect(await db.prospect.count({ where: { phone: "+923001110001" } })).toBe(1);
+  });
+  it("Add prospect and lead matches are recorded too; another team member's prospect is named only by its id", async () => {
+    await fails(withRefusalRecord(db, zara, { via: "ADD_PROSPECT", business: "Zameen Motors" }, () => addProspect(db, zara, { name: "Zameen Motors", phone: "923001110001", country: "PK", source: "OTHER" }, LATER), LATER), /another team member/);
+    await fails(logged(naghma, { business: "Old lead again", phone: "0300 6660006" }), /lead with this phone number/);
+    const rows = await db.auditLog.findMany({ where: { action: REFUSED_ACTION }, orderBy: { createdAt: "asc" }, select: { actorId: true, after: true } });
+    expect(rows.slice(1).map((r) => [r.actorId, (r.after as { via: string; matched: string }).via, (r.after as { matched: string }).matched])).toEqual([[zara.id, "ADD_PROSPECT", "PROSPECT"], [naghma.id, "LOG_CALL", "LEAD"]]);
+  });
+  it("an ordinary form mistake is not a refusal and leaves nothing behind", async () => {
+    const before = await db.auditLog.count({ where: { action: REFUSED_ACTION } });
+    await fails(logged(naghma, { business: "", phone: "0300 8880008" }), /business name/);
+    await fails(logged(viewer, { business: "No rights", phone: "0300 1110001" }), /permission/);
+    expect(await db.auditLog.count({ where: { action: REFUSED_ACTION } })).toBe(before);
+  });
+  it("is counted per person for the day, beside the calls and never inside them; My day shows it", async () => {
+    const m = await refusedNumberCounts(db, org, DAY.gte, DAY.lt);
+    expect(m.get(naghma.id)).toBe(2);
+    expect(m.get(zara.id)).toBe(1);
+    expect(await connectedCallCount(db, org, naghma.id, DAY.gte, DAY.lt)).toBe(3);
+    expect((await refusedNumberCounts(db, org, DAY.gte, DAY.lt, [zara.id])).has(naghma.id)).toBe(false);
+    const lines = await myTargetToday(db, { organizationId: org, userId: naghma.id, date: "2026-12-28", timeZone: "Asia/Karachi" });
+    expect(lines).toEqual([{ key: "CONNECTED_CALLS", label: "Agentify ERP connected calls", done: 3, target: 80, refused: 2, href: "/leads/prospector" }]);
   });
 });

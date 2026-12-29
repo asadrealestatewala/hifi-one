@@ -12,7 +12,9 @@ import { SKU_PRICE_USD } from "./api-budget";
 
 type Db = PrismaClient;
 // field names the form field a message belongs to, so a form can show it next to that field
-export class ProspectorError extends Error { constructor(message: string, readonly field?: string) { super(message); } }
+// What a refused number already belongs to, so the refusal can be put on record (DECISIONS.md 2026-12-29)
+export type DuplicateHit = { matched: "PROSPECT" | "DISMISSED_PROSPECT" | "LEAD" | "CLIENT" | "DO_NOT_CONTACT"; existingId?: string | null };
+export class ProspectorError extends Error { constructor(message: string, readonly field?: string, readonly duplicate?: DuplicateHit) { super(message); } }
 
 export const PROSPECT_STATUSES = ["NEW", "REVIEWED", "ASSIGNED", "CONTACTED", "NOT_INTERESTED", "SENT_TO_CRM", "DISMISSED"] as const; // SENT_TO_CRM is shown as Converted
 export type ProspectStatus = (typeof PROSPECT_STATUSES)[number];

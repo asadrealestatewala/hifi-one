@@ -11,7 +11,7 @@ import { MAX_FETCH_PER_CLICK, SocialAccessError, fetchFacebookData, setFacebookL
 import { rescoreProspects } from "@/lib/prospect-scoring";
 import { OUTCOME_LABEL, logOutreach } from "@/lib/prospect-crm";
 import { addProspect, removeOwnProspect } from "@/lib/prospect-manual";
-import { logConnectedCall } from "@/lib/connected-calls";
+import { logConnectedCall, withRefusalRecord } from "@/lib/connected-calls";
 import { FIELDS, detectSheet, importProspects, planImport, type Field, type ImportInput, type Mapping, type Skipped } from "@/lib/prospect-import";
 import { readWorkbook, type WorkbookSheet } from "@/lib/spreadsheet";
 import { enrichSearch } from "@/lib/prospect-enrich";
@@ -242,7 +242,7 @@ export async function addOwnProspect(_prev: AddState, formData: FormData): Promi
   const user = await requirePermission("crm.edit");
   const values = Object.fromEntries(VALUE_KEYS.map((k) => [k, s(formData, k)]));
   try {
-    const r = await addProspect(db, user, { ...values, confirm: s(formData, "confirm") === "1" });
+    const r = await withRefusalRecord(db, user, { via: "ADD_PROSPECT", business: values.name }, () => addProspect(db, user, { ...values, confirm: s(formData, "confirm") === "1" }));
     await audit(user, { action: "prospect.add_manual", entity: "Prospect", entityId: r.id, after: { source: values.source } });
     revalidatePath(BASE);
     revalidatePath(OWN);
@@ -262,7 +262,7 @@ export async function logCallAction(_prev: CallState, formData: FormData): Promi
   const user = await requirePermission("crm.edit");
   const values = Object.fromEntries(CALL_KEYS.map((k) => [k, s(formData, k)]));
   try {
-    const r = await logConnectedCall(db, user, values);
+    const r = await withRefusalRecord(db, user, { via: "LOG_CALL", business: values.business, outcome: values.outcome }, () => logConnectedCall(db, user, values));
     await audit(user, { action: "prospect.call_logged", entity: "Prospect", entityId: r.prospectId, after: { outcome: r.outcome, leadId: r.leadId } });
     revalidatePath(BASE);
     revalidatePath(OWN);
