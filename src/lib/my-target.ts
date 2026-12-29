@@ -7,10 +7,10 @@ import type { PrismaClient } from "@prisma/client";
 import { METRICS, METRIC_LABEL, countFor } from "./crm";
 import { dayBounds } from "./daily-reports";
 import { agentProfile } from "./field-visits";
-import { connectedCallCount } from "./connected-calls";
+import { connectedCallCount, refusedNumberCounts } from "./connected-calls";
 
 type Db = PrismaClient;
-export type TargetLine = { key: string; label: string; done: number; target: number; pending?: number; href: string };
+export type TargetLine = { key: string; label: string; done: number; target: number; pending?: number; refused?: number; href: string };
 
 export async function myTargetToday(db: Db, p: { organizationId: string; userId: string; date: string; timeZone: string }): Promise<TargetLine[]> {
   const b = dayBounds(p.date, p.timeZone);
@@ -35,8 +35,11 @@ export async function myTargetToday(db: Db, p: { organizationId: string; userId:
         lines.push({ key: "VISITS", label: agent.productName ? `${agent.productName} visits` : "Field visits", done, target: agent.dailyVisitTarget, href: "/field" });
       } else {
         // Office agents: connected calls, each picked-up call to a distinct business once (DECISIONS.md 2026-12-28)
-        const done = await connectedCallCount(db, p.organizationId, p.userId, b.gte, b.lt);
-        lines.push({ key: "CONNECTED_CALLS", label: agent.productName ? `${agent.productName} connected calls` : "Connected calls", done, target: agent.dailyVisitTarget, href: "/leads/prospector" });
+        const [done, refused] = await Promise.all([
+          connectedCallCount(db, p.organizationId, p.userId, b.gte, b.lt),
+          refusedNumberCounts(db, p.organizationId, b.gte, b.lt, [p.userId]).then((m) => m.get(p.userId) ?? 0),
+        ]);
+        lines.push({ key: "CONNECTED_CALLS", label: agent.productName ? `${agent.productName} connected calls` : "Connected calls", done, target: agent.dailyVisitTarget, ...(refused ? { refused } : {}), href: "/leads/prospector" });
       }
     }
   }

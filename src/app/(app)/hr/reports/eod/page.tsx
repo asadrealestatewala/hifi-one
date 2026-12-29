@@ -2,6 +2,8 @@ import Link from "next/link";
 import { requirePermission } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { dateInZone, fmtMinutes, isDateString } from "@/lib/hr-rules";
+import { dayBounds } from "@/lib/daily-reports";
+import { refusedNumberCounts } from "@/lib/connected-calls";
 import { SCORE, dayRowsFor, type ScoreParts } from "@/lib/scorecards";
 import { getWorkingContext } from "@/lib/working-calendar";
 import ScoreCell from "@/components/ScoreCell";
@@ -33,6 +35,9 @@ export default async function EndOfDayReport({ searchParams }: { searchParams: P
   const reported = expected.filter((r) => r.reportStatus !== "MISSING").length;
   const absent = expected.filter((r) => r.attendanceMinutes === 0).length;
   const agents = expected.filter((r) => r.target);
+  // Numbers an agent tried to add but that were already in the CRM: on record, never counted (DECISIONS.md 2026-12-29)
+  const day = dayBounds(date, tz);
+  const refused = await refusedNumberCounts(db, org, day.gte, day.lt, agents.map((r) => r.userId));
   const belowTarget = agents.filter((r) => r.activity < (r.target ?? 0)).length;
   const avg = expected.length ? Math.round(expected.reduce((s, r) => s + r.score, 0) / expected.length) : 0;
   const generatedAt = rows[0]?.generatedAt;
@@ -80,7 +85,7 @@ export default async function EndOfDayReport({ searchParams }: { searchParams: P
                   <td className="px-2 py-2 whitespace-nowrap">{r.attendanceMinutes ? fmtMinutes(r.attendanceMinutes) : <span className="text-muted">—</span>}</td>
                   <td className="px-2 py-2 whitespace-nowrap">{r.tasksDone} done{r.tasksOverdue > 0 && <span className="text-warning"> · {r.tasksOverdue} overdue</span>}</td>
                   <td className="px-2 py-2">{Number(r.hoursLogged) ? Number(r.hoursLogged).toFixed(1) : <span className="text-muted">—</span>}</td>
-                  <td className="px-2 py-2 whitespace-nowrap">{r.target ? <><span className={r.activity >= r.target ? "text-success" : "text-brand"}>{r.activity} / {r.target}</span> <span className="text-xs text-muted">{r.salesKind === "FIELD" ? `visits${r.demosRequested ? `, ${r.demosRequested} demo${r.demosRequested === 1 ? "" : "s"}` : ""}` : `${r.prospectsAdded} added, ${r.outreach} calls`}</span></> : <span className="text-muted">—</span>}</td>
+                  <td className="px-2 py-2 whitespace-nowrap">{r.target ? <><span className={r.activity >= r.target ? "text-success" : "text-brand"}>{r.activity} / {r.target}</span> <span className="text-xs text-muted">{r.salesKind === "FIELD" ? `visits${r.demosRequested ? `, ${r.demosRequested} demo${r.demosRequested === 1 ? "" : "s"}` : ""}` : `${r.prospectsAdded} added, ${r.outreach} calls${refused.get(r.userId) ? `, ${refused.get(r.userId)} refused as already in the CRM` : ""}`}</span></> : <span className="text-muted">—</span>}</td>
                   <td className="px-2 py-2 whitespace-nowrap">{r.reportStatus === "SENT" ? <Badge tone="success">sent{r.rating ? ` · ${r.rating}/5` : ""}</Badge> : r.reportStatus === "LATE" ? <Badge tone="warning">late{r.rating ? ` · ${r.rating}/5` : ""}</Badge> : r.expected ? <Badge tone="danger">missing</Badge> : null}</td>
                   <td className="px-4 py-2 text-right">{r.expected ? <ScoreCell score={r.score} parts={r.scoreParts as ScoreParts | null} /> : null}</td>
                 </tr>

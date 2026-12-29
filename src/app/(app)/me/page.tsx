@@ -69,6 +69,7 @@ export default async function MyDayPage() {
                     <p className="mt-1 text-xs text-muted">
                       {t.done >= t.target ? "Target reached" : `${t.target - t.done} to go`}
                       {t.pending ? ` · ${t.pending} waiting for a manager to verify` : ""}
+                      {t.refused ? ` · ${t.refused} refused as already in the CRM (not counted)` : ""}
                     </p>
                   </Link>
                 </li>
