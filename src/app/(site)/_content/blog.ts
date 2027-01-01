@@ -16,6 +16,31 @@ export type Post = { id: number; slug: string; title: string; date: string; desc
 
 export const POSTS: Post[] = [
   {
+    id: 16,
+    slug: "16",
+    title: "Hifi Signs MOU with Sardar Ji Indian Cosmetics for the Launch of Keshveda Ayurvedic",
+    date: "2027-01-01",
+    description: "Hifi's North Region Asia team signed an MOU with Sardar Ji Indian Cosmetics as Strategic and Marketing Consultant for the launch of Keshveda Ayurvedic.",
+    keywords: ["Keshveda Ayurvedic", "Sardar Ji Indian Cosmetics", "MOU signing", "brand launch Pakistan", "strategic and marketing consultant", "brand launch strategy", "Hifi Marketing & Technologies"],
+    cover: {"src": "/site/uploads/1797000060_hifi-keshveda-ayurvedic-mou-signing-cover.jpg", "width": 1600, "height": 900, "alt": "MOU signing ceremony: Hifi Marketing and Technologies and Sardar Ji Indian Cosmetics sign for the launch of Keshveda Ayurvedic"},
+    blocks: [
+      {"type": "image", "src": "/site/uploads/1797000060_hifi-keshveda-ayurvedic-mou-signing-cover.jpg", "width": 1600, "height": 900, "alt": "MOU signing ceremony: Hifi Marketing and Technologies and Sardar Ji Indian Cosmetics sign for the launch of Keshveda Ayurvedic"},
+      {"type": "paragraph", "text": "A new brand needs more than a good range. It needs a clear position, a voice people recognise and a launch that reaches the right audience from day one. That is the work behind our latest partnership: on 25 December 2026, the North Region Asia team of Hifi Marketing and Technologies signed a Memorandum of Understanding with Sardar Ji Indian Cosmetics for the launch of Keshveda Ayurvedic."},
+      {"type": "paragraph", "text": "Under the MOU, Hifi joins the company as Strategic and Marketing Consultant, working alongside the Client's team from launch planning through to monthly reporting."},
+      {"type": "gallery", "images": [{"src": "/site/uploads/1797000061_hifi-keshveda-ayurvedic-mou-signing-carousel-1.jpg", "width": 1080, "height": 1350, "alt": "Strategy and marketing for the launch of Keshveda Ayurvedic: MOU signing between Hifi Marketing and Technologies and Sardar Ji Indian Cosmetics"}, {"src": "/site/uploads/1797000062_hifi-keshveda-ayurvedic-mou-signing-carousel-2.jpg", "width": 1080, "height": 1350, "alt": "A Memorandum of Understanding, signed: Hifi's North Region Asia team joins Sardar Ji Indian Cosmetics as Strategic and Marketing Consultant"}]},
+      {"type": "heading", "text": "The Signing Ceremony"},
+      {"type": "paragraph", "text": "The MOU was signed in person by both teams, with the Keshveda Ayurvedic range on the table. It was a simple ceremony with a clear purpose: two teams agreeing on one launch and on who is responsible for what."},
+      {"type": "heading", "text": "Hifi's Role: Strategic and Marketing Consultant"},
+      {"type": "paragraph", "text": "Our role goes beyond running pages and adverts. As Strategic and Marketing Consultant, Hifi advises on how the brand is positioned and introduced, then carries that plan through every channel. The engagement covers:"},
+      {"type": "list", "items": ["Brand and launch strategy: how Keshveda Ayurvedic is positioned, introduced and talked about.", "Social media: content, reels and daily engagement on the brand's pages.", "Targeted campaigns: Facebook and Instagram advertising aimed at the right audience.", "Brand website: a professional, mobile-friendly home for the brand.", "Monthly reporting: clear performance reports, so every decision is based on results.", "Profile set-up: the brand's social profiles created and made ready for launch."]},
+      {"type": "gallery", "images": [{"src": "/site/uploads/1797000063_hifi-keshveda-ayurvedic-mou-signing-carousel-3.jpg", "width": 1080, "height": 1350, "alt": "Two teams, one launch: brand and launch strategy, social media, targeted campaigns, brand website, monthly reporting and profile set-up"}, {"src": "/site/uploads/1797000064_hifi-keshveda-ayurvedic-mou-signing-carousel-4.jpg", "width": 1080, "height": 1350, "alt": "Thank you for your trust: the Hifi and Sardar Ji Indian Cosmetics teams after the MOU signing"}]},
+      {"type": "heading", "text": "Two Teams, One Launch"},
+      {"type": "paragraph", "text": "A launch works best when the people who make the range and the people who take it to market plan together. Sardar Ji Indian Cosmetics brings the brand and its knowledge of the range. Hifi brings strategy, creative work and campaign management. The MOU puts both under one plan."},
+      {"type": "paragraph", "text": "Thank you to the Sardar Ji Indian Cosmetics team for your trust. We are proud to stand with you, and we look forward to the journey ahead with Keshveda Ayurvedic."},
+      {"type": "paragraph", "text": "Launching a brand? Talk to Hifi Marketing and Technologies."},
+    ],
+  },
+  {
     id: 15,
     slug: "15",
     title: "Hifi Team Asia Meets Eiffel Industries on the Future of EV Mobility in Pakistan",
