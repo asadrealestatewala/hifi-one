@@ -5,6 +5,62 @@ export type Job = { id: number; title: string; department: string; location: str
 
 export const JOBS: Job[] = [
   {
+    "id": 29,
+    "title": "Project Manager",
+    "department": "Project Management",
+    "location": "Rawalpindi / Islamabad",
+    "type": "Full-time",
+    "workplace": "On-site",
+    "sections": [
+      {
+        "heading": "Description",
+        "paragraphs": [
+          "Hifi Marketing & Technologies Pvt Ltd is hiring an onsite Project Manager for its Corporate (North) office in Rawalpindi / Islamabad. The Project Manager plans, runs and delivers multiple Client projects from start to finish, working with internal teams and Clients to meet project goals. Fresh graduates are welcome to apply."
+        ],
+        "items": []
+      },
+      {
+        "heading": "Key Responsibilities",
+        "paragraphs": [],
+        "items": [
+          "Plan, execute, and oversee multiple projects from start to finish",
+          "Coordinate with internal teams and clients to ensure project goals are met",
+          "Monitor project timelines, budgets, and deliverables",
+          "Develop strategies to improve workflow, productivity, and team performance",
+          "Prepare reports and ensure smooth project delivery"
+        ]
+      },
+      {
+        "heading": "Requirements",
+        "paragraphs": [],
+        "items": [
+          "Fresh graduates are welcome to apply",
+          "Minimum: Intermediate qualification",
+          "Preferred: Bachelor’s/Master’s in Business Administration, Project Management, or a related field"
+        ]
+      },
+      {
+        "heading": "Must Have Skills",
+        "paragraphs": [],
+        "items": [
+          "Project Planning & Execution",
+          "Team Leadership & Coordination",
+          "Client Communication & Reporting",
+          "Time Management & Problem Solving",
+          "Strong Communication & Analytical Thinking",
+          "MS Office / Social Media Management"
+        ]
+      },
+      {
+        "heading": "How to Apply",
+        "paragraphs": [
+          "Apply with the form on this page, or send your resume to 0316 5325 724 or careers@hifimarketing.co. Office hours are 9:00 AM to 6:30 PM (PKT)."
+        ],
+        "items": []
+      }
+    ]
+  },
+  {
     "id": 28,
     "title": "WordPress Developer",
     "department": "Development / IT",
